@@ -25,6 +25,7 @@ The custom user model must be created before the first production migration.
 Responsible for:
 
 - projects;
+- project ownership;
 - memberships;
 - project roles;
 - invitations;
@@ -38,7 +39,7 @@ Responsible for:
 - task image and document attachments;
 - task status transitions;
 - priorities and due dates;
-- status history.
+- audit-backed status history.
 
 Status changes should go through one service function that validates the user's project roles and the requested transition.
 
@@ -73,8 +74,9 @@ Templates may hide unavailable actions, but this is not a security boundary. The
 
 The following operations should be explicit application services rather than duplicated in views:
 
+- create a project with its initial owner membership and administrator role;
 - invite a project participant;
-- accept an invitation;
+- accept an invitation and create or reactivate membership without roles;
 - resolve a project invitee by account code;
 - assign or revoke a project role;
 - assign an executor and tester;
@@ -89,21 +91,23 @@ Views remain responsible for HTTP input and output. Services own business rules,
 
 ## Audit and history
 
-Task status changes remain in `TaskStatusHistory`, which is the canonical history shown on a task.
+Important domain changes are stored as append-only audit events:
 
-Other important domain changes are stored as append-only audit events:
-
+- project creation and settings changes;
 - invitation creation, acceptance, and revocation;
 - membership activation and removal;
 - project role assignment and revocation;
+- task creation, editing, and publication;
 - task assignment and reassignment;
-- comment moderation.
+- task status changes with their transition comments;
+- comment creation, editing, and moderation;
+- attachment addition and removal.
 
 Each service writes its audit event in the same database transaction as the related change. Audit events must not contain passwords, file contents, session data, or other secrets.
 
-The account audit view shows events where the current user is the affected account. The project audit view is restricted to active project administrators. Both views sort by creation time and may filter by event type.
+The application exposes one project audit log. Active project administrators see every event. Other active members see events whose `task` is visible to them or whose `affected_user` is the current user. This access rule belongs in one reusable audit-event queryset.
 
-Event recording is implemented with the corresponding service. User-facing audit views may be added after the core workflows are working, because events recorded earlier remain available.
+Task status events are the canonical task history. Optional filters can be added to the project log later without changing event storage or access rules.
 
 Runtime application logs remain separate from the audit log and are not exposed to users.
 
@@ -113,9 +117,11 @@ Automated tests should focus on:
 
 - invitation ownership, single acceptance, and 3-day expiration;
 - account-code uniqueness and invitation lookup;
+- project-owner membership and administrator-role invariants;
+- role assignment only after invitation acceptance;
 - project isolation;
 - multiple project roles;
-- visibility rules for administrators, creators, clients, executors, and testers;
+- visibility rules for administrators, managers, clients, executors, and testers;
 - rejection of unassigned task publication;
 - assignment and reassignment validation;
 - permission rules for each role;

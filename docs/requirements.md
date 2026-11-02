@@ -33,10 +33,11 @@ Email addresses, email verification, and email-based password recovery are defer
 
 ### Project invitation flow
 
-1. A project administrator finds an existing account by its account code and selects initial project roles.
+1. A project administrator finds an existing account by its account code.
 2. The system creates a project invitation linked to that account.
 3. The invitation expires after 3 days and can be accepted only by the selected account.
-4. After acceptance, the system creates or activates the project membership and assigns the selected roles.
+4. After acceptance, the system creates or activates the project membership without roles.
+5. A project administrator assigns the required roles after the user joins.
 
 A mailbox or notification center for delivering invitations is deferred for later discussion. The MVP must still provide a minimal way for users to view pending project invitations.
 
@@ -59,6 +60,10 @@ Users can edit their own first name, last name, and password. Project roles are 
 
 A user sees only projects where they have an active membership. A membership can contain multiple roles.
 
+An authenticated user can create a project. The creator becomes its initial owner, active member, and project administrator. The original creator remains recorded separately from the current owner so ownership transfer can be added later.
+
+The owner must remain an active project administrator. Removing the owner or revoking that role requires ownership transfer, which is deferred beyond the MVP.
+
 Project administrators can:
 
 - invite and remove participants;
@@ -75,14 +80,14 @@ Each task belongs to exactly one project and contains:
 - title and detailed description;
 - current status;
 - priority;
-- creator;
+- user who created it;
 - one assigned executor;
 - one assigned tester;
 - draft or published state;
 - optional due date;
 - creation and update timestamps.
 
-A creator can save a draft without assignments. Publishing requires both an executor and a tester selected by the creator. There is no shared task pool.
+A manager can save a draft without assignments. Publishing requires both an executor and a tester selected by the manager. There is no shared task pool.
 
 The initial statuses are:
 
@@ -100,7 +105,7 @@ Tasks are not physically deleted during normal project work. An unnecessary open
 
 ## Task visibility
 
-- Project administrators, creators, and observers/clients can see all project tasks.
+- Project administrators, managers, and observers/clients can see all project tasks.
 - Executors can see only tasks where they are the assigned executor.
 - Testers can see only tasks where they are the assigned tester.
 - A user with several roles receives the combined visibility of those roles.
@@ -121,7 +126,7 @@ Comment attachments support JPEG, PNG, and WebP images. Each image is limited to
 
 Comment authors can edit their own comments. Project administrators can moderate comments. Deleted comments should retain an audit record instead of being physically removed immediately.
 
-Changing a task status requires a transition comment. The form provides an editable default message, such as "Work started" or "Work completed." The final submitted text is stored with the status history.
+Changing a task status requires a transition comment. The form provides an editable default message, such as "Work started" or "Work completed." The final submitted text is stored in the immutable audit event for the transition.
 
 Returning a task to Rework is an exception: the tester must write a custom, non-empty description of the problem. No default comment is provided for this transition.
 
@@ -147,19 +152,21 @@ Every attached file or screenshot is limited to 10 MB. There is no total project
 
 ## Audit logs
 
-Task status changes are stored in immutable task status history.
+Important actions are stored as append-only audit events:
 
-Other important actions are stored as append-only audit events:
-
+- project creation and settings changes;
 - invitation creation, acceptance, and revocation;
 - membership activation and removal;
 - project role assignment and revocation;
+- task creation, editing, and publication;
 - task assignment and reassignment;
-- comment moderation.
+- task status changes, including the transition comment;
+- comment creation, editing, and moderation;
+- attachment addition and removal.
 
-Users can view audit events that affect their own account. Project administrators can view audit events for their projects. Audit views sort events by time and allow filtering by event type.
+Each project has one audit log ordered by creation time. Active project administrators can view every event. Other active members can view events for tasks available to them and events where they are the affected user. Additional filters by event type, task, actor, or date may be added later without changing the data model.
 
-Audit events must be recorded in the same transaction as the related change. Event recording is implemented together with each operation; the account and project audit views may be added after the core workflows are working.
+Task status events form the task's history. Audit events must be recorded in the same transaction as the related change and implemented together with each operation.
 
 Application runtime logs are operational data and are not exposed as user-facing audit logs.
 
@@ -169,7 +176,7 @@ Application runtime logs are operational data and are not exposed as user-facing
 - Object identifiers alone must never grant access.
 - Project invitations must expire after 3 days and be restricted to the selected account.
 - Uploaded files must be validated against the format allowlist and the 10 MB per-file limit.
-- Audit events must be immutable and visible only to the affected user or an active project administrator.
+- Audit events must be immutable. The project log requires active membership; non-administrators receive only task-visible or personally relevant events.
 
 ## Deferred features
 
@@ -189,6 +196,8 @@ The following features are useful but not required for the first implementation:
 
 - A user can register an account and receive project invitations after signing in.
 - A project invitation expires after 3 days and cannot be accepted by another account.
+- A project creator becomes its owner and first project administrator.
+- Accepting an invitation creates or activates membership without assigning roles.
 - A user can have different roles in different projects and multiple roles in one project.
 - Users cannot access projects or tasks without active membership.
 - Executors and testers can access only tasks assigned to them.
@@ -198,6 +207,6 @@ The following features are useful but not required for the first implementation:
 - Every individual screenshot or document is limited to 10 MB.
 - Returning a task to Rework requires a custom problem description.
 - Tasks are closed instead of physically deleted.
-- Important account and project changes appear in the corresponding audit views.
+- Important project changes appear in the project audit log according to the user's access.
 - Permission and workflow rules have automated tests.
 - PostgreSQL migrations can initialize an empty database.

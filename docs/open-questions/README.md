@@ -21,9 +21,8 @@ The Contacts feature is deferred. Project invitations use the account code befor
 
 ## Task assignment and reassignment
 
-- When may a creator or project administrator replace the current executor or tester?
+- When may a manager or project administrator replace the current executor or tester?
 - Should reassignment require a reason and notify the previous assignee?
-- May the same user execute and test the same task when they hold both roles?
 - Should assigned users explicitly acknowledge or reject an assignment?
 
 ## Closed tasks
@@ -36,7 +35,6 @@ The Contacts feature is deferred. Project invitations use the account code befor
 ## Status comments
 
 - What default comment text should be used for each transition?
-- May the transition comment be edited after the transition, or only before confirmation?
 - Should selected transitions require additional details beyond the default text?
 
 ## Screenshots and storage
@@ -50,6 +48,7 @@ The Contacts feature is deferred. Project invitations use the account code befor
 
 - Should email be added later for verification, notifications, and password recovery?
 - How is a password recovered before email support exists?
-- Who may create a new project and become its first project administrator?
+- Who may receive project ownership?
+- What confirmation is required to transfer ownership?
 - Is account deactivation performed only by a Django system administrator?
 - Is a separate organization or company level needed above projects in a later version?
