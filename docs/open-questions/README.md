@@ -21,7 +21,7 @@ The Contacts feature is deferred. Project invitations use the account code befor
 
 ## Task assignment and reassignment
 
-- When may a manager or project administrator replace the current executor or tester?
+- When may a manager or project administrator replace the current assignee or selected tester?
 - Should reassignment require a reason and notify the previous assignee?
 - Should assigned users explicitly acknowledge or reject an assignment?
 
@@ -30,7 +30,6 @@ The Contacts feature is deferred. Project invitations use the account code befor
 - Can a Closed task be reopened?
 - Which roles may reopen it?
 - Which status should a reopened task receive?
-- Should Closed tasks be hidden by default or shown in a separate filter?
 
 ## Status comments
 
@@ -44,11 +43,12 @@ The Contacts feature is deferred. Project invitations use the account code befor
 - Should image previews and automatic compression be included in the MVP?
 - Is antivirus scanning required for uploaded documents?
 
-## Account and project administration
+## Account, company, and project administration
 
 - Should email be added later for verification, notifications, and password recovery?
 - How is a password recovered before email support exists?
+- Can an employee leave a company without an administrator removing them?
+- Can a personal project be converted into a company project later?
 - Who may receive project ownership?
 - What confirmation is required to transfer ownership?
 - Is account deactivation performed only by a Django system administrator?
-- Is a separate organization or company level needed above projects in a later version?

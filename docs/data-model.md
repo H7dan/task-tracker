@@ -23,11 +23,69 @@ The account code is generated with a cryptographically secure random generator a
 
 The code is safe to share and is used only to find an account for project invitations. It is not an authentication credential.
 
+## Company
+
+A company is optional. A user may have no company or one active company membership.
+
+Fields:
+
+- `id`;
+- `name`;
+- `description`;
+- `created_by`;
+- `owner`;
+- `is_active`;
+- `created_at`;
+- `updated_at`.
+
+The creator becomes the initial owner, an active member, and a company administrator in the same transaction. The owner must remain an active company administrator until ownership is transferred.
+
+Ownership can be transferred only by the current owner and only to another active company member. The previous owner remains a company member and administrator unless their role is changed separately.
+
+## CompanyMembership
+
+Represents a user's current or previous participation in a company.
+
+Fields:
+
+- `id`;
+- `company`;
+- `user`;
+- `role`;
+- `is_active`;
+- `joined_at`;
+- `left_at`, optional.
+
+Initial role codes:
+
+- `company_admin`;
+- `employee`.
+
+The pair of `company` and `user` must be unique so a previous membership can be reactivated. A conditional unique constraint on `user` where `is_active` is true ensures that a user belongs to at most one company at a time.
+
+Company owners and administrators can create company projects and select active company members for those projects. Company membership alone does not grant access to any project.
+
+## CompanyInvitation
+
+Fields:
+
+- `id`;
+- `company`;
+- `user`;
+- `invited_by`;
+- `expires_at`;
+- `accepted_at`;
+- `revoked_at`;
+- `created_at`.
+
+The invitee is resolved by account code. Invitations expire 3 days after creation, can be accepted only by the selected user, and are single-use. Acceptance creates or reactivates a company membership with the `employee` role. It must run in a transaction and fail if the user already has an active company membership.
+
 ## Project
 
 Fields:
 
 - `id`;
+- `company`, optional;
 - `name`;
 - `description`;
 - `is_active`;
@@ -39,6 +97,10 @@ Fields:
 `created_by` records the original creator and never changes. `owner` identifies the current owner. On project creation both fields reference the creator, who also receives an active membership and the `project_admin` role in the same transaction.
 
 The owner must remain an active project member with the `project_admin` role. The owner cannot be removed or lose that role before ownership is transferred. Ownership transfer is deferred, but the separate field allows it to be added without changing the project model.
+
+An empty `company` field identifies a personal project. A company project can be created only by the company owner or an active company administrator. During creation, they can select active company members and assign their project roles without separate project invitations. Each selected user still receives an explicit `ProjectMembership`; unselected company members cannot access the project.
+
+Users outside the company can join a company project through the normal project invitation flow. The company association does not replace project membership or project-level permission checks.
 
 ## ProjectMembership
 
@@ -55,6 +117,8 @@ Fields:
 
 The pair of `project` and `user` must be unique. Accepting an invitation creates or reactivates the membership. Removing a participant marks it inactive and removes its role assignments. Previous activation, removal, and role changes remain available through `AuditEvent`.
 
+Removing a user from their company does not change project memberships. A project administrator must deactivate the user's memberships in company projects explicitly.
+
 ## MembershipRole
 
 Connects an active project membership to one fixed role.
@@ -69,7 +133,7 @@ Initial role codes:
 
 - `project_admin`;
 - `manager`;
-- `executor`;
+- `developer`;
 - `tester`;
 - `observer`.
 
@@ -98,21 +162,30 @@ Fields:
 
 - `id`;
 - `project`;
-- `title`;
-- `description`;
+- `title`, optional;
+- `description`, optional;
 - `status`;
 - `priority`;
 - `created_by`;
-- `executor`, optional;
+- `assignee`, optional;
 - `tester`, optional;
-- `published_at`, optional;
 - `due_date`, optional;
 - `created_at`;
 - `updated_at`.
 
-`published_at` being empty means the task is a draft. Drafts may omit assignments. A published task must have exactly one executor and one tester selected by a manager. The number of project members with executor or tester roles is not limited.
+Creating a task requires no manually completed task fields. The service sets its project, creator, initial `Task` status, default `medium` priority, and `assignee` to the creator. Empty titles are displayed as `Untitled task #<id>` until the creator, a manager, or a project administrator fills them in.
 
-Assigned users must have active membership in the task's project and the corresponding role. These conditions must be validated before publication and reassignment.
+`assignee` identifies the participant currently responsible for the task, regardless of their project role. It is initially the creator, but a manager or project administrator can assign an active developer or send the task to the shared pool by clearing `assignee`. An active developer can claim a development-pool task, which sets `assignee` to that developer.
+
+The optional `tester` reserves the task for a specific active member with the tester role. When a task enters `Ready for testing`, `assignee` becomes its selected tester. If no tester is selected, or a manager or project administrator explicitly chooses the testing pool, both `tester` and `assignee` are cleared. An active tester can claim a testing-pool task, which sets both fields to that user.
+
+The development pool contains unassigned tasks in `Task` or `Rework`. The testing pool contains unassigned tasks in `Ready for testing`. Moving a task to `Rework` clears its assignee unless a manager or project administrator selects a developer in the same operation. Moving a task to `Production` or `Closed` clears its assignee without placing it in a pool.
+
+An `In progress` task requires an active developer as `assignee`. A `Testing in progress` task requires the same active tester in both `tester` and `assignee`. These invariants apply even when a manager or project administrator performs the status transition.
+
+Assignment and pool changes must go through a service that validates active project membership, the task phase, and the required role. Every change is recorded in the audit log.
+
+Sending a task to a pool does not require a comment of its own. A status transition performed in the same operation still requires its normal transition comment.
 
 Suggested priority values:
 
@@ -123,13 +196,14 @@ Suggested priority values:
 
 ## AuditEvent
 
-Stores the append-only audit log for important changes inside a project.
+Stores append-only audit events for important changes inside a company or project.
 
 Fields:
 
 - `id`;
 - `event_type`;
-- `project`;
+- `company`, optional;
+- `project`, optional;
 - `task`, optional;
 - `actor`, optional for system actions;
 - `affected_user`, optional;
@@ -140,25 +214,31 @@ Fields:
 
 Initial event types cover:
 
+- company creation and settings changes;
+- company invitation creation, acceptance, and revocation;
+- company membership and administrator-role changes;
+- company ownership transfer;
 - project creation and settings changes;
 - invitation creation, acceptance, and revocation;
 - membership activation and removal;
 - project role assignment and revocation;
-- task creation, editing, and publication;
+- task creation and editing;
 - task assignment and reassignment;
 - task status changes;
 - comment creation, editing, and moderation;
 - attachment addition and removal.
 
-`task` defines the task-level visibility boundary for task, comment, and attachment events. `target_type` and `target_id` identify the object changed by the event.
+Every event belongs to exactly one scope: either `company` or `project`. Company events use `company`; project, task, comment, and attachment events use `project`. The `task` field supports task-based audit filtering but does not restrict visibility between active project members. `target_type` and `target_id` identify the object changed by the event.
 
 For a task status change, `changes` contains `from_status`, `to_status`, and the immutable transition comment. These events form the task's status history, so a separate `TaskStatusHistory` table is not required.
 
-Each event type defines its allowed target and `changes` fields in application code. Every event requires `project`; task, comment, and attachment events also require `task`.
+Each event type defines its allowed scope, target, and `changes` fields in application code. Task, comment, and attachment events require both `project` and `task`.
 
 Audit events are created in the same transaction as the related change. They are never edited or deleted through the application. Passwords, password hashes, session data, file contents, and other secrets must not be stored in `changes`.
 
-The project audit log is available only to active project members. Project administrators can query every project event. Other members can query events for tasks they can view and events where they are `affected_user`.
+The company audit log is available only to active company members. The company owner and administrators can query every company event; other members can query events where they are `affected_user`.
+
+The project audit log is available only to active project members. Project administrators can query every project event. Other members can query every task-scoped event and events where they are `affected_user`.
 
 ## Comment
 
@@ -193,7 +273,9 @@ Files should be stored outside PostgreSQL. The database stores only metadata and
 
 A comment can have at most 5 attachments. This limit must be validated in the application service.
 
-Each screenshot is limited to 10 MB.
+Comment attachments support JPEG, PNG, and WebP images. Each screenshot is limited to 10 MB.
+
+Only a project administrator can remove a comment attachment. The removal must create an audit event.
 
 ## TaskAttachment
 
@@ -212,29 +294,42 @@ Fields:
 
 Allowed formats are JPEG, JPG, PNG, WebP, GIF, PDF, TXT, DOC, DOCX, XLS, XLSX, PPT, and PPTX. Executables, scripts, archives, macro-enabled Office files, and unknown formats are rejected. Each file is limited to 10 MB.
 
+Only a project administrator can remove a task attachment. The removal must create an audit event.
+
 ## Recommended database constraints and indexes
 
 - Unique user login.
 - Unique account code.
+- Unique company membership per user and company.
+- At most one active company membership per user.
 - Unique project membership per user and project.
 - Unique role assignment per membership and role.
 - Index tasks by project and status.
-- Index tasks by executor and status.
+- Index tasks by assignee and status.
 - Index tasks by tester and status.
 - Index comments by task and creation date.
 - Index task attachments by task and upload date.
+- Index company invitations by user, expiration date, and acceptance state.
+- Index company audit events by company, event type, and creation date.
 - Index audit events by affected user and creation date.
 - Index audit events by project, event type, and creation date.
 - Index audit events by task and creation date.
 - Index audit events by target type, target ID, and creation date.
+- Check that every audit event has exactly one of `company` or `project`.
 - Validate that the project owner has an active membership with the project-administrator role.
+- Validate that the company owner has an active membership with the company-administrator role.
+- Validate that a company project creator is the company owner or an active company administrator.
 - Validate that task assignments belong to the same project in application services.
-- Validate that published tasks have both required assignments.
+- Validate the developer or tester role when a user claims a task from the corresponding pool.
+- Validate the assignee and tester invariants for active task statuses.
 
 ## Task visibility query rules
 
-- Project administrators, managers, and observers see every task in their project.
-- Executors see tasks filtered by `executor=user`.
-- Testers see tasks filtered by `tester=user`.
-- Users with multiple roles receive the union of those querysets without duplicates.
-- Comment, attachment, and task-history queries inherit access through their related task.
+- Every task query requires an active membership in the task's project.
+- Every active project member can query every task in that project.
+- The default `My tasks` list filter is `(assignee=user OR tester=user) AND status IN active_statuses`.
+- Active statuses are `Task`, `In progress`, `Ready for testing`, `Testing in progress`, and `Rework`.
+- Separate list filters expose all tasks, the development pool, the testing pool, and completed tasks.
+- The completed-tasks filter contains `Production` and `Closed`.
+- List filters are presentation choices and must not be reused as permission checks.
+- Comment, attachment, and task-history queries inherit access through active project membership.
