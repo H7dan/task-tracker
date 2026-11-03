@@ -2,6 +2,11 @@
 
 This directory tracks decisions that can be postponed without blocking the initial domain model.
 
+## Workflow details
+
+- Should claiming and starting a development-pool task remain two actions, or become one action later?
+- Should claiming and starting a testing-pool task remain two actions, or become one action later?
+
 ## Invitations and notifications
 
 - Should project invitations appear only on a pending invitations page, or also trigger email notifications?
@@ -21,15 +26,8 @@ The Contacts feature is deferred. Project invitations use the account code befor
 
 ## Task assignment and reassignment
 
-- When may a manager or project administrator replace the current assignee or selected tester?
 - Should reassignment require a reason and notify the previous assignee?
 - Should assigned users explicitly acknowledge or reject an assignment?
-
-## Closed tasks
-
-- Can a Closed task be reopened?
-- Which roles may reopen it?
-- Which status should a reopened task receive?
 
 ## Status comments
 
@@ -41,7 +39,6 @@ The Contacts feature is deferred. Project invitations use the account code befor
 - Is a total storage quota per project needed later?
 - How long should screenshots from Closed tasks be retained?
 - Should image previews and automatic compression be included in the MVP?
-- Is antivirus scanning required for uploaded documents?
 
 ## Account, company, and project administration
 
@@ -49,6 +46,4 @@ The Contacts feature is deferred. Project invitations use the account code befor
 - How is a password recovered before email support exists?
 - Can an employee leave a company without an administrator removing them?
 - Can a personal project be converted into a company project later?
-- Who may receive project ownership?
-- What confirmation is required to transfer ownership?
 - Is account deactivation performed only by a Django system administrator?
