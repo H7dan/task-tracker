@@ -1,211 +1,153 @@
 # Architecture
 
-## Recommended approach
+This document is the single source of truth for the technical structure: applications, infrastructure, permission enforcement, transactions, services, and security layers. Business rules live in [Roles and task workflow](roles-and-workflow.md) and [Data model](data-model.md).
 
-The MVP should be a Django monolith with server-rendered pages and PostgreSQL. This keeps authentication, permissions, forms, file uploads, and database transactions in one application.
+## Approach
 
-A separate REST API or JavaScript single-page application is not required initially. They can be added later if external integrations or a separate frontend become necessary.
+The MVP is a Django monolith with server-rendered pages and PostgreSQL. Authentication, permissions, forms, file uploads, and transactions stay in one application. A REST API or single-page frontend can be added later if integrations require it.
 
 ## Django applications
 
-### `accounts`
+| Application | Responsibility | Phase |
+|---|---|---|
+| `accounts` | Custom user model, account codes, registration, email verification, password reset, sign-in, profile, pending invitations page | 1 |
+| `projects` | Projects, ownership, memberships, roles, invitations, member removal and leaving, closing, project permission checks | 1 |
+| `tasks` | Tasks, assignment, pools, status transitions, task lists and filters | 1 |
+| `audit` | `AuditEvent`, event recording, audit-log querysets | 1 |
+| `comments` | Comments, comment and task attachments, upload validation, file access | 2 |
+| `companies` | Companies, employee memberships, company invitations, employee directory, freezing, company permission checks | 3 |
 
-Responsible for:
+The custom user model must exist before the first migration.
 
-- the custom user model with login and password authentication;
-- unique account-code generation;
-- public account registration;
-- login, logout, and profile editing;
-- company and project invitation acceptance.
+## Layers
 
-The custom user model must be created before the first production migration.
+- **Views** handle HTTP input and output only.
+- **Services** own business rules: permission checks, state checks, the change itself, and its audit event.
+- **Models** own data constraints.
 
-### `companies`
-
-Responsible for:
-
-- companies and employee memberships;
-- company roles;
-- company invitations;
-- ownership transfer;
-- the employee directory;
-- employee removal and company-project membership freezing;
-- company-level permission checks.
-
-### `projects`
-
-Responsible for:
-
-- projects;
-- project ownership;
-- memberships;
-- project roles;
-- invitations;
-- ownership transfer;
-- frozen-membership resolution;
-- direct employee selection for company projects;
-- project-level permission checks.
-
-### `tasks`
-
-Responsible for:
-
-- tasks and assignments;
-- task image and document attachments;
-- task status transitions;
-- priorities and due dates;
-- audit-backed status history.
-
-All status changes go through `transition_task_status()`. Responsible-participant changes go through `set_assignee()`. Each service validates the user's project permissions, the current object state, and the requested change before updating the task and writing its audit event in one transaction.
-
-### `comments`
-
-Responsible for:
-
-- task comments;
-- comment-attachment metadata;
-- upload validation.
+Every domain write goes through a service, including administrative ones. Domain models are read-only in Django Admin so admin pages cannot bypass permissions, transactions, or audit events.
 
 ## Infrastructure
 
 - PostgreSQL stores application data.
 - Django sessions handle browser authentication.
-- Local file storage may be used during development.
-- Production screenshots and documents should use S3-compatible object storage.
-- Environment variables hold database, storage, and secret settings.
-- A production deployment should use HTTPS and a reverse proxy.
-- Antivirus scanning is outside the MVP; the allowlist, size, MIME type, extension, and detected content-type checks remain mandatory.
+- Environment variables hold database, storage, email, and secret settings.
+- Production uses HTTPS behind a reverse proxy.
+
+### Development environment
+
+| Tool | Choice |
+|---|---|
+| Python | 3.13 |
+| Django | 6.1 |
+| PostgreSQL | 18, run locally with Docker Compose |
+| Database driver | `psycopg` 3 |
+| Dependencies | `venv` and a pinned `requirements.txt` |
+| Settings | Environment variables, loaded locally from an uncommitted `.env` file |
+| Tests | `pytest` with `pytest-django` |
+| Lint and format | `ruff` |
+
+Versions are the latest stable ones at the start of Phase 1. Upgrade them deliberately, one at a time, never as a side effect of another change.
+
+### Email
+
+Email is optional for users. It is used for verification, password reset, and notifications to project administrators when a member leaves. Recipient rules are defined in [Data model](data-model.md#user).
+
+- Development uses Django's console email backend, which prints messages to the terminal.
+- Production uses a transactional email provider over SMTP, such as Brevo, Mailgun, Postmark, or Amazon SES, with a verified sender domain (SPF and DKIM records).
+- Password reset uses Django's built-in views and token generator. The reset form is customized to match only verified emails; when several accounts share the address, each receives its own link that names the username.
+- Email verification uses a signed, time-limited token from `django.core.signing` that contains both the user ID and the email, so a link stops working after the email changes. The link is valid for 3 days.
+- Emails are sent after the transaction commits (`transaction.on_commit`) so a rolled-back change never sends mail.
+
+### File storage (Phase 2)
+
+- Files are stored in S3-compatible object storage through `django-storages`, never in PostgreSQL.
+- Development uses MinIO, a local S3-compatible server, so storage behavior is identical in every environment.
+- Files are never served from a public URL. A view checks active project membership and then returns a presigned URL.
+- Presigned URLs expire after a configurable time, `AWS_QUERYSTRING_EXPIRE`, which defaults to 3600 seconds. Anyone holding the link can use it until it expires.
+- Uploads are validated by extension, declared MIME type, detected content type, and size before storage.
 
 ## Permission enforcement
 
-Permission checks are required at two levels:
+Permissions are checked at two levels:
 
-1. Querysets require active project membership and restrict records to that project.
-2. Every write operation validates the required role and object relationship.
+1. **Querysets** return only records of projects where the user has an active membership. Objects outside these querysets respond with 404, so their existence is not revealed.
+2. **Services** validate the required permission and the object state for every write.
 
-Fixed MVP roles map to application-defined permission codes in a `ROLE_PERMISSIONS` mapping. A service loads the active membership and its roles once, combines the permission sets for every assigned role, and then performs contextual checks such as task status, creator, assignee, and tester. The permission map answers what a role may generally do; contextual checks decide whether it may do it to the current object.
+Fixed roles map to permission codes in a `ROLE_PERMISSIONS` mapping in application code. A service loads the active membership and its roles once, combines their permission codes, and then runs contextual checks such as status, creator, assignee, developer, or tester. The mapping answers what a role may do in general; contextual checks decide whether it applies to the current object.
 
-Initial permission codes should cover project administration, task creation, editing one's own tasks, assignment, pool management, each workflow action, commenting, uploads, attachment removal, and audit-log access. `task_creator` receives task creation, own-task editing, and own-draft finalization permissions. `manager` receives task-management and assignment permissions but not task creation. The exact mapping remains in application code because custom roles are outside the MVP.
+Ownership actions check `project.owner` directly instead of using permission codes.
 
-Roles are cumulative. Project-administrator permissions allow administrative overrides, but being assigned to development or testing work still requires the corresponding `developer` or `tester` role.
+Templates may hide unavailable actions, but the server enforces every write.
 
-The request flow is: validate HTTP input, load and lock the affected rows, collect role permissions, run contextual checks, perform the change, and write the audit event. A failed check rejects the entire transaction. Closed companies and projects reject every write except reopening by the owner and the close or reopen audit event.
+## Transactions and locking
 
-Concurrency-sensitive services run inside `transaction.atomic()` and lock only their coordination rows with `select_for_update()`: the task for claiming, assignment, and status changes; the user and invitation for company-invitation acceptance; and the company or project for ownership transfer, closing, and reopening.
+Each service runs this sequence inside `transaction.atomic()`:
 
-The default `My tasks` filter selects active tasks where the current user is the assignee or selected tester. Production and Closed tasks use a separate completed-tasks filter. These are presentation filters, not security boundaries. Templates may hide unavailable write actions, but the server must enforce every write permission.
+1. Load and lock the coordination rows with `select_for_update()`.
+2. Load the actor's permissions.
+3. Run contextual checks, including the closed-scope check.
+4. Perform the change.
+5. Record the audit event.
 
-## Service boundaries
+A failed check rolls back everything.
 
-The following operations should be explicit application services rather than duplicated in views:
+Coordination rows:
 
-- create a company with its initial owner membership and administrator role;
-- invite a company employee;
-- accept a company invitation while enforcing one active company per user and revoking the user's other pending company invitations;
-- remove a company employee and freeze memberships in associated company projects;
-- assign or revoke a company-administrator role;
-- transfer company ownership;
-- close or reopen a company and audit the change;
-- create a project with its initial owner membership and administrator role;
-- transfer project ownership to another active project administrator;
-- close or reopen a project and audit the change;
-- reactivate or remove a frozen project membership;
-- create a company project and add selected employees with project roles;
-- invite a project participant;
-- accept an invitation and create membership or reactivate a removed membership without bypassing a frozen one;
-- resolve a project invitee by account code;
-- assign or revoke a project role;
-- create a draft task with automatic defaults and the creator as its initial assignee;
-- finalize a draft into `To do` with a developer or development-pool assignment;
-- set, replace, or clear the responsible participant through `set_assignee()`;
-- claim a task from the development pool;
-- claim a task from the testing pool;
-- transition a task to any allowed status through `transition_task_status()`;
-- reopen a Closed task to Draft with its original creator as assignee;
-- close an unnecessary task without deleting it;
-- add and validate a comment attachment;
-- add and validate a task attachment;
-- remove a comment or task attachment as a project administrator.
+- the task for claiming, assignment, and status changes;
+- the invitation and the invitee for invitation acceptance;
+- the project or company for ownership transfer, closing, and reopening;
+- the membership, then the member's active tasks, for removal, leaving, and role revocation; the fixed order prevents deadlocks with concurrent status changes.
 
-Views remain responsible for HTTP input and output. Services own business rules, and models own data constraints.
+## Services
 
-Domain models are read-only in Django Admin. All domain writes, including administrative ones, must use the same application services so they cannot bypass permissions, transactions, audit events, or cross-table invariants.
+Services are grouped by application. Exact signatures for each phase are defined in the low-level documentation, for example [Phase 1 services](low-level/phase-1/services.md).
 
-## Audit and history
+- **accounts**: register a user, set and verify an email address, update a profile, resolve a user by account code.
+- **projects**: create, update, close, and reopen a project; transfer ownership; invite, revoke, and accept invitations; assign and revoke roles; remove a member; leave a project.
+- **tasks**: create a draft; update task fields; set the assignee or the advance tester; claim from a pool; transition status through `transition_task_status()`; release a member's tasks.
+- **audit**: record an event; return the events visible to a user.
+- **comments** (Phase 2): add a comment with attachments; add a task attachment; validate an upload; remove an attachment; return a file URL.
+- **companies** (Phase 3): create a company; invite, accept, remove, and leave; change administrator roles; transfer ownership; close and reopen; create a company project with selected employees; resolve frozen memberships.
 
-Important domain changes are stored as append-only audit events:
+All status changes go through `transition_task_status()`, and all assignment changes go through `set_assignee()` or the transition that performs them.
 
-- company creation and settings changes;
-- company closing and reopening;
-- company invitation, membership, role, and ownership changes;
-- project creation and settings changes;
-- project closing and reopening;
-- project ownership transfer;
-- invitation creation, acceptance, and revocation;
-- membership activation, freezing, reactivation, and removal;
-- project role assignment and revocation;
-- task creation and editing;
-- task assignment and reassignment;
-- task pool entry and claiming;
-- task status changes with their transition comments;
-- comment creation;
-- attachment addition and removal.
+## Audit recording
 
-Each service writes its audit event in the same database transaction as the related change. Audit events must not contain passwords, file contents, session data, or other secrets.
+Each service records its audit event in the same transaction as the change through one `record_event()` function. Audit-log access rules from [Data model](data-model.md#audit-log-access) are implemented once in reusable querysets.
 
-The application exposes separate company and project audit logs. Company owners and administrators see every company event; other active employees see events where they are the affected user. Active project administrators see every project event. Other active project members see all task-scoped events and events whose `affected_user` is the current user. These access rules belong in reusable audit-event querysets.
+Runtime application logs are separate and never shown to users.
 
-Task status events are the canonical task history. Optional filters can be added to the project log later without changing event storage or access rules.
+## Security layers
 
-Runtime application logs remain separate from the audit log and are not exposed to users.
+**Internal security** is built together with every feature from the first commit:
+
+- membership-scoped querysets and service permission checks;
+- Django password hashing and password validators;
+- CSRF protection and session authentication;
+- password reset only through a verified email;
+- upload validation and presigned file URLs;
+- no secrets in audit events, templates, or the repository.
+
+**External hardening** is completed before release (Phase 4): sign-in and registration rate limiting, account-code lookup throttling, security headers, HTTPS and cookie settings, dependency audit, and backups.
+
+Antivirus scanning is deferred; see [Innovations](innovations/README.md).
 
 ## Testing priorities
 
-Automated tests should focus on:
+Automated tests focus on rules whose failure would leak data or corrupt state:
 
-- one active company membership per user;
-- company- and project-membership timestamp lifecycle;
-- rejection of duplicate pending invitations for the same company or project and user;
-- company invitation expiration, single acceptance, and rejection when the invitee joins another company first;
-- revocation of other pending company invitations after acceptance;
-- closed-company and closed-project write rejection with owner reopening;
-- company removal with automatic project-membership freezing;
-- rejection of company removal while the employee owns an affected project;
-- company ownership transfer and owner invariants;
-- company-project creation permissions;
-- direct employee selection without automatic access for unselected employees;
-- invitation ownership, single acceptance, and 3-day expiration;
-- account-code uniqueness and invitation lookup;
-- project-owner membership and administrator-role invariants;
-- project ownership transfer;
-- frozen-membership access denial and administrative resolution;
-- workflow blocking for tasks assigned to frozen members;
-- role assignment only after invitation acceptance;
-- project isolation;
-- multiple project roles;
-- project-wide read access for every active member;
-- the default active `My tasks` filter and separate completed-tasks filter without using either as an authorization boundary;
-- automatic draft defaults and initial creator assignment;
-- task-creator-only creation and editing of the creator's own tasks;
-- draft finalization with an atomic `To do` transition and developer or pool assignment;
-- manager assignment without task-creation permission;
-- reassignment in every unfinished phase with phase-specific developer or tester validation;
-- development- and testing-pool visibility;
-- separate claim and start operations for both pools;
-- role validation when a user claims a pooled task;
-- assignee and tester invariants for active task statuses;
-- assignment, reassignment, and pool-entry validation;
-- pool entry without an assignment comment and with a required comment for any simultaneous status transition;
-- permission rules for each role;
-- allowed and rejected task transitions;
-- Production-to-Closed authorization;
-- Closed-to-Draft authorization, reason validation, and assignment reset;
-- immutable normal comments;
-- comment and attachment access;
-- the limit of 5 attachments per comment;
-- the 10 MB per-file limit;
-- document format and content validation;
-- upload validation;
-- project-administrator-only attachment removal;
-- concurrent claim, invitation acceptance, ownership transfer, and status-transition serialization;
-- atomic audit-event creation and audit-log access control.
+- project isolation and 404 for non-members;
+- permission codes for each role and the administrator's lack of task permissions;
+- every allowed and rejected status transition;
+- participant invariants for every status, including keeping `developer` and `tester` through rework;
+- pool claiming with role validation, and claim and start as separate operations;
+- the open-invitation uniqueness rule, expiration, single acceptance, and acceptance by the invited user only;
+- owner invariants and ownership transfer;
+- member removal, leaving, and role revocation with the task release rules;
+- closed-project write rejection and owner reopening;
+- audit events created atomically with each change, and audit-log access;
+- concurrent claiming, invitation acceptance, and status transitions;
+- email verification, re-verification after an email change, and password reset limited to verified emails;
+- upload limits and validation (Phase 2);
+- company membership, freezing, and closing rules (Phase 3).

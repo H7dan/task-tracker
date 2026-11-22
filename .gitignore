@@ -40,3 +40,9 @@ htmlcov/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Claude Code (local only)
+CLAUDE.md
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/worktrees/

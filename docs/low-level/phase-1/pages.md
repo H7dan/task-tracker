@@ -1,0 +1,59 @@
+# Phase 1: Pages
+
+Server-rendered pages for Phase 1. Every page except the public account pages requires a signed-in user. The verified-email reminder from [Requirements](../../requirements.md#users-and-accounts) is a banner in the base template.
+
+Access legend:
+
+- **Public** — anyone;
+- **User** — any signed-in user;
+- **Member** — active member of the project; non-members get 404;
+- a permission code or **Owner** — required in addition to membership, otherwise the action is hidden and the server returns 403.
+
+All state-changing actions use POST with CSRF protection. Lists are paginated by 50 items.
+
+## Accounts
+
+| URL | Access | Content and actions |
+|---|---|---|
+| `/accounts/register/` | Public | Login and password form; on success signs the user in and redirects to the profile |
+| `/accounts/verify-email/<token>/` | Public | GET shows a Confirm button and changes nothing, because mail scanners open links automatically; POST confirms the email and redirects to the profile |
+| `/accounts/login/` | Public | Django `LoginView` |
+| `/accounts/logout/` | User | POST only |
+| `/accounts/password-reset/…` | Public | Django built-in reset views with a form limited to verified emails; always answers with the same message |
+| `/accounts/password-change/…` | User | Django built-in change views |
+| `/accounts/profile/` | User | Shows the account code with a copy button; edits first and last name; email block with the verification state and a Resend button |
+| `/accounts/profile/email/` | User | POST; sets or removes the email and sends the verification link |
+| `/accounts/profile/email/resend/` | User | POST; resends the verification link for the current unverified email |
+| `/invitations/` | User | Pending invitations with project name, inviter, and expiry; Accept button |
+| `/invitations/<id>/accept/` | Invitee | POST; redirects to the project |
+
+## Projects
+
+| URL | Access | Content and actions |
+|---|---|---|
+| `/` | User | Redirects to `/projects/` |
+| `/projects/` | User | Projects with active membership; closed ones are marked; Create button; link to pending invitations with a count |
+| `/projects/new/` | User | Name and description form |
+| `/projects/<id>/` | Member | Redirects to the task list |
+| `/projects/<id>/settings/` | `project.edit_settings` or Owner | Edit name and description; owner block: transfer ownership, close or reopen |
+| `/projects/<id>/members/` | Member | Members with roles. With `project.manage_members`: invite by account code, pending invitations with Revoke, Remove links. With `project.manage_roles`: role checkboxes per member; revoking a role releases tasks per [Task release](../../roles-and-workflow.md#task-release). Leave button for non-owners |
+| `/projects/<id>/members/<membership_id>/remove/` | `project.manage_members` | GET shows the member's open tasks and the release result; POST removes |
+| `/projects/<id>/leave/` | Member, not Owner | GET shows the actor's open tasks and the release result; POST leaves |
+| `/projects/<id>/audit/` | Member | Events visible to the user, newest first |
+
+## Tasks
+
+| URL | Access | Content and actions |
+|---|---|---|
+| `/projects/<id>/tasks/?filter=my` | Member | Task list. Filter tabs: My tasks (default), All, Draft pool, Development pool, Testing pool, Completed. Columns: name, status, priority, assignee, due date. Pool tabs show the release marker. Create button with `task.create` |
+| `/projects/<id>/tasks/new/` | `task.create` | POST creates a draft and redirects to its edit page |
+| `/projects/<id>/tasks/<task_id>/` | Member | Fields, participants, release marker, available action buttons, and status history from audit events |
+| `/projects/<id>/tasks/<task_id>/edit/` | `task.edit_any` or `task.edit_own` | Title, description, priority, due date |
+| `/projects/<id>/tasks/<task_id>/transition/<to_status>/` | Per [transition mapping](permissions.md#transition-to-permission) | GET shows the comment pre-filled with the default text and, when relevant, developer, tester, or testing-pool choices; POST performs the transition |
+| `/projects/<id>/tasks/<task_id>/assign/` | `task.assign` | Select a participant with the required role or the pool |
+| `/projects/<id>/tasks/<task_id>/tester/` | `task.assign` | Select or clear the advance tester |
+| `/projects/<id>/tasks/<task_id>/claim/` | `task.claim_draft`, `task.claim_development`, or `task.claim_testing` for the task's pool | POST only; shown on pooled tasks |
+
+Task URLs always include the project ID. The view loads the task through `project_tasks(user, project)`, so a task ID from another project returns 404.
+
+The task page shows only the actions the user can perform. Default comment texts come from [Allowed transitions](../../roles-and-workflow.md#allowed-transitions).

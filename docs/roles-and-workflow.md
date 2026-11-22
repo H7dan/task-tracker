@@ -1,248 +1,240 @@
 # Roles and Task Workflow
 
+This document is the single source of truth for roles, permissions, task fields editing, task statuses, transitions, assignment rules, member removal, task release, and task visibility. Other documents link here instead of repeating these rules.
+
 ## Role model
 
-Roles are assigned to a project membership. A user may hold multiple roles in the same project and different roles in other projects.
+Roles are assigned to a project membership. A user may hold multiple roles in one project and different roles in other projects. Roles are cumulative and grant permissions only while the membership is `active`.
 
-Accepting an invitation creates membership or reactivates a removed membership without roles. It cannot reactivate a frozen membership; that decision belongs to a project administrator.
+Project roles:
 
-Every active participant can open the project audit log. Project administrators see all events; other participants see all task-scoped events and events that affect their own membership, roles, invitations, or assignments.
+- `project_admin`;
+- `manager`;
+- `task_creator`;
+- `developer`;
+- `tester`;
+- `observer`.
 
-Every active project member, including a member without assigned roles, can view all project tasks, add comments, and attach permitted files. Roles grant additional write and workflow permissions.
+Every active member, including a member without roles, can:
 
-## Company owner
+- view every task in the project, its history, comments (Phase 2), and attachments (Phase 2);
+- add comments and attach permitted files (Phase 2);
+- view the project member list;
+- view the project audit log within the limits defined in [Data model](data-model.md#auditevent);
+- leave the project.
 
-The company creator becomes its initial owner and company administrator. The owner can:
+Roles grant additional permissions on top of this baseline.
 
-- invite and remove company employees;
-- assign and revoke the company-administrator role;
-- create company projects;
-- select employees and assign their project roles during project creation;
-- transfer ownership to another active company member;
-- view the complete company audit log.
-
-The owner must retain active company membership and the company-administrator role until ownership is transferred.
-
-## Company administrator
-
-A company administrator can:
-
-- invite and remove company employees, except the owner;
-- create company projects;
-- select employees and assign their project roles during project creation;
-- view the complete company audit log.
-
-Company administrators cannot transfer ownership. Company roles do not grant access to company projects; every project still requires a separate project membership.
-
-Removing an employee freezes their memberships in projects associated with the company. Frozen members lose project access immediately, while their project roles and assignments remain available for administrative review.
-
-Company removal is rejected if the employee owns an affected project. The employee must transfer each project to another active project administrator first.
-
-## Company employee
-
-An employee appears in the company's employee directory and can be selected when a company project is created. Employees see only projects where they have an active project membership.
-
-An active employee can view company audit events that directly affect their own membership, role, or invitation.
-
-Users outside the company can still join a company project through the normal project invitation flow.
+The project creator receives `project_admin`, `manager`, and `task_creator` when the project is created. Accepting an invitation creates or reactivates a membership without roles; a project administrator assigns roles afterward.
 
 ## Project owner
 
-The project creator is its initial owner and project administrator. Ownership is not a separate role. Only the current owner can transfer ownership to another active project administrator. The owner must retain active membership and the project-administrator role until ownership is transferred.
+Ownership is not a role; the current owner is recorded on the project. Only the owner can:
+
+- transfer ownership to another active project administrator;
+- close and reopen the project.
+
+The owner must remain an active member with the `project_admin` role. The owner cannot be removed, frozen, leave the project, or lose `project_admin` until ownership is transferred.
 
 ## Project administrator
 
-The project administrator can:
+The project administrator manages the project, not its tasks. The administrator can:
 
 - edit project settings;
-- invite and remove participants;
-- reactivate or remove frozen participants;
-- assign and revoke project roles;
-- create, edit, assign, and close tasks;
-- perform the status transitions explicitly allowed below;
-- read and add comments;
-- remove comment and task attachments;
-- view all screenshots and task history;
+- invite participants and revoke pending invitations;
+- remove participants (see [Member removal and leaving](#member-removal-and-leaving));
+- assign and revoke project roles, including their own;
+- resolve frozen memberships: reactivate, remove, or reassign tasks blocked by a frozen member (Phase 3);
+- remove comment and task attachments (Phase 2);
 - view the complete project audit log.
 
-This role does not automatically grant Django system-administrator access.
-
-Project roles are cumulative. A project administrator who works as an assignee must also hold the `developer` or `tester` role required by that workflow phase. Administrators may perform an allowed transition on behalf of the current assignee, but they cannot assign themselves as a developer or tester without the corresponding role.
+Creating, editing, assigning, and moving tasks requires the corresponding task role. An administrator who needs these actions assigns the role to themselves. Project administration does not grant Django system-administrator access.
 
 ## Manager
 
 The manager can:
 
-- edit task details;
-- assign the current responsible participant;
-- send tasks to the development pool;
-- send tasks to the testing pool while moving them to Ready for testing;
-- optionally select a tester;
-- set priority and due date;
-- reopen a Closed task to Draft;
-- read and add comments;
-- add screenshots and task files;
-- perform the transitions explicitly allowed to managers in the workflow below.
+- edit the details of any task (see [Task fields](#task-fields));
+- assign or replace the responsible participant in an unfinished phase;
+- send tasks to the development or testing pool;
+- select or change the tester in advance;
+- perform the transitions allowed to managers;
+- claim drafts from the draft pool;
+- reopen a Closed task to Draft.
 
-Membership and role administration remains restricted to the project administrator.
-
-Managers cannot reassign tasks blocked by a frozen membership; only a project administrator can resolve those assignments.
+The manager cannot create tasks, manage memberships or roles, or reassign tasks blocked by a frozen membership.
 
 ## Task creator
 
 The task creator can:
 
 - create tasks in `Draft`;
-- edit the details of tasks they created, including after finalization;
-- finalize their own draft by moving it to `To do` and, in the same operation, assigning an active developer or sending it to the development pool;
-- reopen a task they created from `Closed` to `Draft`;
-- read and add comments;
-- add screenshots and task files.
+- edit the details of tasks they created and of drafts assigned to them;
+- finalize drafts assigned to them;
+- claim drafts from the draft pool;
+- reopen a Closed task to Draft.
 
-This role does not grant general assignment or workflow-management permissions. After finalization, only a manager or project administrator can change the responsible participant.
+This role grants no assignment rights after finalization.
 
 ## Developer
 
 The developer can:
 
-- view every task in the project;
 - claim a task from the development pool;
-- edit implementation details of assigned tasks;
-- move an assigned task from To do or Rework to In progress;
-- send an assigned task to Ready for testing;
-- read and add comments;
-- add screenshots and task files.
+- start and submit assigned tasks according to the workflow;
+- report results in transition comments and normal comments.
+
+Developers do not edit task fields.
 
 ## Tester
 
 The tester can:
 
-- view every task in the project;
 - claim a task from the testing pool;
-- test assigned tasks;
-- move an assigned task from Ready for testing to Testing in progress;
-- move an assigned task from Testing in progress to Rework or Production;
-- describe test results in comments;
-- add screenshots and task files.
+- start testing assigned tasks and move them to `Production` or `Rework`;
+- report results in transition comments and normal comments.
+
+Testers do not edit task fields.
 
 ## Observer or client
 
-The observer can:
+The observer role grants nothing beyond the baseline. It makes a client's or stakeholder's participation explicit in the member list.
 
-- view every task in the project;
-- view task history and screenshots;
-- read and add comments;
-- add screenshots and task files.
+## Company roles (Phase 3)
 
-The observer cannot create, edit, assign, close, or change the status of tasks.
+Company membership is optional and limited to one active company per user.
+
+The **company owner** can invite and remove employees, assign and revoke the company-administrator role, create company projects, select employees and assign their project roles during project creation, transfer ownership to another active employee, close and reopen the company, and view the complete company audit log. The owner must remain an active company administrator until ownership is transferred.
+
+A **company administrator** can invite and remove employees except the owner, create company projects, select employees and their project roles during project creation, and view the complete company audit log.
+
+A **company employee** appears in the employee directory and can be selected for company projects. An employee can view company audit events that affect them and can leave the company.
+
+Company roles never grant project access. Every project still requires an explicit project membership.
+
+Removing an employee from a company, or an employee leaving it, freezes their memberships in projects associated with that company. It is rejected while the employee owns such a project. Personal projects and projects of other companies are not affected.
+
+A frozen member keeps roles and assignments but has no project access. Tasks where the frozen member is the `assignee` cannot change status until a project administrator reactivates the membership or reassigns the task. The administrator can also remove the frozen membership, which follows [Member removal and leaving](#member-removal-and-leaving).
+
+## Task fields
+
+| Field | Who can change it |
+|---|---|
+| `title`, `description`, `priority`, `due_date` | Task creator for tasks they created and drafts assigned to them; manager for any task |
+| `tester` (advance selection) | Draft assignee during finalization; manager in an unfinished phase |
+| `assignee`, `developer` | Only through assignment operations below |
+| `status` | Only through transitions below |
+
+`Closed` tasks are read-only until reopened. A task without a title is displayed as `Task #<id>`; titles are never required.
 
 ## Status definitions
 
-### Draft
+- **Draft** — the task is being defined by its draft assignee.
+- **To do** — finalized; assigned to a developer or waiting in the development pool.
+- **In progress** — the assigned developer is working on it.
+- **Ready for testing** — development is done; assigned to a tester or waiting in the testing pool.
+- **Testing in progress** — the assigned tester is verifying it.
+- **Rework** — testing found issues that a developer must fix.
+- **Production** — testing passed and the work is delivered.
+- **Closed** — archived after delivery or cancellation. Details, comments, files, and history are preserved.
 
-The creator is still defining the task. The task remains assigned to its creator until finalization.
-
-### To do
-
-The task has been finalized but development has not started. It is assigned to an active developer or available in the development pool.
-
-### In progress
-
-The assigned developer is actively working on the task.
-
-### Ready for testing
-
-The developer has completed the work. The task is assigned to its selected tester or available in the testing pool.
-
-### Testing in progress
-
-The assigned tester is actively verifying the task.
-
-### Rework
-
-Testing found issues that a developer must address.
-
-### Production
-
-Testing passed and the task is considered completed and delivered. It remains in Production until a manager or project administrator closes it.
-
-### Closed
-
-The task is archived after delivery or cancellation. Closing preserves its details, comments, screenshots, and history. The original task creator, a manager, or a project administrator can reopen it to `Draft` when the task becomes necessary again or was closed by mistake.
+Active statuses are `Draft`, `To do`, `In progress`, `Ready for testing`, `Testing in progress`, and `Rework`. Unfinished phases are the active statuses except `Draft`.
 
 ## Allowed transitions
 
-- Draft to To do: the task creator who created the task, or a project administrator. The same operation must assign an active developer or send the task to the development pool.
-- To do to In progress: assigned developer or project administrator. Claiming a pooled task assigns it but does not start it.
-- In progress to Ready for testing: assigned developer, manager, or project administrator.
-- Ready for testing to Testing in progress: assigned tester or project administrator. Claiming a pooled task assigns it but does not start testing.
-- Testing in progress to Rework: assigned tester or project administrator.
-- Testing in progress to Production: assigned tester or project administrator.
-- Rework to In progress: assigned developer or project administrator. Claiming a pooled task assigns it but does not start it.
-- Production to Rework: project administrator only, for an exceptional reopening.
-- Production to Closed: manager or project administrator.
-- Any open status other than Production to Closed: manager or project administrator.
-- Closed to Draft: the original task creator, manager, or project administrator. The original creator must have active project membership. A custom non-empty reopening reason is required; `tester` is cleared and the original creator becomes `assignee`.
+Every transition requires a non-empty comment. The form pre-fills the default text where one exists; the user can edit it. Transitions without a default require custom text.
 
-All other transitions are rejected. Every successful transition creates an immutable audit event containing the previous status, new status, user, time, and transition comment.
+| Transition | Allowed actor | Default comment |
+|---|---|---|
+| Draft → To do | Draft assignee with `task_creator` or `manager` | Task is ready for work |
+| To do → In progress | Assigned developer | Work started |
+| In progress → Ready for testing | Assigned developer or manager | Work done. Where to check: |
+| Ready for testing → Testing in progress | Assigned tester | Testing started |
+| Testing in progress → Production | Assigned tester | Works as planned |
+| Testing in progress → Rework | Assigned tester | — custom problem description required |
+| Rework → In progress | Assigned developer | Rework started |
+| Production → Rework | Manager | — custom reason required |
+| Production → Closed | Manager | Task completed and archived |
+| Any active status → Closed | Manager | Task cancelled |
+| Closed → Draft | `task_creator` or `manager` | — custom reason required |
 
-An `In progress` task must have an active developer as its assignee. A `Testing in progress` task must have the same active tester recorded as both tester and assignee. A manager or project administrator performing a transition on another user's behalf must still satisfy these invariants.
+All other transitions are rejected. Every successful transition creates an immutable audit event with the previous status, new status, actor, time, and comment. The comment is stored only in that event and is not duplicated as a normal comment.
+
+The developer's comment for `In progress → Ready for testing` should say what was done and where to check the result, such as a branch, pull request, build, or test environment. Screenshots and files go into normal comments.
 
 ## Assignment rules
 
-- A project can have any number of participants with developer and tester roles.
-- A newly created `Draft` task is immediately assigned to its creator.
-- Task title, description, tester, and due date may initially be empty.
-- The creator finalizes their own draft by moving it to `To do` and assigning an active developer or sending it to the development pool in the same operation.
-- A manager or project administrator can replace the responsible participant at any time in an unfinished workflow phase.
-- `To do`, `In progress`, and `Rework` accept only active developers; `Ready for testing` and `Testing in progress` accept only active testers.
-- `Draft` remains assigned to its creator, while `Production` and `Closed` remain unassigned.
-- An active developer can claim a task from the development pool. Claiming changes the assignee but leaves the task in `To do` or `Rework` until the developer starts it.
-- A tester may be selected in advance but is not required.
-- Entering Ready for testing assigns the selected tester as the current assignee.
-- If no tester is selected, or a manager or project administrator chooses the testing pool, entering Ready for testing clears both tester and assignee.
-- An active tester can claim a task from the testing pool. Claiming sets both `tester` and `assignee` but leaves the task in `Ready for testing` until testing is started explicitly.
-- Returning a task to Rework clears its assignee unless a manager or project administrator selects a developer immediately.
-- Moving a task to Production or Closed clears its assignee and does not place it in a pool.
-- Claiming or assigning a task updates its current assignee.
-- Sending a task to a pool requires no assignment comment, but any simultaneous status transition still requires its normal transition comment.
-- Assigned users must be active members of the same project.
-- A user may be both developer and tester only if they hold both roles.
-- A participant with active assignments cannot be removed until those assignments are changed.
-- A frozen participant retains assignments, but affected tasks cannot progress until a project administrator reassigns them or reactivates the membership.
-- The project owner cannot be frozen, removed, or lose the project-administrator role before ownership is transferred.
+A task has three participant fields:
 
-## Visibility rules
+- `developer` — the developer of the current work cycle;
+- `tester` — the tester of the current work cycle;
+- `assignee` — the participant who must act next.
+
+`assignee` follows the phase:
+
+| Status | `assignee` |
+|---|---|
+| Draft | The draft owner: creator, reopening user, or the user who claimed it; empty means draft pool |
+| To do, In progress, Rework | Equals `developer`; empty means development pool |
+| Ready for testing, Testing in progress | Equals `tester`; empty means testing pool |
+| Production, Closed | Empty |
+
+`In progress` and `Testing in progress` always require an assignee. Every assigned user must be an active member of the same project with the role the phase requires: `task_creator` or `manager` for `Draft`, `developer` for development phases, and `tester` for testing phases.
+
+`assigned_at` records when `assignee` last changed, including entering a pool. Task lists are sorted by it.
+
+Operations:
+
+- **Create.** The creator becomes `assignee`; `developer` and `tester` are empty.
+- **Claim from the draft pool.** An active member with `task_creator` or `manager` becomes `assignee`. The task stays in `Draft`.
+- **Finalize (Draft → To do).** The draft assignee selects an active developer, who becomes `developer` and `assignee`, or leaves both empty to use the development pool. A tester may be selected in advance.
+- **Claim from the development pool.** An active developer becomes `developer` and `assignee`. The status does not change; starting work is a separate transition.
+- **In progress → Ready for testing.** If a tester is selected and still active with the tester role, they become `assignee`. Otherwise `tester` and `assignee` are cleared and the task enters the testing pool. A manager may choose the testing pool explicitly, which also clears `tester`. `developer` is kept.
+- **Claim from the testing pool.** An active tester becomes `tester` and `assignee`. Testing starts with a separate transition.
+- **Testing in progress → Rework, or Production → Rework.** The task returns to its `developer` if they are still active with the developer role. Otherwise `developer` and `assignee` are cleared and the task enters the development pool. `tester` is kept, so the same tester receives the task again after rework.
+- **To Production or Closed.** `assignee` is cleared. `developer` and `tester` are kept as a record of who did the work.
+- **Closed → Draft.** The reopening user becomes `assignee`; `developer` and `tester` are cleared.
+- **Manager reassignment.** In `To do`, `Rework`, and `Ready for testing`, a manager can select another participant with the required role or send the task to the pool. In `In progress` and `Testing in progress`, the manager can only replace the participant. Draft assignment changes only through [task release](#task-release) and claiming from the draft pool.
+
+Sending a task to a pool and claiming it require no comment. Every assignment change is audited.
+
+## Member removal and leaving
+
+A project administrator removes a member through a confirmation page that lists the member's open tasks. Any active member except the owner can leave a project; every active project administrator with a verified email receives a notification.
+
+Removal and leaving set the membership to `removed`, delete its role assignments, and [release](#task-release) the member's tasks in the same transaction.
+
+## Task release
+
+A task is released when its participant can no longer work on it: the member is removed, leaves, or loses a role the task needs (see the required roles in [Assignment rules](#assignment-rules)). Released work goes to a pool, so it is never stuck on someone who cannot act.
+
+In the same transaction as the removal, leaving, or role revocation, each active task of the member changes as follows when the member no longer holds the required role:
+
+| Situation | Result |
+|---|---|
+| `Draft` assigned to the member | Draft pool |
+| `To do` or `Rework` assigned to the member | Development pool |
+| `In progress` assigned to the member | Moved to `To do` in the development pool |
+| `Ready for testing` assigned to the member | Testing pool |
+| `Testing in progress` assigned to the member | Moved to `Ready for testing` in the testing pool |
+| Member is `developer` or `tester` of another active task | The field is cleared |
+| `Production` and `Closed` tasks | Unchanged |
+
+Released status changes are recorded as status-change audit events with the comment `Released: member removed`, `Released: member left`, or `Released: role revoked`.
+
+A released task is marked with the previous assignee and the reason on its page and in pool lists until someone claims it or is assigned to it.
+
+## Task visibility
 
 - Every active project member can view every task in the project.
 - Frozen and removed members cannot access the project.
-- The task list opens with the `My tasks` filter, containing active tasks where the current user is the assignee or selected tester.
-- Active statuses are Draft, To do, In progress, Ready for testing, Testing in progress, and Rework.
-- Users can switch to all tasks, either shared pool, or completed tasks.
-- The completed-tasks filter contains Production and Closed tasks.
-- Filters change only the displayed task list and do not grant or restrict access.
-- Task comments, screenshots, attachments, and history are visible to every active project member.
-
-## Status transition comments
-
-Every status transition requires a comment. The transition form supplies a short default message appropriate to the target status. The user can edit this message before confirming the transition.
-
-The transition from Testing in progress to Rework has no default text. The user performing the transition must provide a custom, non-empty description of the problem before it is accepted.
-
-Reopening a task from Closed to Draft also requires a custom, non-empty reason.
-
-The submitted comment is stored in the immutable status-change audit event. It is not duplicated as an editable normal comment.
-
-Normal task comments are also immutable in the MVP. Participants can add comments and permitted attachments, but cannot edit, delete, or moderate comment text. Existing project-administrator rules for removing attachments remain unchanged.
+- The task list opens with the `My tasks` filter: active tasks where the user is the `assignee`, `developer`, or `tester`.
+- Other filters: all tasks, draft pool, development pool, testing pool, and completed tasks.
+- The draft pool contains unassigned `Draft` tasks. The development pool contains unassigned `To do` and `Rework` tasks. The testing pool contains unassigned `Ready for testing` tasks. Pools are queries, not separate storage.
+- Every list is sorted by `assigned_at`, newest first.
+- Completed tasks are `Production` and `Closed`.
+- Filters change only the displayed list and never grant or restrict access.
 
 ## Closed companies and projects
 
-The owner can close and reopen a company or project. Closing records the closure time and makes the entire scope read-only. A closed company also makes all associated projects read-only. Members retain read access according to their existing memberships, and membership states, roles, assignments, tasks, comments, and files remain unchanged.
-
-No invitation, membership, role, settings, task, comment, or attachment change is allowed while the relevant company or project is closed. Reopening by the owner and the audit events for closing and reopening are the only permitted writes in the closed scope.
-
-## Open policy decisions
-
-The following details can be finalized during implementation without changing the core model:
-
-- whether clients receive email notifications.
+A closed project, or any project of a closed company (Phase 3), remains readable to its active members. Every other write is rejected: invitations, memberships, roles, settings, tasks, comments, and attachments. Only the owner's reopening and the audit events for closing and reopening are allowed. Closing changes no memberships, roles, assignments, tasks, comments, or files.

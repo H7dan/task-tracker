@@ -1,49 +1,29 @@
 # Open Questions
 
-This directory tracks decisions that can be postponed without blocking the initial domain model.
+This is the only place for undecided questions about MVP features. Questions are grouped by topic and marked with the phase they affect. When a question is decided, record the decision in the document that owns the rule (see [Documentation guide](../documentation-guide.md)) and delete the question here. Questions about features outside the MVP live with those features in [Innovations](../innovations/README.md).
 
-## Workflow details
+None of these questions blocks Phase 1.
 
-- Should claiming and starting a development-pool task remain two actions, or become one action later?
-- Should claiming and starting a testing-pool task remain two actions, or become one action later?
+## Workflow (Phase 1, can wait)
 
-## Invitations and notifications
-
-- Should project invitations appear only on a pending invitations page, or also trigger email notifications?
-- Is a full in-app notification center needed, with read and unread states?
-- Should users receive a reminder before the 3-day invitation expires?
-- Should project administrators see invitation delivery and viewing status?
-
-## Contacts
-
-The Contacts feature is deferred. Project invitations use the account code before this feature exists.
-
-- How is a contact request accepted, rejected, blocked, or removed?
-- Can project invitations be restricted to accepted contacts later?
-- Should users be able to regenerate their account code, and what happens to pending requests?
-- What profile information is visible before and after becoming contacts?
-- Are contact groups, aliases, or favorites needed?
-
-## Task assignment and reassignment
-
+- Should claiming and starting a pooled task become one action later?
 - Should reassignment require a reason and notify the previous assignee?
 - Should assigned users explicitly acknowledge or reject an assignment?
+- Should tasks get per-project numbers such as `PRJ-12` instead of the global `Task #<id>`?
+- Can the same user be both `developer` and `tester` of one task, testing their own work?
 
-## Status comments
+## Accounts (Phase 1, can wait)
 
-- What default comment text should be used for each transition?
-- Should selected transitions require additional details beyond the default text?
+- How does a user without a verified email recover a lost password? A Django system administrator can reset it with `manage.py changepassword` until a better process is chosen.
+- Can users regenerate their account code?
+- Should a user be able to decline an invitation explicitly instead of letting it expire?
 
-## Screenshots and storage
+## Files and storage (Phase 2)
 
 - Is a total storage quota per project needed later?
-- How long should screenshots from Closed tasks be retained?
-- Should image previews and automatic compression be included in the MVP?
+- How long are files from Closed tasks retained?
+- Should image previews and automatic compression be included?
 
-## Account, company, and project administration
+## Companies (Phase 3)
 
-- Should email be added later for verification, notifications, and password recovery?
-- How is a password recovered before email support exists?
-- Can an employee leave a company without an administrator removing them?
-- Can a personal project be converted into a company project later?
-- Is account deactivation performed only by a Django system administrator?
+- Can a personal project be converted into a company project?
