@@ -27,6 +27,7 @@ Each rule is written in exactly one document. Other documents link to it instead
 | [Open questions](open-questions/README.md) | Every undecided question about MVP features |
 | [Innovations](innovations/README.md) | Deferred features and postponed improvements, grouped by importance, with their questions |
 | `low-level/phase-N/` | Field types, permission codes, service signatures, and pages for phase N |
+| [Learning notes](learning/en/README.md) | Explanations of implemented code and the technologies it uses; never the source of a rule |
 
 ## Rules
 
@@ -37,7 +38,17 @@ Each rule is written in exactly one document. Other documents link to it instead
 - Deferred features and improvements that can be skipped for now go to [Innovations](innovations/README.md) under High, Medium, or Low importance. When work on one starts, its rules move into the owning document and the item is deleted.
 - Mark features that belong to a later phase with `(Phase N)`.
 - Function-level details such as parameter meaning and edge cases move to docstrings once the code exists. Low-level documents then describe only the structure and link to the code.
-- Write documentation in English.
+- Write documentation in English. The only exception is the Russian translation of the learning notes in `learning/ru/`.
+
+## Learning notes
+
+Learning notes explain what was built and how the technologies behind it work, so the code can be studied step by step. They describe and link; business rules stay in their owning documents.
+
+- `learning/en/` is the original. `learning/ru/` is its Russian translation with the same file structure. Both are changed in the same commit.
+- `technologies/` has one file per technology. A technology is explained once; step notes link to it.
+- `steps/` has one file per implementation step, named after the step, for example `1.1-project-skeleton.md`. Each step note covers: goal, what changed, how it works, why this way, how to check it yourself, and self-check questions.
+- A step is not done until its learning note is written (see [Implementation phases](phases.md#phase-1-steps)).
+- Python, SQL, Docker, and git basics are explained briefly; everything else in detail.
 
 ## Low-level phase contents
 

@@ -1,0 +1,73 @@
+# pytest and pytest-django
+
+**pytest** runs tests: functions whose names start with `test_` and that check results with plain `assert`. **pytest-django** connects pytest to Django: it loads the settings and manages a test database.
+
+## Configuration
+
+[pyproject.toml](../../../../pyproject.toml):
+
+```toml
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["tests.py", "test_*.py"]
+```
+
+- `DJANGO_SETTINGS_MODULE` tells pytest-django which settings to load.
+- `python_files` says which files contain tests. Tests live in each app's `tests/` package, for example `accounts/tests/test_models.py`.
+
+## Writing a test
+
+```python
+def test_normalize_account_code():
+    assert normalize_account_code("abcde-fghjk") == "ABCDE-FGHJK"
+```
+
+When `assert` fails, pytest shows both values, so no special assertion methods are needed.
+
+### Parametrize
+
+```python
+@pytest.mark.parametrize("raw", ["ABCDE-FGHJK", "abcde-fghjk", "  abcdefghjk ", "ABCDEFGHJK"])
+def test_normalize_account_code(raw):
+    assert normalize_account_code(raw) == "ABCDE-FGHJK"
+```
+
+`parametrize` runs one test function once for each value. Each run is reported separately, so you see exactly which input fails.
+
+### Expecting an error
+
+```python
+with pytest.raises(IntegrityError):
+    User.objects.create_user(username="bob", password="x", email_verified_at=timezone.now())
+```
+
+The test passes only if the code inside raises `IntegrityError`. `IntegrityError` is what Django raises when the database rejects a row because of a constraint.
+
+## The database in tests
+
+- By default, a test **cannot** use the database. This keeps fast tests fast and makes database use visible.
+- `@pytest.mark.django_db` allows it. The test runs inside a transaction that is rolled back at the end, so tests do not see each other's data.
+- At the start, pytest-django creates a separate database `test_task_tracker` and applies all migrations; it is deleted at the end. Your development data is never touched.
+- PostgreSQL must be running. If Docker is stopped, tests that need the database cannot connect. Check `docker compose ps` first when tests hang or fail with connection errors.
+
+## What to test
+
+The project's testing priorities are in [Architecture](../../../architecture.md#testing-priorities). In short: test rules whose failure would leak data or corrupt state; skip trivial tests such as "a field exists".
+
+For a bug: first write a test that reproduces it and fails, then fix the code until the test passes. The test then guards against the bug returning.
+
+## Commands
+
+```powershell
+.\.venv\Scripts\pytest                          # all tests
+.\.venv\Scripts\pytest -v                       # with test names
+.\.venv\Scripts\pytest accounts                 # one app
+.\.venv\Scripts\pytest -k normalize             # tests whose name contains "normalize"
+.\.venv\Scripts\pytest -x                       # stop at the first failure
+.\.venv\Scripts\pytest --reuse-db               # keep the test database between runs (faster)
+```
+
+## Further reading
+
+- https://docs.pytest.org/en/stable/getting-started.html
+- https://pytest-django.readthedocs.io/en/latest/

@@ -12,6 +12,7 @@ A project-based task manager built with Django and PostgreSQL.
 - [Architecture](docs/architecture.md)
 - [Open questions](docs/open-questions/README.md)
 - [Innovations](docs/innovations/README.md) — deferred features by importance
+- Learning notes: [English](docs/learning/en/README.md), [Russian](docs/learning/ru/README.md) — what was built and how it works
 - Phase 1 low-level design: [models](docs/low-level/phase-1/models.md), [permissions](docs/low-level/phase-1/permissions.md), [services](docs/low-level/phase-1/services.md), [pages](docs/low-level/phase-1/pages.md)
 
 Implementation follows the phases.

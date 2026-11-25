@@ -20,7 +20,7 @@ Low-level documentation: [Phase 1](low-level/phase-1/).
 
 ### Phase 1 steps
 
-Each step is small enough for one focused work session and ends with passing tests and a commit.
+Each step is small enough for one focused work session and ends with passing tests, a [learning note](learning/en/README.md), and a commit. Steps of later phases follow the same rule.
 
 | Step | Scope |
 |---|---|
@@ -41,6 +41,18 @@ Each step is small enough for one focused work session and ends with passing tes
 
 **Done when:** members can discuss tasks and share files, non-members cannot get file URLs, and upload limits are tested.
 
+### Phase 2 steps (preliminary)
+
+Refined when the Phase 2 low-level documentation is written.
+
+| Step | Scope |
+|---|---|
+| 2.0 | Low-level documentation for Phase 2; decide the files and storage open questions |
+| 2.1 | MinIO in Docker Compose and `django-storages` settings |
+| 2.2 | Comments: model, service, and comments on the task page |
+| 2.3 | Comment and task attachments with upload validation |
+| 2.4 | File access through presigned URLs, attachment removal, audit events, and upload limit tests |
+
 ## Phase 3: Companies
 
 - Companies, employee memberships, company invitations, and the employee directory.
@@ -51,6 +63,19 @@ Each step is small enough for one focused work session and ends with passing tes
 
 **Done when:** company rules from [Roles and task workflow](roles-and-workflow.md#company-roles-phase-3) are covered by tests and Phase 1 projects keep working unchanged.
 
+### Phase 3 steps (preliminary)
+
+Refined when the Phase 3 low-level documentation is written.
+
+| Step | Scope |
+|---|---|
+| 3.0 | Low-level documentation for Phase 3; decide the companies open questions |
+| 3.1 | Companies, employee memberships, administrator roles, permission helpers, and audit events |
+| 3.2 | Company invitations and the employee directory |
+| 3.3 | Company projects with selected employees |
+| 3.4 | Employee removal and leaving with frozen project memberships and their resolution |
+| 3.5 | Company ownership transfer, closing and reopening, the company audit log, and Phase 1 regression tests |
+
 ## Phase 4: Release preparation
 
 - External security hardening listed in [Architecture](architecture.md#security-layers).
@@ -58,3 +83,15 @@ Each step is small enough for one focused work session and ends with passing tes
 - Production deployment: HTTPS, reverse proxy, environment configuration, and backups.
 
 **Done when:** the application runs in production with real email and storage, and the hardening checklist is complete.
+
+### Phase 4 steps (preliminary)
+
+Refined before Phase 4 starts. Deployment tools are chosen in step 4.0.
+
+| Step | Scope |
+|---|---|
+| 4.0 | Choose deployment tools and hosting; record the choices in [Architecture](architecture.md) |
+| 4.1 | Hardening: sign-in and registration rate limiting, account-code lookup throttling, security headers, cookie settings, and dependency audit |
+| 4.2 | Production email provider and sender domain with SPF and DKIM records |
+| 4.3 | Deployment: production settings, reverse proxy, HTTPS, environment configuration, and backups |
+| 4.4 | Run the hardening checklist and fix the findings |

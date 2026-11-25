@@ -1,0 +1,73 @@
+# pytest и pytest-django
+
+**pytest** запускает тесты: функции, чьи имена начинаются с `test_` и которые проверяют результат обычным `assert`. **pytest-django** связывает pytest с Django: загружает настройки и управляет тестовой базой.
+
+## Настройка
+
+[pyproject.toml](../../../../pyproject.toml):
+
+```toml
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["tests.py", "test_*.py"]
+```
+
+- `DJANGO_SETTINGS_MODULE` говорит pytest-django, какие настройки загружать.
+- `python_files` указывает, в каких файлах искать тесты. Тесты лежат в пакете `tests/` каждого приложения, например `accounts/tests/test_models.py`.
+
+## Как написать тест
+
+```python
+def test_normalize_account_code():
+    assert normalize_account_code("abcde-fghjk") == "ABCDE-FGHJK"
+```
+
+Если `assert` не выполняется, pytest показывает оба значения, поэтому специальные методы проверки не нужны.
+
+### Parametrize
+
+```python
+@pytest.mark.parametrize("raw", ["ABCDE-FGHJK", "abcde-fghjk", "  abcdefghjk ", "ABCDEFGHJK"])
+def test_normalize_account_code(raw):
+    assert normalize_account_code(raw) == "ABCDE-FGHJK"
+```
+
+`parametrize` запускает одну тестовую функцию для каждого значения. Каждый запуск отображается отдельно, поэтому видно, какой именно ввод ломается.
+
+### Ожидание ошибки
+
+```python
+with pytest.raises(IntegrityError):
+    User.objects.create_user(username="bob", password="x", email_verified_at=timezone.now())
+```
+
+Тест проходит, только если код внутри выбросит `IntegrityError`. Это исключение Django выбрасывает, когда база отклоняет строку из-за ограничения.
+
+## База данных в тестах
+
+- По умолчанию тест **не может** обращаться к базе. Так быстрые тесты остаются быстрыми, а работа с базой видна явно.
+- `@pytest.mark.django_db` разрешает доступ. Тест выполняется внутри транзакции, которая в конце откатывается, поэтому тесты не видят данные друг друга.
+- В начале pytest-django создаёт отдельную базу `test_task_tracker` и применяет все миграции; в конце она удаляется. Ваши данные для разработки не затрагиваются.
+- PostgreSQL должен быть запущен. Если Docker остановлен, тесты, которым нужна база, не смогут подключиться. Когда тесты зависают или падают с ошибками подключения, первым делом проверьте `docker compose ps`.
+
+## Что тестировать
+
+Приоритеты тестирования проекта описаны в [Architecture](../../../architecture.md#testing-priorities). Коротко: тестируйте правила, нарушение которых приведёт к утечке данных или их порче; тривиальные тесты вроде «поле существует» не нужны.
+
+Для бага: сначала напишите тест, который его воспроизводит и падает, затем исправляйте код, пока тест не пройдёт. После этого тест защищает от возвращения бага.
+
+## Команды
+
+```powershell
+.\.venv\Scripts\pytest                          # все тесты
+.\.venv\Scripts\pytest -v                       # с именами тестов
+.\.venv\Scripts\pytest accounts                 # одно приложение
+.\.venv\Scripts\pytest -k normalize             # тесты, в имени которых есть "normalize"
+.\.venv\Scripts\pytest -x                       # остановиться на первой ошибке
+.\.venv\Scripts\pytest --reuse-db               # не пересоздавать тестовую базу между запусками (быстрее)
+```
+
+## Что почитать
+
+- https://docs.pytest.org/en/stable/getting-started.html
+- https://pytest-django.readthedocs.io/en/latest/
