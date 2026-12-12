@@ -1,0 +1,98 @@
+import re
+
+import pytest
+from django.urls import reverse
+from django.utils import timezone
+
+from accounts import services
+from accounts.models import User
+
+pytestmark = pytest.mark.django_db
+
+PASSWORD = "correct-horse-battery"
+
+
+def make_user(username="alice", **fields):
+    return User.objects.create_user(username=username, password=PASSWORD, **fields)
+
+
+def test_registration_signs_user_in_and_redirects_to_profile(client):
+    response = client.post(
+        reverse("register"),
+        {"username": "alice", "password": PASSWORD, "password_confirm": PASSWORD},
+    )
+    assert response.status_code == 302
+    assert response.url == reverse("profile")
+    assert client.get(reverse("profile")).context["user"].username == "alice"
+
+
+def test_registration_shows_service_errors_in_form(client):
+    make_user("alice")
+    response = client.post(
+        reverse("register"),
+        {"username": "ALICE", "password": PASSWORD, "password_confirm": PASSWORD},
+    )
+    assert response.status_code == 200
+    assert "already exists" in response.content.decode()
+
+
+def test_profile_requires_sign_in(client):
+    response = client.get(reverse("profile"))
+    assert response.status_code == 302
+    assert response.url.startswith(reverse("login"))
+
+
+def test_unverified_user_sees_email_banner(client):
+    client.force_login(make_user())
+    assert "confirm an email" in client.get(reverse("profile")).content.decode()
+
+
+def test_verify_email_get_changes_nothing_and_post_verifies(client, mailoutbox):
+    user = make_user(email="a@example.com")
+    services.send_verification_email(user)
+    url = re.search(r"https?://[^/]+(/\S+)", mailoutbox[0].body).group(1)
+
+    assert client.get(url).status_code == 200
+    user.refresh_from_db()
+    assert user.email_verified_at is None
+
+    client.post(url)
+    user.refresh_from_db()
+    assert user.email_verified_at is not None
+
+
+# --- password reset limited to verified emails ---
+
+
+def request_reset(client, email):
+    return client.post(reverse("password_reset"), {"email": email})
+
+
+def test_password_reset_mails_only_verified_accounts(client, mailoutbox):
+    make_user("verified", email="shared@example.com", email_verified_at=timezone.now())
+    make_user("unverified", email="shared@example.com")
+
+    request_reset(client, "shared@example.com")
+
+    assert len(mailoutbox) == 1
+    assert '"verified"' in mailoutbox[0].body
+
+
+def test_password_reset_sends_one_link_per_verified_account(client, mailoutbox):
+    for name in ("alice", "bob"):
+        make_user(name, email="shared@example.com", email_verified_at=timezone.now())
+
+    request_reset(client, "shared@example.com")
+
+    assert sorted(re.search(r'account "(\w+)"', m.body).group(1) for m in mailoutbox) == [
+        "alice",
+        "bob",
+    ]
+
+
+def test_password_reset_answer_does_not_reveal_whether_email_matched(client):
+    make_user(email="a@example.com", email_verified_at=timezone.now())
+    matched = request_reset(client, "a@example.com")
+    unmatched = request_reset(client, "nobody@example.com")
+    assert matched.status_code == unmatched.status_code == 302
+    assert matched.url == unmatched.url

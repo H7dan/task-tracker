@@ -48,6 +48,20 @@ models.CheckConstraint(
 
 Ограничения в базе защищают данные на любом пути: формы, сервисы, консоль и будущий код.
 
+### Уникальность без учёта регистра
+
+```python
+models.UniqueConstraint(
+    Lower("username"),
+    name="username_ci_unique",
+    violation_error_message="A user with that username already exists.",
+)
+```
+
+У `username` уже есть `unique=True` из `AbstractUser`, но оно сравнивает строки точно: `Alice` и `alice` были бы разрешены оба. Это ограничение построено на **выражении** `Lower("username")`: PostgreSQL создаёт уникальный индекс по значению в нижнем регистре, и второе написание отклоняется.
+
+`full_clean()` тоже проверяет ограничения модели (шаг 1.2, [register_user()](../../../../accounts/services.py)). `violation_error_message` — то, что пользователь увидит в этом случае вместо стандартного «Constraint … is violated».
+
 ## Индекс
 
 `models.Index(fields=["email"])` создаёт индекс по `email`. Индекс — отсортированная структура для поиска, как предметный указатель в книге: сброс пароля ищет пользователей по email, и индекс избавляет от просмотра всей таблицы. Поля с `unique=True`, такие как `username` и `account_code`, получают индекс автоматически.

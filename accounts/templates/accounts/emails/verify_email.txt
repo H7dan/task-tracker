@@ -1,0 +1,8 @@
+{% autoescape off %}Hello {{ user.username }},
+
+Open this link to confirm your email for Task Manager:
+
+{{ url }}
+
+The link is valid for {{ days }} days. If you did not add this email, ignore this message.
+{% endautoescape %}

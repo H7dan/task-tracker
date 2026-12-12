@@ -1,0 +1,88 @@
+from django.contrib import messages
+from django.contrib.auth import login
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.shortcuts import redirect, render
+from django.views.decorators.http import require_http_methods, require_POST
+
+from . import services
+from .forms import EmailForm, ProfileForm, RegistrationForm
+
+
+@require_http_methods(["GET", "POST"])
+def register(request):
+    form = RegistrationForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            user = services.register_user(
+                username=form.cleaned_data["username"],
+                password=form.cleaned_data["password"],
+            )
+        except ValidationError as e:
+            form.add_error(None, e)
+        else:
+            login(request, user)
+            return redirect("profile")
+    return render(request, "accounts/form.html", {"form": form, "title": "Register"})
+
+
+@require_http_methods(["GET", "POST"])
+def verify_email(request, token):
+    # GET must not verify: mail scanners open links automatically.
+    if request.method == "POST":
+        try:
+            services.verify_email(token)
+        except ValidationError as e:
+            messages.error(request, e.messages[0])
+        else:
+            messages.success(request, "Your email is confirmed.")
+        return redirect("profile")
+    return render(request, "accounts/verify_email.html")
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def profile(request):
+    if request.method == "GET":
+        return _render_profile(request)
+    profile_form = ProfileForm(request.POST)
+    if profile_form.is_valid():
+        services.update_profile(actor=request.user, **profile_form.cleaned_data)
+        messages.success(request, "Profile saved.")
+        return redirect("profile")
+    return _render_profile(request, profile_form=profile_form)
+
+
+@login_required
+@require_POST
+def profile_email(request):
+    email_form = EmailForm(request.POST)
+    if email_form.is_valid():
+        try:
+            services.set_email(actor=request.user, email=email_form.cleaned_data["email"])
+        except ValidationError as e:
+            email_form.add_error("email", e)
+        else:
+            messages.success(request, "Email saved.")
+            return redirect("profile")
+    return _render_profile(request, email_form=email_form)
+
+
+@login_required
+@require_POST
+def profile_email_resend(request):
+    user = request.user
+    if user.email and not user.email_verified_at:
+        services.send_verification_email(user)
+        messages.success(request, f"A confirmation link was sent to {user.email}.")
+    return redirect("profile")
+
+
+def _render_profile(request, profile_form=None, email_form=None):
+    user = request.user
+    context = {
+        "profile_form": profile_form
+        or ProfileForm(initial={"first_name": user.first_name, "last_name": user.last_name}),
+        "email_form": email_form or EmailForm(initial={"email": user.email}),
+    }
+    return render(request, "accounts/profile.html", context)

@@ -37,7 +37,7 @@ Each rule is written in exactly one document. Other documents link to it instead
 - Undecided questions about MVP features go only to [Open questions](open-questions/README.md). A decided question is moved into the owning document and deleted from the list.
 - Deferred features and improvements that can be skipped for now go to [Innovations](innovations/README.md) under High, Medium, or Low importance. When work on one starts, its rules move into the owning document and the item is deleted.
 - Mark features that belong to a later phase with `(Phase N)`.
-- Function-level details such as parameter meaning and edge cases move to docstrings once the code exists. Low-level documents then describe only the structure and link to the code.
+- Once code exists, its details live in the code, not in low-level documents (see [Lifecycle of low-level documents](#lifecycle-of-low-level-documents)).
 - Write documentation in English. The only exception is the Russian translation of the learning notes in `learning/ru/`.
 
 ## Learning notes
@@ -58,6 +58,16 @@ Each `low-level/phase-N/` directory contains:
 - `permissions.md` — permission codes and the role mapping;
 - `services.md` — service functions with inputs, checks, effects, audit events, and errors;
 - `pages.md` — URLs, access rules, and available actions for each page.
+
+## Lifecycle of low-level documents
+
+A low-level document is a plan written in words before coding. After the code exists, the code becomes the source of truth for its details, so the document keeps only a map.
+
+1. **Before coding**: full detail — field types, constraints, checks, effects, and errors.
+2. **When a step is implemented**: the parts it implemented are trimmed in the same commit. Details move to docstrings and code comments first, so nothing is lost; the document keeps a short list of what exists and links to the code.
+3. **Not yet implemented parts** keep full detail until their step.
+
+This applies to `models.md` and `services.md`. `pages.md` and `permissions.md` stay complete: they are maps of pages and role permissions that remain useful after implementation.
 
 ## Definition of done
 

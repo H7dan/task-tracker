@@ -48,6 +48,20 @@ A `CheckConstraint` is a rule enforced by PostgreSQL itself. It reads: "either t
 
 Constraints in the database protect data from every path: forms, services, the shell, and future code.
 
+### Unique ignoring letter case
+
+```python
+models.UniqueConstraint(
+    Lower("username"),
+    name="username_ci_unique",
+    violation_error_message="A user with that username already exists.",
+)
+```
+
+`username` already has `unique=True` from `AbstractUser`, but that compares exact strings: `Alice` and `alice` would both be allowed. This constraint is built on an **expression**, `Lower("username")`: PostgreSQL creates a unique index on the lowercased value, so the second spelling is rejected.
+
+`full_clean()` checks model constraints too (step 1.2, [register_user()](../../../../accounts/services.py)). `violation_error_message` is what the user sees then, instead of the default "Constraint … is violated".
+
 ## Index
 
 `models.Index(fields=["email"])` creates a database index on `email`. An index is a sorted lookup structure, like a book index: password reset searches users by email, and the index avoids scanning the whole table. `unique=True` fields such as `username` and `account_code` get an index automatically.

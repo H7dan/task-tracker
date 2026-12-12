@@ -20,14 +20,14 @@ Low-level documentation: [Phase 1](low-level/phase-1/).
 
 ### Phase 1 steps
 
-Each step is small enough for one focused work session and ends with passing tests, a [learning note](learning/en/README.md), and a commit. Steps of later phases follow the same rule.
+Each step is small enough for one focused work session and ends with passing tests, a [learning note](learning/en/README.md), [trimmed low-level documents](documentation-guide.md#lifecycle-of-low-level-documents) for the implemented parts, and a commit. Steps of later phases follow the same rule.
 
 | Step | Scope |
 |---|---|
 | 1.1 | Project skeleton: settings, Docker Compose, test and lint setup, custom user model with account codes |
 | 1.2 | Accounts: registration, sign-in, profile, email verification, password reset |
 | 1.3 | Projects, memberships, roles, permission helpers, and audit event recording |
-| 1.4 | Project invitations and the pending invitations page |
+| 1.4 | Account-code lookup, project invitations, and the pending invitations page |
 | 1.5 | Tasks: drafts, field editing, status transitions, assignment, and pools |
 | 1.6 | Member removal, leaving, and role revocation with task release; project closing, reopening, and ownership transfer |
 | 1.7 | Task list filters, the audit log page, and the remaining workflow tests |

@@ -57,6 +57,7 @@ Email is optional for users. It is used for verification, password reset, and no
 - Production uses a transactional email provider over SMTP, such as Brevo, Mailgun, Postmark, or Amazon SES, with a verified sender domain (SPF and DKIM records).
 - Password reset uses Django's built-in views and token generator. The reset form is customized to match only verified emails; when several accounts share the address, each receives its own link that names the username.
 - Email verification uses a signed, time-limited token from `django.core.signing` that contains both the user ID and the email, so a link stops working after the email changes. The link is valid for 3 days.
+- Links in emails are built from the `SITE_URL` environment variable, because services that send mail have no HTTP request to take the domain from.
 - Emails are sent after the transaction commits (`transaction.on_commit`) so a rolled-back change never sends mail.
 
 ### File storage (Phase 2)

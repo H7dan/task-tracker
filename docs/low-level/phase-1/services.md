@@ -15,34 +15,17 @@ Service functions for Phase 1. Each service follows the sequence in [Architectur
 
 ## accounts
 
-### `register_user(username, password) -> User`
+Implemented in step 1.2. Checks, effects, and errors are in the docstrings.
 
-- Validates the password with `validate_password()` and checks username uniqueness.
-- Creates the user with a generated account code; retries generation up to 5 times on a uniqueness conflict.
-- Errors: duplicate username, weak password.
+| Function | Purpose |
+|---|---|
+| `register_user(username, password) -> User` | Create an account |
+| `set_email(actor, email) -> User` | Set, change, or remove the actor's email |
+| `send_verification_email(user)` | Email the verification link; also the "resend" action |
+| `verify_email(token) -> User` | Confirm the email from a verification link |
+| `update_profile(actor, first_name, last_name) -> User` | Change the actor's own names |
 
-### `set_email(actor, email) -> User`
-
-- Normalizes the email to lowercase and saves it on the actor. An empty value removes the email.
-- Clears `email_verified_at` when the address changes and sends the verification email.
-
-### `send_verification_email(user)`
-
-Builds a signed token with `django.core.signing.dumps({"user_id": ..., "email": ...})` and emails the verification link to `user.email`. Also used for the "resend" action.
-
-### `verify_email(token) -> User`
-
-- Loads the token with the `max_age` from [Architecture](../../architecture.md#email).
-- Sets `email_verified_at` only when the token email still equals the user's current email.
-- Errors: invalid or expired token, email changed since the link was sent.
-
-### `update_profile(actor, first_name, last_name) -> User`
-
-Updates the actor's own names. Password change and reset use Django's built-in views; the reset form subclasses `PasswordResetForm` and overrides `get_users()` to return only users whose email is verified.
-
-### `generate_account_code() -> str`
-
-Returns `XXXXX-XXXXX` built with `secrets.choice()` from the alphabet in [models](models.md#accountsuser).
+Code: [accounts/services.py](../../../accounts/services.py). Account codes are generated in [accounts/account_codes.py](../../../accounts/account_codes.py). Password change and reset use Django's built-in views with `VerifiedEmailPasswordResetForm` from [accounts/forms.py](../../../accounts/forms.py).
 
 ### `find_user_by_account_code(code) -> User | None`
 

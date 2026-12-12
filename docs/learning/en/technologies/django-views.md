@@ -1,0 +1,82 @@
+# Views
+
+A **view** is a Python function (or class) that receives an HTTP request and returns an HTTP response. In this project views only translate HTTP into service calls and back; business rules live in services (see [Architecture](../../../architecture.md#layers)).
+
+## From URL to response
+
+1. The browser requests `/accounts/profile/`.
+2. Django walks `urlpatterns` in [config/urls.py](../../../../config/urls.py). `path("accounts/", include("accounts.urls"))` cuts off `accounts/` and continues in [accounts/urls.py](../../../../accounts/urls.py).
+3. `path("profile/", views.profile, name="profile")` matches, so Django calls `views.profile(request)`.
+4. The view returns an `HttpResponse`: usually `render(...)` (HTML from a template) or `redirect(...)` (status 302 with a new address).
+
+Parts of a path can be captured: `path("verify-email/<str:token>/", views.verify_email)` calls `verify_email(request, token="...")`.
+
+## URL names
+
+`name="profile"` gives a route a name. Code and templates refer to the name instead of the path: `redirect("profile")`, `reverse("profile")`, `{% url 'profile' %}`. If the path changes, only `urls.py` changes.
+
+The account URLs have no `app_name` (namespace). Django's built-in auth views look up names such as `password_reset_done` without a namespace, so adding one would break them.
+
+## Function views
+
+[accounts/views.py](../../../../accounts/views.py):
+
+```python
+@login_required
+@require_POST
+def profile_email(request):
+    email_form = EmailForm(request.POST)
+    if email_form.is_valid():
+        try:
+            services.set_email(actor=request.user, email=email_form.cleaned_data["email"])
+        except ValidationError as e:
+            email_form.add_error("email", e)
+        else:
+            messages.success(request, "Email saved.")
+            return redirect("profile")
+    return _render_profile(request, email_form=email_form)
+```
+
+- `request.user` is the signed-in user (or `AnonymousUser`), set by the authentication middleware.
+- `request.POST` holds the submitted form fields.
+- The view checks the form, calls the service, and turns a service `ValidationError` into a form error. It knows nothing about lowercase emails or verification.
+
+## Decorators
+
+A decorator wraps a function and adds behavior before it runs.
+
+| Decorator | Effect |
+|---|---|
+| `@login_required` | Anonymous users are redirected to `LOGIN_URL` with `?next=<current path>` |
+| `@require_POST` | Any method other than POST gets 405 Method Not Allowed |
+| `@require_http_methods(["GET", "POST"])` | Only the listed methods are allowed |
+
+Order matters: decorators apply bottom-up, so `@login_required` on top runs first.
+
+## Post/Redirect/Get
+
+After a successful POST the view returns `redirect(...)` instead of rendering a page. The browser then loads the page with GET. Without the redirect, refreshing the page would resend the form, for example changing the email twice. On a form error the view renders the page directly, so the user sees the errors and the typed values.
+
+## GET must not change data
+
+`verify_email` shows only a Confirm button on GET and verifies on POST. Mail scanners and link previews open links automatically with GET; if GET verified the email, a scanner could confirm an address its owner never confirmed. The same rule makes logout POST-only.
+
+## Messages
+
+`messages.success(request, "Email saved.")` stores a one-time message in the session. The next rendered page shows it (the loop in [templates/base.html](../../../../templates/base.html)) and then it disappears. This is how a message survives the redirect.
+
+## Built-in class-based views
+
+Django ships views for login, logout, password change, and password reset. They are classes; `as_view()` turns a class into a view function, and its arguments replace class attributes:
+
+```python
+auth_views.LoginView.as_view(template_name="accounts/form.html", extra_context={"title": "Log in"})
+```
+
+See [Authentication](django-auth.md) for what each one does.
+
+## Further reading
+
+- https://docs.djangoproject.com/en/6.1/topics/http/urls/
+- https://docs.djangoproject.com/en/6.1/topics/http/views/
+- https://docs.djangoproject.com/en/6.1/ref/contrib/messages/

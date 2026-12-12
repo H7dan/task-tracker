@@ -50,6 +50,19 @@ The test passes only if the code inside raises `IntegrityError`. `IntegrityError
 - At the start, pytest-django creates a separate database `test_task_tracker` and applies all migrations; it is deleted at the end. Your development data is never touched.
 - PostgreSQL must be running. If Docker is stopped, tests that need the database cannot connect. Check `docker compose ps` first when tests hang or fail with connection errors.
 
+## Fixtures
+
+A **fixture** is a value pytest prepares for a test: write its name as a test parameter, and pytest passes it in. Fixtures used so far:
+
+| Fixture | Gives |
+|---|---|
+| `client` | A fake browser: `client.get(url)`, `client.post(url, data)`; `client.force_login(user)` signs in without a password |
+| `monkeypatch` | Temporarily replaces an attribute, for example `monkeypatch.setattr(services, "generate_account_code", fake)`; restored after the test |
+| `mailoutbox` | Sent emails (see [Sending email](django-email.md#testing-email)) |
+| `django_capture_on_commit_callbacks` | Runs `transaction.on_commit` functions in tests (same note) |
+
+`pytestmark = pytest.mark.django_db` at the top of a file applies the marker to every test in it.
+
 ## What to test
 
 The project's testing priorities are in [Architecture](../../../architecture.md#testing-priorities). In short: test rules whose failure would leak data or corrupt state; skip trivial tests such as "a field exists".

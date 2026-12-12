@@ -1,0 +1,49 @@
+# Templates
+
+A **template** is an HTML file with placeholders. `render(request, "accounts/profile.html", context)` fills it with values from `context` and returns the HTML.
+
+## Syntax
+
+| Syntax | Meaning |
+|---|---|
+| `{{ user.email }}` | Insert a value |
+| `{% if %}…{% endif %}`, `{% for %}…{% endfor %}` | Logic tags |
+| `{% url 'profile' %}` | Path of a named URL |
+| `{% csrf_token %}` | Hidden CSRF field, required in every POST form |
+| `{{ title\|default:"Task Manager" }}` | A filter changes a value |
+
+`user`, `request`, and `messages` are available in every template thanks to the context processors in `TEMPLATES` settings.
+
+## Inheritance
+
+[templates/base.html](../../../../templates/base.html) holds the page skeleton: navigation, the verified-email banner, and messages. It declares `{% block content %}{% endblock %}`. A page template starts with `{% extends "base.html" %}` and fills only that block. The banner is written once and appears on every page.
+
+## Where Django looks for templates
+
+```python
+"DIRS": [BASE_DIR / "templates"],
+"APP_DIRS": True,
+```
+
+1. `DIRS` first: project-wide templates such as `base.html`.
+2. Then each app's `templates/` folder, in `INSTALLED_APPS` order.
+
+The first file found with the requested name wins. Django Admin also has templates named `registration/login.html`, `registration/password_reset_form.html`, and others. If our templates used the same names, whichever app comes first would replace the other's page. So account templates live under `accounts/` (for example `accounts/templates/accounts/form.html`) and every view names its template explicitly.
+
+## One template for many forms
+
+[accounts/form.html](../../../../accounts/templates/accounts/form.html) renders the title, `{{ form.as_div }}`, and a submit button. Registration, login, password reset, and password change all use it; the built-in password views already put a `title` into the context, and the others pass it with `extra_context`. Simple pages that only show text use `accounts/message.html`.
+
+## Autoescaping
+
+Django escapes values by default: `<script>` in a username is output as `&lt;script&gt;`, so user input cannot inject HTML or JavaScript (an XSS attack). Plain-text emails are not HTML, so their templates use `{% autoescape off %}`; otherwise `&` in a name would arrive as `&amp;`.
+
+## CSRF
+
+CSRF (cross-site request forgery) is an attack where another site makes the user's browser submit a form to our site while the user is signed in. `CsrfViewMiddleware` rejects POST requests without a valid token, and `{% csrf_token %}` adds that token to our own forms.
+
+## Further reading
+
+- https://docs.djangoproject.com/en/6.1/topics/templates/
+- https://docs.djangoproject.com/en/6.1/ref/templates/builtins/
+- https://docs.djangoproject.com/en/6.1/howto/csrf/

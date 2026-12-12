@@ -10,18 +10,7 @@ Conventions:
 
 ## accounts.User
 
-Extends `AbstractUser`, which provides `username`, `first_name`, `last_name`, `password`, `is_active`, `is_staff`, `is_superuser`, `date_joined`, and `last_login`.
-
-| Field | Type |
-|---|---|
-| `email` | `EmailField(blank=True)`, stored lowercase, not unique |
-| `email_verified_at` | `DateTimeField(null=True, blank=True)` |
-| `account_code` | `CharField(max_length=11, unique=True, editable=False)` |
-
-- `USERNAME_FIELD = "username"`, `REQUIRED_FIELDS = []`.
-- Constraint: `CheckConstraint(condition=Q(email_verified_at__isnull=True) | ~Q(email=""), name="verified_email_not_empty")`.
-- Index: `email`, used by the password-reset lookup.
-- `account_code` alphabet: `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (no `I`, `L`, `O`, `0`, `1`). Stored with the dash as `XXXXX-XXXXX`. Input is normalized by trimming, uppercasing, and inserting the dash when it is missing.
+Implemented in steps 1.1 and 1.2: extends `AbstractUser` with `email` (not unique), `email_verified_at`, and `account_code`, plus the case-insensitive username and verified-email constraints. Field types, constraints, and indexes are in [accounts/models.py](../../../accounts/models.py); the account-code format and normalization are in [accounts/account_codes.py](../../../accounts/account_codes.py).
 
 ## projects.Project
 

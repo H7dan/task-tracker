@@ -58,7 +58,7 @@ Middleware is a chain of layers around every request. Going in, each layer can i
 
 ## URLs
 
-[config/urls.py](../../../../config/urls.py) maps URL paths to views. Now it has only `admin/`. Later steps add `include("accounts.urls")` and similar lines, so each app owns its own routes.
+[config/urls.py](../../../../config/urls.py) maps URL paths to views. It has `admin/` and `include("accounts.urls")` under `accounts/`; later apps add similar lines, so each app owns its own routes. How a request travels from a URL to a view is explained in [Views](django-views.md).
 
 ## Entry points
 

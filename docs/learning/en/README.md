@@ -15,6 +15,7 @@ Russian translation: [learning/ru](../ru/README.md).
 | Step | Note |
 |---|---|
 | 1.1 | [Project skeleton](steps/1.1-project-skeleton.md) |
+| 1.2 | [Accounts](steps/1.2-accounts.md) |
 
 ## Technologies
 
@@ -32,3 +33,10 @@ Detailed notes:
 - [Migrations](technologies/migrations.md) — how model changes reach the database
 - [pytest and pytest-django](technologies/pytest-django.md) — tests and the test database
 - [Ruff](technologies/ruff.md) — linting and formatting
+- [Views](technologies/django-views.md) — URLs, views, decorators, Post/Redirect/Get, messages
+- [Templates](technologies/django-templates.md) — inheritance, template lookup, autoescaping, CSRF
+- [Forms](technologies/django-forms.md) — validation and service errors in forms
+- [Authentication](technologies/django-auth.md) — password hashing, sessions, built-in auth views, reset links
+- [Signed tokens](technologies/django-signing.md) — `django.core.signing` for email verification
+- [Sending email](technologies/django-email.md) — backends, `transaction.on_commit`, email in tests
+- [Transactions and row locks](technologies/django-transactions.md) — `atomic`, savepoints, `IntegrityError`, `select_for_update`

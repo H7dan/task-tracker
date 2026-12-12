@@ -11,7 +11,7 @@ A custom Django user model is used from the first migration.
 Fields:
 
 - `id`;
-- `username`, unique, used for sign-in;
+- `username`, unique ignoring letter case (`Alice` and `alice` cannot both exist), used for sign-in;
 - `email`, optional and not unique; several accounts may share one address;
 - `email_verified_at`, optional; set when the current `email` is confirmed;
 - `account_code`, unique and non-sequential;
@@ -223,7 +223,7 @@ Files are stored outside PostgreSQL; the database stores metadata and the storag
 
 ## Database constraints
 
-- Unique `username`; unique `account_code`.
+- Unique `username` ignoring letter case; unique `account_code`.
 - Unique `(company, user)` company membership; at most one active company membership per user.
 - Unique `(project, user)` project membership; unique `(membership, role)`.
 - Membership status matches its timestamps: active has neither `removed_at` nor `frozen_at`, removed has only `removed_at`, frozen has only `frozen_at`.
