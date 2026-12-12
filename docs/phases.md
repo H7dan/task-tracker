@@ -20,7 +20,14 @@ Low-level documentation: [Phase 1](low-level/phase-1/).
 
 ### Phase 1 steps
 
-Each step is small enough for one focused work session and ends with passing tests, a [learning note](learning/en/README.md), [trimmed low-level documents](documentation-guide.md#lifecycle-of-low-level-documents) for the implemented parts, and a commit. Steps of later phases follow the same rule.
+Each step is small enough for one focused work session and ends with passing tests and lint checks, a [learning note](learning/en/README.md), [trimmed low-level documents](documentation-guide.md#lifecycle-of-low-level-documents) for the implemented parts, and a commit. Steps of later phases follow the same rule.
+
+Two kinds of steps differ:
+
+- **Documentation steps** (`N.0`) end with low-level documentation that meets the [definition of done](documentation-guide.md#definition-of-done), a refined step table for the phase, and a commit. They need no learning note.
+- **Acceptance steps** close every phase. They check the phase's **Done when** criteria in the running application, review the phase's code, and decide or move to [Innovations](innovations/README.md) every open question of the phase that could wait. They end with a learning note and a commit like other steps.
+
+Steps are started with the `/step` command in Claude Code (`.claude/commands/step.md`).
 
 | Step | Scope |
 |---|---|
@@ -28,9 +35,11 @@ Each step is small enough for one focused work session and ends with passing tes
 | 1.2 | Accounts: registration, sign-in, profile, email verification, password reset |
 | 1.3 | Projects, memberships, roles, permission helpers, and audit event recording |
 | 1.4 | Account-code lookup, project invitations, and the pending invitations page |
-| 1.5 | Tasks: drafts, field editing, status transitions, assignment, and pools |
-| 1.6 | Member removal, leaving, and role revocation with task release; project closing, reopening, and ownership transfer |
-| 1.7 | Task list filters, the audit log page, and the remaining workflow tests |
+| 1.5 | Tasks: model, draft creation, the task page, field editing, draft pool claiming, and a basic task list |
+| 1.6 | Task lifecycle: status transitions with comments, finalization, assignment operations, development and testing pools, manager reassignment, and the advance tester |
+| 1.7 | Member removal, leaving, and role revocation with task release; project closing, reopening, and ownership transfer |
+| 1.8 | Task list filters, the audit log page, and the remaining workflow tests |
+| 1.9 | Phase 1 acceptance |
 
 ## Phase 2: Comments and files
 
@@ -52,6 +61,7 @@ Refined when the Phase 2 low-level documentation is written.
 | 2.2 | Comments: model, service, and comments on the task page |
 | 2.3 | Comment and task attachments with upload validation |
 | 2.4 | File access through presigned URLs, attachment removal, audit events, and upload limit tests |
+| 2.5 | Phase 2 acceptance |
 
 ## Phase 3: Companies
 
@@ -75,6 +85,7 @@ Refined when the Phase 3 low-level documentation is written.
 | 3.3 | Company projects with selected employees |
 | 3.4 | Employee removal and leaving with frozen project memberships and their resolution |
 | 3.5 | Company ownership transfer, closing and reopening, the company audit log, and Phase 1 regression tests |
+| 3.6 | Phase 3 acceptance |
 
 ## Phase 4: Release preparation
 
@@ -94,4 +105,4 @@ Refined before Phase 4 starts. Deployment tools are chosen in step 4.0.
 | 4.1 | Hardening: sign-in and registration rate limiting, account-code lookup throttling, security headers, cookie settings, and dependency audit |
 | 4.2 | Production email provider and sender domain with SPF and DKIM records |
 | 4.3 | Deployment: production settings, reverse proxy, HTTPS, environment configuration, and backups |
-| 4.4 | Run the hardening checklist and fix the findings |
+| 4.4 | Phase 4 acceptance: run the hardening checklist and fix the findings |
