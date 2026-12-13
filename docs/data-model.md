@@ -128,7 +128,7 @@ Fields:
 - `accepted_at`, optional;
 - `revoked_at`, optional.
 
-The administrator enters an account code; the invitation stores the resolved user. Open and pending invitations are defined as for `CompanyInvitation`. Only one open invitation may exist per project and user; the invitation service revokes an expired open invitation before creating a new one.
+The administrator enters an account code; the invitation stores the resolved user. Open and pending invitations are defined as for `CompanyInvitation`. Only one open invitation may exist per project and user; the invitation service revokes an expired open invitation before creating a new one and records it as an invitation revocation.
 
 The uniqueness rule uses only stored values because a database index cannot depend on the current time.
 

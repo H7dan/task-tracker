@@ -6,8 +6,12 @@ from django.contrib.auth.password_validation import (
     get_default_password_validators,
 )
 from django.core.exceptions import ValidationError
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_POST
+
+from projects import services as project_services
+from projects.models import ProjectInvitation
+from projects.selectors import pending_invitations
 
 from . import services
 from .forms import EmailForm, ProfileForm, RegistrationForm
@@ -99,3 +103,23 @@ def _render_profile(request, profile_form=None, email_form=None):
         "email_form": email_form or EmailForm(initial={"email": user.email}),
     }
     return render(request, "accounts/profile.html", context)
+
+
+@login_required
+def invitation_list(request):
+    invitations = pending_invitations(user=request.user).select_related("project", "invited_by")
+    return render(request, "accounts/invitations.html", {"invitations": invitations})
+
+
+@login_required
+@require_POST
+def invitation_accept(request, invitation_id):
+    # Only the invitee's own invitations: others get 404 and learn nothing about them.
+    invitation = get_object_or_404(ProjectInvitation, pk=invitation_id, user=request.user)
+    try:
+        membership = project_services.accept_invitation(actor=request.user, invitation=invitation)
+    except ValidationError as e:
+        messages.error(request, e.messages[0])
+        return redirect("invitation_list")
+    messages.success(request, f"You have joined {membership.project}.")
+    return redirect("project_detail", membership.project_id)

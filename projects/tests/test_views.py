@@ -151,3 +151,108 @@ def test_member_roles_post_of_other_project_member_gets_404(client, make_project
     )
 
     assert response.status_code == 404
+
+
+# --- invitations ---
+
+
+def invite(project, user):
+    from projects.services import invite_member
+
+    return invite_member(actor=project.owner, project=project, account_code=user.account_code)
+
+
+def test_members_page_shows_invite_form_only_with_manage_members(
+    client, make_project, make_user, add_member
+):
+    project = make_project()
+    manager = make_user("bob")
+    add_member(project, manager, Role.MANAGER)
+    url = reverse("project_members", args=[project.pk])
+
+    client.force_login(project.owner)
+    assert 'name="account_code"' in client.get(url).content.decode()
+    client.force_login(manager)
+    assert 'name="account_code"' not in client.get(url).content.decode()
+
+
+def test_invite_post_creates_invitation(client, make_project, make_user):
+    project, bob = make_project(), make_user("bob")
+    client.force_login(project.owner)
+
+    response = client.post(
+        reverse("project_invite", args=[project.pk]), {"account_code": bob.account_code}
+    )
+
+    assert response.url == reverse("project_members", args=[project.pk])
+    assert project.invitations.get().user == bob
+
+
+def test_invite_post_shows_service_error(client, make_project):
+    project = make_project()
+    client.force_login(project.owner)
+
+    response = client.post(
+        reverse("project_invite", args=[project.pk]),
+        {"account_code": "AAAAA-AAAAA"},
+        follow=True,
+    )
+
+    assert "No account has this code." in response.content.decode()
+
+
+def test_invite_post_requires_manage_members(client, make_project, make_user, add_member):
+    project = make_project()
+    manager = make_user("bob")
+    add_member(project, manager, Role.MANAGER)
+    client.force_login(manager)
+
+    response = client.post(
+        reverse("project_invite", args=[project.pk]),
+        {"account_code": make_user("carol").account_code},
+    )
+
+    assert response.status_code == 403
+
+
+def test_revoke_post_revokes_invitation(client, make_project, make_user):
+    project = make_project()
+    invitation = invite(project, make_user("bob"))
+    client.force_login(project.owner)
+
+    client.post(reverse("project_invitation_revoke", args=[project.pk, invitation.pk]))
+
+    invitation.refresh_from_db()
+    assert invitation.revoked_at is not None
+
+
+def test_revoke_post_of_other_project_invitation_gets_404(client, make_project, make_user):
+    project = make_project()
+    other = make_project(owner=make_user("carol"))
+    invitation = invite(other, make_user("bob"))
+    client.force_login(project.owner)
+
+    response = client.post(reverse("project_invitation_revoke", args=[project.pk, invitation.pk]))
+
+    assert response.status_code == 404
+
+
+@pytest.mark.parametrize("name", ["project_invite", "project_invitation_revoke"])
+def test_invitation_posts_of_non_member_get_404(client, make_project, make_user, name):
+    project = make_project()
+    invitation = invite(project, make_user("bob"))
+    client.force_login(make_user("stranger"))
+    args = [project.pk] if name == "project_invite" else [project.pk, invitation.pk]
+
+    assert client.post(reverse(name, args=args)).status_code == 404
+
+
+def test_project_list_links_pending_invitations_with_count(client, make_project, make_user):
+    bob = make_user("bob")
+    invite(make_project(), bob)
+    client.force_login(bob)
+
+    content = client.get(reverse("project_list")).content.decode()
+
+    assert reverse("invitation_list") in content
+    assert "(1)" in content

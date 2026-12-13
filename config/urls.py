@@ -20,9 +20,12 @@ from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import RedirectView
 
+from accounts.urls import invitation_urlpatterns
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("accounts/", include("accounts.urls")),
+    path("invitations/", include(invitation_urlpatterns)),
     path("projects/", include("projects.urls")),
     path("", RedirectView.as_view(pattern_name="project_list")),
 ]

@@ -84,7 +84,7 @@ def test_example(make_user):
 
 A fixture can use other fixtures: `make_project` takes `make_user`, and the `db` fixture gives database access like the `django_db` marker.
 
-`make_project` creates projects through the real `create_project()` service, so test data always looks like real data: an owner with a membership and roles. `add_member` writes the membership directly, because invitations, the real way to join, come only in step 1.4.
+`make_project` creates projects through the real `create_project()` service, so test data always looks like real data: an owner with a membership and roles. `add_member` writes the membership directly: the real way to join, an invitation and its acceptance, takes two service calls and has its own tests.
 
 ## What to test
 

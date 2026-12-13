@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
 
 # Domain records are never deleted, so foreign keys to them use PROTECT.
 
@@ -77,3 +78,42 @@ class MembershipRole(models.Model):
 
     def __str__(self):
         return self.role
+
+
+class ProjectInvitation(models.Model):
+    project = models.ForeignKey(Project, models.PROTECT, related_name="invitations")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, models.PROTECT, related_name="project_invitations"
+    )
+    invited_by = models.ForeignKey(settings.AUTH_USER_MODEL, models.PROTECT, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            # "Open" uses stored values only: an index cannot depend on the current time,
+            # so an expired open invitation is revoked by the service before a new one.
+            models.UniqueConstraint(
+                fields=["project", "user"],
+                condition=Q(accepted_at__isnull=True, revoked_at__isnull=True),
+                name="one_open_project_invitation",
+            ),
+            models.CheckConstraint(
+                condition=Q(accepted_at__isnull=True) | Q(revoked_at__isnull=True),
+                name="project_invitation_not_accepted_and_revoked",
+            ),
+        ]
+        indexes = [models.Index(fields=["user", "expires_at"])]
+
+    def __str__(self):
+        return f"{self.user} to {self.project}"
+
+    @property
+    def is_open(self):
+        return self.accepted_at is None and self.revoked_at is None
+
+    @property
+    def is_pending(self):
+        return self.is_open and self.expires_at > timezone.now()

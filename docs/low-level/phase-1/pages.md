@@ -37,6 +37,8 @@ All state-changing actions use POST with CSRF protection. Lists are paginated by
 | `/projects/<id>/` | Member | Redirects to the task list |
 | `/projects/<id>/settings/` | `project.edit_settings` or Owner | Edit name and description; owner block: transfer ownership, close or reopen |
 | `/projects/<id>/members/` | Member | Members with roles. With `project.manage_members`: invite by account code, pending invitations with Revoke, Remove links. With `project.manage_roles`: role checkboxes per member; revoking a role releases tasks per [Task release](../../roles-and-workflow.md#task-release). Leave button for non-owners |
+| `/projects/<id>/invitations/` | `project.manage_members` | POST; invites the user with the entered account code and redirects to the members page |
+| `/projects/<id>/invitations/<invitation_id>/revoke/` | `project.manage_members` | POST; revokes a pending invitation of this project |
 | `/projects/<id>/members/<membership_id>/roles/` | `project.manage_roles` | POST; applies the member's checked roles through `assign_role` and `revoke_role` in one transaction, so either every change is saved or none |
 | `/projects/<id>/members/<membership_id>/remove/` | `project.manage_members` | GET shows the member's open tasks and the release result; POST removes |
 | `/projects/<id>/leave/` | Member, not Owner | GET shows the actor's open tasks and the release result; POST leaves |

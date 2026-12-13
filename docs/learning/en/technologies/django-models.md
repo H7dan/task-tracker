@@ -64,6 +64,20 @@ models.CheckConstraint(
 - `UniqueConstraint` with several fields: each **pair** appears once. Bob can be a member of many projects, but only once in each.
 - `CheckConstraint` describes allowed rows. `Q(...)` is one condition, `|` means OR, and commas inside `Q` mean AND. Here an active member has no removal time, and a removed one has it.
 
+### Conditional unique constraint
+
+```python
+models.UniqueConstraint(
+    fields=["project", "user"],
+    condition=Q(accepted_at__isnull=True, revoked_at__isnull=True),
+    name="one_open_project_invitation",
+)
+```
+
+With `condition`, uniqueness applies only to rows that match it. PostgreSQL builds a **partial unique index**: an index over just those rows. Bob may have many accepted or revoked invitations to one project, but only one open one.
+
+The condition may use only stored values. "Not expired" depends on the current time, which an index cannot know, so expiry is checked by the service: before a new invitation it revokes the expired open one, and the index stays correct.
+
 A check in Python can be skipped by a bug or a direct SQL query; a database constraint cannot. The project puts rules that involve one row into constraints and rules that span tables into services ([Data model](../../../data-model.md#database-constraints)).
 
 ## `JSONField`

@@ -7,9 +7,9 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from . import services
 from .access import get_active_membership, get_permissions, require_permission
-from .forms import ProjectForm, RolesForm
+from .forms import InviteForm, ProjectForm, RolesForm
 from .models import ProjectMembership
-from .selectors import member_projects
+from .selectors import member_projects, pending_invitations
 
 
 def _get_project(request, project_id):
@@ -20,7 +20,11 @@ def _get_project(request, project_id):
 @login_required
 def project_list(request):
     projects = member_projects(request.user).order_by("name")
-    return render(request, "projects/project_list.html", {"projects": projects})
+    context = {
+        "projects": projects,
+        "invitation_count": pending_invitations(user=request.user).count(),
+    }
+    return render(request, "projects/project_list.html", context)
 
 
 @login_required
@@ -85,6 +89,11 @@ def project_members(request, project_id):
                 auto_id=f"id_m{membership.pk}_%s",
             )
     context = {"project": project, "memberships": memberships, "permissions": permissions}
+    if "project.manage_members" in permissions and not project.is_closed:
+        context["invite_form"] = InviteForm()
+        context["invitations"] = pending_invitations(project=project).select_related(
+            "user", "invited_by"
+        )
     return render(request, "projects/members.html", context)
 
 
@@ -111,4 +120,37 @@ def project_member_roles(request, project_id, membership_id):
         messages.error(request, e.messages[0])
     else:
         messages.success(request, f"Roles of {membership.user} saved.")
+    return redirect("project_members", project.pk)
+
+
+@login_required
+@require_POST
+def project_invite(request, project_id):
+    project = _get_project(request, project_id)
+    form = InviteForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, "Enter an account code.")
+        return redirect("project_members", project.pk)
+    try:
+        invitation = services.invite_member(
+            actor=request.user, project=project, account_code=form.cleaned_data["account_code"]
+        )
+    except ValidationError as e:
+        messages.error(request, e.messages[0])
+    else:
+        messages.success(request, f"{invitation.user} has been invited.")
+    return redirect("project_members", project.pk)
+
+
+@login_required
+@require_POST
+def project_invitation_revoke(request, project_id, invitation_id):
+    project = _get_project(request, project_id)
+    invitation = get_object_or_404(project.invitations, pk=invitation_id)
+    try:
+        services.revoke_invitation(actor=request.user, invitation=invitation)
+    except ValidationError as e:
+        messages.error(request, e.messages[0])
+    else:
+        messages.success(request, f"The invitation of {invitation.user} has been revoked.")
     return redirect("project_members", project.pk)

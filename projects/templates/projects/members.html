@@ -30,4 +30,31 @@
       </tr>
     {% endfor %}
   </table>
+
+  {% if invite_form %}
+    {# Shown only with project.manage_members in an open project; the server checks it again. #}
+    <h2>Invitations</h2>
+    <form method="post" action="{% url 'project_invite' project.pk %}">
+      {% csrf_token %}
+      <div>{{ invite_form.account_code.label_tag }} {{ invite_form.account_code }}</div>
+      <button type="submit">Invite</button>
+    </form>
+    <table>
+      <tr><th>User</th><th>Invited by</th><th>Expires</th><th></th></tr>
+      {% for invitation in invitations %}
+        <tr>
+          <td>{{ invitation.user.username }}</td>
+          <td>{{ invitation.invited_by.username }}</td>
+          <td>{{ invitation.expires_at|date:"Y-m-d H:i" }}</td>
+          <td>
+            <form method="post" action="{% url 'project_invitation_revoke' project.pk invitation.pk %}">
+              {% csrf_token %}<button type="submit">Revoke</button>
+            </form>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4">No pending invitations.</td></tr>
+      {% endfor %}
+    </table>
+  {% endif %}
 {% endblock %}

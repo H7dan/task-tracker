@@ -24,16 +24,13 @@ Implemented in step 1.2. Checks, effects, and errors are in the docstrings.
 | `send_verification_email(user)` | Email the verification link; also the "resend" action |
 | `verify_email(token) -> User` | Confirm the email from a verification link |
 | `update_profile(actor, first_name, last_name) -> User` | Change the actor's own names |
+| `find_user_by_account_code(code) -> User \| None` | Find an active user for an invitation (step 1.4) |
 
 Code: [accounts/services.py](../../../accounts/services.py). Account codes are generated in [accounts/account_codes.py](../../../accounts/account_codes.py). Password change and reset use Django's built-in views with `VerifiedEmailPasswordResetForm` from [accounts/forms.py](../../../accounts/forms.py).
 
-### `find_user_by_account_code(code) -> User | None`
-
-Normalizes the input and returns an active user or `None`.
-
 ## projects
 
-Implemented in step 1.3. Checks, effects, and errors are in the docstrings.
+Implemented in steps 1.3 and 1.4. Checks, effects, and errors are in the docstrings.
 
 | Function | Purpose |
 |---|---|
@@ -41,8 +38,11 @@ Implemented in step 1.3. Checks, effects, and errors are in the docstrings.
 | `update_project(actor, project, name, description) -> Project` | Change name and description |
 | `assign_role(actor, membership, role)` | Give an active member a role |
 | `revoke_role(actor, membership, role)` | Take a role from an active member |
+| `invite_member(actor, project, account_code) -> ProjectInvitation` | Invite a user by account code |
+| `revoke_invitation(actor, invitation)` | Revoke a pending invitation |
+| `accept_invitation(actor, invitation) -> ProjectMembership` | Accept one's own invitation; creates or reactivates a membership without roles |
 
-Code: [projects/services.py](../../../projects/services.py). Permission helpers are in [projects/access.py](../../../projects/access.py), and `member_projects(user)`, the membership-scoped project queryset, is in [projects/selectors.py](../../../projects/selectors.py).
+Code: [projects/services.py](../../../projects/services.py). Permission helpers are in [projects/access.py](../../../projects/access.py), and `member_projects(user)`, the membership-scoped project queryset, and `pending_invitations(user=None, project=None)` are in [projects/selectors.py](../../../projects/selectors.py).
 
 Step 1.7 extends `revoke_role`: after deleting the role it calls `release_member_tasks(..., cause="role_revoked")` and writes the released task IDs into `role.revoked`, which records an empty list until then.
 
@@ -56,27 +56,6 @@ Step 1.7 extends `revoke_role`: after deleting the role it calls `release_member
 
 - Lock: project. Owner only. `new_owner` must be another active `project_admin`.
 - Audit: `project.ownership_transferred`.
-
-### `invite_member(actor, project, account_code) -> ProjectInvitation`
-
-- Requires `project.manage_members`.
-- Resolves the user by account code.
-- Errors: account not found; user is already an active member; user has a pending invitation to this project.
-- An expired open invitation for the same user gets `revoked_at` before the new one is created. An `IntegrityError` from the open-invitation constraint is converted to the "already invited" error.
-- Audit: `invitation.created`.
-
-### `revoke_invitation(actor, invitation)`
-
-- Requires `project.manage_members`. The invitation must be pending.
-- Audit: `invitation.revoked`.
-
-### `accept_invitation(actor, invitation) -> ProjectMembership`
-
-- Lock: invitation and actor.
-- Checks: `invitation.user == actor`, the invitation is pending, the project is writable.
-- Creates an active membership or reactivates a `removed` one, with no roles.
-- Sets `accepted_at`.
-- Audit: `invitation.accepted`, `membership.activated`.
 
 ### `get_member_open_tasks(membership) -> QuerySet[Task]`
 

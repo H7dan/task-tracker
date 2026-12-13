@@ -1,4 +1,4 @@
-"""Account services: registration, email verification, and profile changes."""
+"""Account services: registration, email verification, profile changes, and code lookup."""
 
 from datetime import timedelta
 
@@ -13,7 +13,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
-from .account_codes import generate_account_code
+from .account_codes import generate_account_code, normalize_account_code
 from .models import User
 
 ACCOUNT_CODE_ATTEMPTS = 5
@@ -131,3 +131,11 @@ def update_profile(actor, first_name, last_name):
     actor.last_name = last_name
     actor.save(update_fields=["first_name", "last_name"])
     return actor
+
+
+def find_user_by_account_code(code):
+    """Return the active user with this account code, or None.
+
+    The input is normalized, so lowercase codes and codes without the dash match.
+    """
+    return User.objects.filter(account_code=normalize_account_code(code), is_active=True).first()

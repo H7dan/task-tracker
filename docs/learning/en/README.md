@@ -17,6 +17,7 @@ Russian translation: [learning/ru](../ru/README.md).
 | 1.1 | [Project skeleton](steps/1.1-project-skeleton.md) |
 | 1.2 | [Accounts](steps/1.2-accounts.md) |
 | 1.3 | [Projects, memberships, and roles](steps/1.3-projects-and-roles.md) |
+| 1.4 | [Invitations](steps/1.4-invitations.md) |
 
 ## Technologies
 
@@ -41,6 +42,6 @@ Detailed notes:
 - [Authentication](technologies/django-auth.md) — password hashing, sessions, built-in auth views, reset links
 - [Signed tokens](technologies/django-signing.md) — `django.core.signing` for email verification
 - [Sending email](technologies/django-email.md) — backends, `transaction.on_commit`, email in tests
-- [Transactions and row locks](technologies/django-transactions.md) — `atomic`, savepoints, `IntegrityError`, `select_for_update`
-- [Models and relations](technologies/django-models.md) — `ForeignKey`, `on_delete`, `TextChoices`, multi-column constraints, `JSONField`
+- [Transactions and row locks](technologies/django-transactions.md) — `atomic`, savepoints, `IntegrityError`, `select_for_update`, lock order, testing a race
+- [Models and relations](technologies/django-models.md) — `ForeignKey`, `on_delete`, `TextChoices`, multi-column and conditional constraints, `JSONField`
 - [QuerySets](technologies/django-querysets.md) — lazy queries, filtering across relations, N+1, custom QuerySets

@@ -20,33 +20,7 @@ The `company` field (Phase 3) and the `frozen` status with `frozen_at` (Phase 3)
 
 ## projects.ProjectInvitation
 
-| Field | Type |
-|---|---|
-| `project` | `ForeignKey(Project, PROTECT, related_name="invitations")` |
-| `user` | `ForeignKey(User, PROTECT, related_name="project_invitations")` |
-| `invited_by` | `ForeignKey(User, PROTECT, related_name="+")` |
-| `created_at` | `DateTimeField(auto_now_add=True)` |
-| `expires_at` | `DateTimeField()`, set from the expiration period in [Data model](../../data-model.md#projectinvitation) |
-| `accepted_at` | `DateTimeField(null=True, blank=True)` |
-| `revoked_at` | `DateTimeField(null=True, blank=True)` |
-
-Constraints:
-
-```python
-models.UniqueConstraint(
-    fields=["project", "user"],
-    condition=Q(accepted_at__isnull=True, revoked_at__isnull=True),
-    name="one_open_project_invitation",
-)
-models.CheckConstraint(
-    condition=Q(accepted_at__isnull=True) | Q(revoked_at__isnull=True),
-    name="project_invitation_not_accepted_and_revoked",
-)
-```
-
-Index: `(user, expires_at)`.
-
-Property `is_pending` returns true when the invitation is open and `expires_at` is in the future.
+Implemented in step 1.4: the fields, the `one_open_project_invitation` partial unique constraint, the `project_invitation_not_accepted_and_revoked` check constraint, the `(user, expires_at)` index, and the `is_open` and `is_pending` properties. Field types and constraints are in [projects/models.py](../../../projects/models.py).
 
 ## tasks.Task
 

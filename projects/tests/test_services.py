@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.utils import timezone
@@ -196,3 +198,227 @@ def test_admin_can_revoke_own_project_admin(make_project, make_user, add_member)
     services.revoke_role(actor=admin.user, membership=admin, role=Role.PROJECT_ADMIN)
 
     assert roles_of(admin) == set()
+
+
+# --- invite_member / revoke_invitation / accept_invitation ---
+
+
+def expire(invitation):
+    invitation.expires_at = timezone.now() - timedelta(seconds=1)
+    invitation.save()
+
+
+def test_invite_member_creates_pending_invitation(make_project, make_user):
+    project, bob = make_project(), make_user("bob")
+
+    invitation = services.invite_member(
+        actor=project.owner, project=project, account_code=bob.account_code.lower()
+    )
+
+    assert invitation.user == bob
+    assert invitation.invited_by == project.owner
+    assert invitation.is_pending
+    assert invitation.expires_at - invitation.created_at == pytest.approx(
+        services.INVITATION_LIFETIME, abs=timedelta(seconds=5)
+    )
+    event = AuditEvent.objects.get(event_type=EventType.INVITATION_CREATED)
+    assert event.affected_user == bob
+    assert event.target_type == "projects.projectinvitation"
+    assert event.changes == {"expires_at": invitation.expires_at.isoformat()}
+
+
+def test_invite_member_requires_manage_members(make_project, make_user, add_member):
+    project = make_project()
+    manager = make_user("bob")
+    add_member(project, manager, Role.MANAGER)
+
+    with pytest.raises(PermissionDenied):
+        services.invite_member(
+            actor=manager, project=project, account_code=make_user("carol").account_code
+        )
+
+
+def test_invite_member_rejects_unknown_code(make_project):
+    project = make_project()
+
+    with pytest.raises(ValidationError, match="No account"):
+        services.invite_member(actor=project.owner, project=project, account_code="AAAAA-AAAAA")
+
+
+def test_invite_member_rejects_active_member(make_project, make_user, add_member):
+    project, bob = make_project(), make_user("bob")
+    add_member(project, bob)
+
+    with pytest.raises(ValidationError, match="already a member"):
+        services.invite_member(actor=project.owner, project=project, account_code=bob.account_code)
+
+
+def test_invite_member_rejects_second_pending_invitation(make_project, make_user):
+    project, bob = make_project(), make_user("bob")
+    services.invite_member(actor=project.owner, project=project, account_code=bob.account_code)
+
+    with pytest.raises(ValidationError, match="pending invitation"):
+        services.invite_member(actor=project.owner, project=project, account_code=bob.account_code)
+
+
+def test_invite_member_revokes_expired_open_invitation(make_project, make_user):
+    project, bob = make_project(), make_user("bob")
+    old = services.invite_member(
+        actor=project.owner, project=project, account_code=bob.account_code
+    )
+    expire(old)
+
+    new = services.invite_member(
+        actor=project.owner, project=project, account_code=bob.account_code
+    )
+
+    old.refresh_from_db()
+    assert old.revoked_at is not None
+    assert new.is_pending
+    event = AuditEvent.objects.get(event_type=EventType.INVITATION_REVOKED)
+    assert event.target_id == old.pk
+    assert event.actor == project.owner
+    assert event.affected_user == bob
+
+
+def test_invite_member_rejects_closed_project(make_project, make_user):
+    project = make_project()
+    close(project)
+
+    with pytest.raises(ValidationError):
+        services.invite_member(
+            actor=project.owner, project=project, account_code=make_user("bob").account_code
+        )
+
+
+def test_revoke_invitation_records_event(make_project, make_user):
+    project, bob = make_project(), make_user("bob")
+    invitation = services.invite_member(
+        actor=project.owner, project=project, account_code=bob.account_code
+    )
+
+    services.revoke_invitation(actor=project.owner, invitation=invitation)
+
+    invitation.refresh_from_db()
+    assert invitation.revoked_at is not None
+    event = AuditEvent.objects.get(event_type=EventType.INVITATION_REVOKED)
+    assert event.affected_user == bob
+
+
+def test_revoke_invitation_requires_manage_members(make_project, make_user, add_member):
+    project = make_project()
+    manager = make_user("bob")
+    add_member(project, manager, Role.MANAGER)
+    invitation = services.invite_member(
+        actor=project.owner, project=project, account_code=make_user("carol").account_code
+    )
+
+    with pytest.raises(PermissionDenied):
+        services.revoke_invitation(actor=manager, invitation=invitation)
+
+
+def test_revoke_invitation_rejects_expired_invitation(make_project, make_user):
+    project = make_project()
+    invitation = services.invite_member(
+        actor=project.owner, project=project, account_code=make_user("bob").account_code
+    )
+    expire(invitation)
+
+    with pytest.raises(ValidationError):
+        services.revoke_invitation(actor=project.owner, invitation=invitation)
+
+
+def test_accept_invitation_creates_membership_without_roles(make_project, make_user):
+    project, bob = make_project(), make_user("bob")
+    invitation = services.invite_member(
+        actor=project.owner, project=project, account_code=bob.account_code
+    )
+
+    membership = services.accept_invitation(actor=bob, invitation=invitation)
+
+    assert membership.user == bob
+    assert membership.status == "active"
+    assert roles_of(membership) == set()
+    invitation.refresh_from_db()
+    assert invitation.accepted_at is not None
+    events = AuditEvent.objects.filter(affected_user=bob).order_by("pk")
+    assert [e.event_type for e in events] == [
+        EventType.INVITATION_CREATED,
+        EventType.INVITATION_ACCEPTED,
+        EventType.MEMBERSHIP_ACTIVATED,
+    ]
+    assert events.last().changes == {"reactivated": False}
+
+
+def test_accept_invitation_reactivates_removed_membership(make_project, make_user, add_member):
+    project, bob = make_project(), make_user("bob")
+    old = add_member(project, bob, Role.DEVELOPER)
+    # Step 1.7 removes members through a service; here the state is set directly.
+    old.roles.all().delete()
+    old.status, old.removed_at = "removed", timezone.now()
+    old.save()
+    invitation = services.invite_member(
+        actor=project.owner, project=project, account_code=bob.account_code
+    )
+
+    membership = services.accept_invitation(actor=bob, invitation=invitation)
+
+    assert membership.pk == old.pk
+    assert membership.status == "active"
+    assert membership.removed_at is None
+    assert roles_of(membership) == set()
+    event = AuditEvent.objects.get(event_type=EventType.MEMBERSHIP_ACTIVATED)
+    assert event.changes == {"reactivated": True}
+
+
+def test_only_invited_user_can_accept(make_project, make_user):
+    project = make_project()
+    invitation = services.invite_member(
+        actor=project.owner, project=project, account_code=make_user("bob").account_code
+    )
+
+    with pytest.raises(PermissionDenied):
+        services.accept_invitation(actor=make_user("carol"), invitation=invitation)
+
+
+@pytest.mark.parametrize("state", ["expired", "revoked", "accepted"])
+def test_accept_invitation_rejects_non_pending(make_project, make_user, state):
+    project, bob = make_project(), make_user("bob")
+    invitation = services.invite_member(
+        actor=project.owner, project=project, account_code=bob.account_code
+    )
+    if state == "expired":
+        expire(invitation)
+    elif state == "revoked":
+        services.revoke_invitation(actor=project.owner, invitation=invitation)
+    else:
+        services.accept_invitation(actor=bob, invitation=invitation)
+
+    with pytest.raises(ValidationError):
+        services.accept_invitation(actor=bob, invitation=invitation)
+
+
+def test_accept_invitation_rejects_closed_project(make_project, make_user):
+    project, bob = make_project(), make_user("bob")
+    invitation = services.invite_member(
+        actor=project.owner, project=project, account_code=bob.account_code
+    )
+    close(project)
+
+    with pytest.raises(ValidationError):
+        services.accept_invitation(actor=bob, invitation=invitation)
+
+
+def test_accept_invitation_rolls_back_when_audit_fails(make_project, make_user, monkeypatch):
+    project, bob = make_project(), make_user("bob")
+    invitation = services.invite_member(
+        actor=project.owner, project=project, account_code=bob.account_code
+    )
+    monkeypatch.setattr(services, "record_event", lambda *a, **k: 1 / 0)
+
+    with pytest.raises(ZeroDivisionError):
+        services.accept_invitation(actor=bob, invitation=invitation)
+
+    invitation.refresh_from_db()
+    assert invitation.accepted_at is None
+    assert not project.memberships.filter(user=bob).exists()

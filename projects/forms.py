@@ -15,3 +15,8 @@ class RolesForm(forms.Form):
         widget=forms.CheckboxSelectMultiple,
         required=False,
     )
+
+
+class InviteForm(forms.Form):
+    # Normalization and lookup happen in the service; the form only limits the length.
+    account_code = forms.CharField(max_length=20, label="Account code")

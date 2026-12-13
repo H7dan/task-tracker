@@ -130,3 +130,23 @@ def test_tampered_verification_link_is_rejected():
     token = signing.dumps({"user_id": user.pk, "email": user.email})
     with pytest.raises(ValidationError, match="invalid"):
         services.verify_email(token)
+
+
+# --- find_user_by_account_code ---
+
+
+@pytest.mark.parametrize("transform", [str, str.lower, lambda c: f"  {c.replace('-', '')} "])
+def test_find_user_by_account_code_normalizes_input(transform):
+    user = make_user()
+
+    assert services.find_user_by_account_code(transform(user.account_code)) == user
+
+
+def test_find_user_by_account_code_skips_inactive_users():
+    user = make_user(is_active=False)
+
+    assert services.find_user_by_account_code(user.account_code) is None
+
+
+def test_find_user_by_account_code_returns_none_for_unknown_code():
+    assert services.find_user_by_account_code("AAAAA-AAAAA") is None

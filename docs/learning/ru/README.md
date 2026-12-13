@@ -17,6 +17,7 @@
 | 1.1 | [Каркас проекта](steps/1.1-project-skeleton.md) |
 | 1.2 | [Аккаунты](steps/1.2-accounts.md) |
 | 1.3 | [Проекты, членство и роли](steps/1.3-projects-and-roles.md) |
+| 1.4 | [Приглашения](steps/1.4-invitations.md) |
 
 ## Технологии
 
@@ -41,6 +42,6 @@
 - [Аутентификация](technologies/django-auth.md) — хеширование паролей, сессии, встроенные представления, ссылки сброса
 - [Подписанные токены](technologies/django-signing.md) — `django.core.signing` для подтверждения email
 - [Отправка писем](technologies/django-email.md) — бэкенды, `transaction.on_commit`, письма в тестах
-- [Транзакции и блокировки строк](technologies/django-transactions.md) — `atomic`, savepoint, `IntegrityError`, `select_for_update`
-- [Модели и связи](technologies/django-models.md) — `ForeignKey`, `on_delete`, `TextChoices`, ограничения на несколько столбцов, `JSONField`
+- [Транзакции и блокировки строк](technologies/django-transactions.md) — `atomic`, savepoint, `IntegrityError`, `select_for_update`, порядок блокировок, тест гонки
+- [Модели и связи](technologies/django-models.md) — `ForeignKey`, `on_delete`, `TextChoices`, ограничения на несколько столбцов и с условием, `JSONField`
 - [QuerySet](technologies/django-querysets.md) — ленивые запросы, фильтрация через связи, N+1, свои QuerySet

@@ -2,7 +2,10 @@
 {% block title %}Projects{% endblock %}
 {% block content %}
   <h1>Projects</h1>
-  <p><a href="{% url 'project_create' %}">Create project</a></p>
+  <p>
+    <a href="{% url 'project_create' %}">Create project</a>
+    · <a href="{% url 'invitation_list' %}">Invitations ({{ invitation_count }})</a>
+  </p>
   <ul>
     {% for project in projects %}
       <li>

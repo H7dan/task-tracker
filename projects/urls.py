@@ -13,4 +13,10 @@ urlpatterns = [
         views.project_member_roles,
         name="project_member_roles",
     ),
+    path("<int:project_id>/invitations/", views.project_invite, name="project_invite"),
+    path(
+        "<int:project_id>/invitations/<int:invitation_id>/revoke/",
+        views.project_invitation_revoke,
+        name="project_invitation_revoke",
+    ),
 ]
