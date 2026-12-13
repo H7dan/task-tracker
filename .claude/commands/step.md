@@ -54,5 +54,6 @@ The step is done when (see "Phase 1 steps" in docs/phases.md):
 3. The learning note and its Russian translation are written, with new technology notes and both README indexes updated (documentation steps skip this).
 4. Other documents are checked for contradictions and stale links.
 5. "Current state" in CLAUDE.md names the next step.
+6. An entry for this step is appended to .worklog/worklog.md (local, git-ignored) in the format described at the top of that file.
 
 Then report in Russian: what changed, how to check it yourself (commands, URLs, user actions), what is left open, and a proposed commit message. Do not commit until I ask.
