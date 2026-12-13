@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     "accounts",
     "projects",
     "audit",
+    "tasks",
 ]
 
 MIDDLEWARE = [

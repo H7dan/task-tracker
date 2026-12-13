@@ -24,67 +24,11 @@ Implemented in step 1.4: the fields, the `one_open_project_invitation` partial u
 
 ## tasks.Task
 
-| Field | Type |
-|---|---|
-| `project` | `ForeignKey(Project, PROTECT, related_name="tasks")` |
-| `title` | `CharField(max_length=200, blank=True)` |
-| `description` | `TextField(blank=True)` |
-| `status` | `CharField(max_length=20, choices=Status, default=DRAFT)` |
-| `priority` | `CharField(max_length=10, choices=Priority, default=MEDIUM)` |
-| `created_by` | `ForeignKey(User, PROTECT, related_name="created_tasks")` |
-| `assignee` | `ForeignKey(User, PROTECT, null=True, blank=True, related_name="assigned_tasks")` |
-| `developer` | `ForeignKey(User, PROTECT, null=True, blank=True, related_name="developed_tasks")` |
-| `tester` | `ForeignKey(User, PROTECT, null=True, blank=True, related_name="tested_tasks")` |
-| `due_date` | `DateField(null=True, blank=True)` |
-| `assigned_at` | `DateTimeField(default=timezone.now)` |
-| `created_at` | `DateTimeField(auto_now_add=True)` |
-| `updated_at` | `DateTimeField(auto_now=True)` |
-
-`Meta.ordering = ["-assigned_at"]`.
-
-`Status` values: `draft`, `todo`, `in_progress`, `ready_for_testing`, `testing`, `rework`, `production`, `closed`.
-
-`Priority` values: `low`, `medium`, `high`, `critical`.
-
-Class-level sets used by services and filters:
-
-- `ACTIVE_STATUSES`: `draft`, `todo`, `in_progress`, `ready_for_testing`, `testing`, `rework`;
-- `DEVELOPMENT_STATUSES`: `todo`, `in_progress`, `rework`;
-- `TESTING_STATUSES`: `ready_for_testing`, `testing`;
-- `COMPLETED_STATUSES`: `production`, `closed`.
-
-Property `display_name` returns `title` or `f"Task #{id}"`.
-
-Check constraint enforcing participant invariants:
-
-```python
-models.CheckConstraint(
-    name="task_participants_match_status",
-    condition=(
-        Q(status="draft", developer__isnull=True, tester__isnull=True)
-        | Q(status__in=["todo", "rework"], assignee__isnull=False, assignee=F("developer"))
-        | Q(status__in=["todo", "rework"], assignee__isnull=True, developer__isnull=True)
-        | Q(status="in_progress", assignee__isnull=False, assignee=F("developer"))
-        | Q(status="ready_for_testing", assignee__isnull=False, assignee=F("tester"))
-        | Q(status="ready_for_testing", assignee__isnull=True, tester__isnull=True)
-        | Q(status="testing", assignee__isnull=False, assignee=F("tester"))
-        | Q(status__in=["production", "closed"], assignee__isnull=True)
-    ),
-)
-```
-
-Every `assignee=F(...)` branch also requires `assignee__isnull=False`, because SQL `NULL = x` is unknown and a CHECK constraint accepts unknown. The database checks only relations between columns. Role and membership checks for the assigned users stay in services.
-
-Indexes: `(project, status)`, `(assignee, status)`, `(developer, status)`, `(tester, status)`.
+Implemented in step 1.5: the fields, the `Status` and `Priority` choices, the `ACTIVE_STATUSES`, `DEVELOPMENT_STATUSES`, `TESTING_STATUSES`, and `COMPLETED_STATUSES` sets, the `display_name` property, `Meta.ordering = ["-assigned_at"]`, the four `(…, status)` indexes, and the `task_participants_match_status` check constraint. The constraint checks only relations between columns and requires both columns of every `assignee=F(...)` comparison to be non-null, because SQL `NULL = x` is unknown and a CHECK constraint accepts unknown. Role and membership checks for the assigned users stay in services. Field types and the constraint are in [tasks/models.py](../../../tasks/models.py).
 
 ## audit.AuditEvent
 
-Implemented in step 1.3, except the `task` field: the model, the full Phase 1 `EventType` catalog, the append-only `save()` and `delete()`, and the `AuditEventQuerySet` that blocks `update()`, `bulk_update()`, and `delete()`. Field types and indexes are in [audit/models.py](../../../audit/models.py).
-
-Added in step 1.5, when `Task` exists:
-
-- `task = ForeignKey(Task, PROTECT, null=True, blank=True, related_name="audit_events")`;
-- index `(task, created_at)`.
+Implemented in steps 1.3 and 1.5: the model with the `task` field and its `(task, created_at)` index, the full Phase 1 `EventType` catalog, the append-only `save()` and `delete()`, and the `AuditEventQuerySet` that blocks `update()`, `bulk_update()`, and `delete()`. Field types and indexes are in [audit/models.py](../../../audit/models.py).
 
 In Phase 3, `project` becomes nullable, `company` is added, and a check constraint requires exactly one of them.
 

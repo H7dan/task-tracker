@@ -23,6 +23,8 @@ For a coding step, stop and report instead of coding if the low-level documentat
 
 Reply in Russian with: the goal, files to create or change, models, services, pages, and tests to add, and assumptions and questions numbered 1, 2, 3. Do not write code until I confirm.
 
+When a part of a page or service from the documentation is deferred to another step, record it in that step's row in docs/phases.md, so no part is left without a step.
+
 ## 4. Do the step
 
 ### Coding step

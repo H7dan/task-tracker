@@ -18,6 +18,7 @@ Russian translation: [learning/ru](../ru/README.md).
 | 1.2 | [Accounts](steps/1.2-accounts.md) |
 | 1.3 | [Projects, memberships, and roles](steps/1.3-projects-and-roles.md) |
 | 1.4 | [Invitations](steps/1.4-invitations.md) |
+| 1.5 | [Tasks](steps/1.5-tasks.md) |
 
 ## Technologies
 
@@ -36,12 +37,13 @@ Detailed notes:
 - [pytest and pytest-django](technologies/pytest-django.md) — tests and the test database
 - [Ruff](technologies/ruff.md) — linting and formatting
 - [Views](technologies/django-views.md) — URLs, views, decorators, Post/Redirect/Get, messages, 404 and 403
-- [Templates](technologies/django-templates.md) — inheritance, template lookup, autoescaping, CSRF, values for JavaScript
+- [Templates](technologies/django-templates.md) — inheritance, template lookup, includes, autoescaping, CSRF, values for JavaScript
 - [Static files and the theme](technologies/static-files-and-css.md) — `STATICFILES_DIRS`, CSS variables, light and dark theme with a toggle, 60/30/10, contrast
 - [Forms](technologies/django-forms.md) — validation and service errors in forms
 - [Authentication](technologies/django-auth.md) — password hashing, sessions, built-in auth views, reset links
 - [Signed tokens](technologies/django-signing.md) — `django.core.signing` for email verification
 - [Sending email](technologies/django-email.md) — backends, `transaction.on_commit`, email in tests
-- [Transactions and row locks](technologies/django-transactions.md) — `atomic`, savepoints, `IntegrityError`, `select_for_update`, lock order, testing a race
-- [Models and relations](technologies/django-models.md) — `ForeignKey`, `on_delete`, `TextChoices`, multi-column and conditional constraints, `JSONField`
+- [Transactions and row locks](technologies/django-transactions.md) — `atomic`, savepoints, `IntegrityError`, `select_for_update` and `of`, lock order, testing a race
+- [Models and relations](technologies/django-models.md) — `ForeignKey`, `on_delete`, `TextChoices`, multi-column and conditional constraints, NULL in check constraints, `JSONField`
 - [QuerySets](technologies/django-querysets.md) — lazy queries, filtering across relations, N+1, custom QuerySets
+- [Pagination](technologies/django-pagination.md) — `Paginator`, `get_page`, stable order

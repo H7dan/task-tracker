@@ -80,6 +80,25 @@ The condition may use only stored values. "Not expired" depends on the current t
 
 A check in Python can be skipped by a bug or a direct SQL query; a database constraint cannot. The project puts rules that involve one row into constraints and rules that span tables into services ([Data model](../../../data-model.md#database-constraints)).
 
+### NULL in a check constraint
+
+`Task` keeps `assignee` equal to `developer` in development statuses. An `F()` expression refers to another column of the same row, so `Q(assignee=F("developer"))` becomes the SQL `assignee_id = developer_id`.
+
+SQL uses three-valued logic: a comparison with `NULL` is neither true nor false but **unknown**. `NULL = 5` is unknown, and so is `NULL = NULL`. A `CHECK` constraint rejects a row only when its condition is **false**; unknown passes. So this branch alone lets an `in_progress` task without a developer through:
+
+```python
+Q(status="in_progress", assignee__isnull=False, assignee=F("developer"))
+# assignee=5, developer=NULL: TRUE AND TRUE AND UNKNOWN = UNKNOWN -> accepted
+```
+
+The fix is to require both sides of every comparison to be non-null, which turns unknown into false:
+
+```python
+Q(status="in_progress", assignee__isnull=False, developer__isnull=False, assignee=F("developer"))
+```
+
+The test for [tasks/models.py](../../../../tasks/models.py) found exactly this gap: the first version guarded only `assignee`. Test constraints with rows that must be **rejected**, not only with rows that must be accepted.
+
 ## `JSONField`
 
 `changes = models.JSONField(default=dict)` stores a dictionary as PostgreSQL `jsonb`. Each audit event type keeps different details: a role name, old and new values, a list of IDs. A JSON column holds all of them without a separate column for each.

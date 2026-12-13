@@ -21,6 +21,12 @@ def get_permissions(membership):
     return codes
 
 
+def member_permissions(user, project):
+    """Permission codes of the user's active membership; empty for non-members."""
+    membership = get_active_membership(user, project)
+    return get_permissions(membership) if membership else set()
+
+
 def require_permission(user, project, code):
     """Return the active membership, or raise PermissionDenied if it lacks the code."""
     membership = get_active_membership(user, project)

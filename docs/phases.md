@@ -35,10 +35,10 @@ Steps are started with the `/step` command in Claude Code (`.claude/commands/ste
 | 1.2 | Accounts: registration, sign-in, profile, email verification, password reset |
 | 1.3 | Projects, memberships, roles, permission helpers, and audit event recording |
 | 1.4 | Account-code lookup, project invitations, and the pending invitations page |
-| 1.5 | Tasks: model, draft creation, the task page, field editing, draft pool claiming, and a basic task list |
-| 1.6 | Task lifecycle: status transitions with comments, finalization, assignment operations, development and testing pools, manager reassignment, and the advance tester |
-| 1.7 | Member removal, leaving, and role revocation with task release; project closing, reopening, and ownership transfer |
-| 1.8 | Task list filters, the audit log page, and the remaining workflow tests |
+| 1.5 | Tasks: model, draft creation, field editing, and draft pool claiming. The task page shows fields, participants, and the edit and claim actions. The basic task list shows every project task with pagination, without filter tabs |
+| 1.6 | Task lifecycle: status transitions with comments, finalization, assignment operations, development and testing pool claiming, manager reassignment, and the advance tester. The task page gets the transition, assign, and tester actions and the status history |
+| 1.7 | Member removal, leaving, and role revocation with task release, which is the first way a draft enters the draft pool; the release marker on the task page; project closing, reopening, and ownership transfer |
+| 1.8 | Task list filter tabs with the release marker in pool tabs, the audit log page, and the remaining workflow tests |
 | 1.9 | Visual design: consistent layout and styles for every Phase 1 page on the shared stylesheet and theme palette, primary and secondary actions, task status and priority markers, narrow screens, and error pages; [browser storage](architecture.md#browser-storage) for the last task list filter and unsent transition comments |
 | 1.10 | Phase 1 acceptance |
 

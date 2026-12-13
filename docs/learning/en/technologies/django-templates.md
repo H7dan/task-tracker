@@ -34,6 +34,10 @@ The first file found with the requested name wins. Django Admin also has templat
 
 [accounts/form.html](../../../../accounts/templates/accounts/form.html) renders the title, `{{ form.as_div }}`, and a submit button. Registration, login, password reset, and password change all use it; the built-in password views already put a `title` into the context, and the others pass it with `extra_context`. Simple pages that only show text use `accounts/message.html`.
 
+## Including a piece of a template
+
+`{% include "tasks/_assignee.html" %}` inserts another template with the current context. The task list and the task page both show "who acts next, or the pool", so that logic lives in one small file. The leading `_` marks a template that is never rendered on its own.
+
 ## Autoescaping
 
 Django escapes values by default: `<script>` in a username is output as `&lt;script&gt;`, so user input cannot inject HTML or JavaScript (an XSS attack). Plain-text emails are not HTML, so their templates use `{% autoescape off %}`; otherwise `&` in a name would arrive as `&amp;`.

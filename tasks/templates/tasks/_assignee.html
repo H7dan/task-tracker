@@ -1,0 +1,2 @@
+{# Who acts next, or the pool an unassigned task waits in. Step 1.6 adds the other pools. #}
+{% if task.assignee %}{{ task.assignee }}{% elif task.status == "draft" %}<span class="muted">Draft pool</span>{% else %}—{% endif %}

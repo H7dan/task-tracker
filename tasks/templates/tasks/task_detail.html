@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ task.display_name }} · {{ project.name }}{% endblock %}
+{% block content %}
+  <p><a href="{% url 'task_list' project.pk %}">← Tasks of {{ project.name }}</a></p>
+  <h1>{{ task.display_name }}</h1>
+
+  {# Shown only when allowed; the server checks every action again. #}
+  {% if can_edit %}
+    <p><a class="button" href="{% url 'task_edit' project.pk task.pk %}">Edit</a></p>
+  {% endif %}
+  {% if can_claim %}
+    <form method="post" action="{% url 'task_claim' project.pk task.pk %}">
+      {% csrf_token %}<button type="submit">Claim</button>
+    </form>
+  {% endif %}
+
+  <table>
+    <tr><th>Status</th><td>{{ task.get_status_display }}</td></tr>
+    <tr><th>Priority</th><td>{{ task.get_priority_display }}</td></tr>
+    <tr><th>Due date</th><td>{{ task.due_date|date:"Y-m-d"|default:"—" }}</td></tr>
+    <tr><th>Assignee</th><td>{% include "tasks/_assignee.html" %}</td></tr>
+    <tr><th>Developer</th><td>{{ task.developer|default:"—" }}</td></tr>
+    <tr><th>Tester</th><td>{{ task.tester|default:"—" }}</td></tr>
+    <tr><th>Created by</th><td>{{ task.created_by }}, {{ task.created_at|date:"Y-m-d H:i" }}</td></tr>
+  </table>
+
+  <h2>Description</h2>
+  {# linebreaks escapes the text first, then turns line breaks into <p> and <br>. #}
+  {% if task.description %}{{ task.description|linebreaks }}{% else %}<p class="muted">No description.</p>{% endif %}
+{% endblock %}

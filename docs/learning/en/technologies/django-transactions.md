@@ -44,6 +44,16 @@ user = User.objects.select_for_update().filter(pk=data["user_id"]).first()
 
 In `verify_email()` this closes a gap: without the lock, the user could change the email between "the token email equals the current email" and "mark it verified", and the new, unconfirmed email would be marked verified. `select_for_update()` works only inside `atomic`; outside it Django raises an error.
 
+### Locking only your own row: `of`
+
+`select_for_update()` locks every row the query reads, including rows joined by `select_related()`. In PostgreSQL this
+
+```python
+Task.objects.select_for_update().select_related("project").get(pk=task.pk)
+```
+
+locks the task **and its project**, so every task change in the project would wait for the others. `select_for_update(of=("self",))` locks only the rows of the queried model, while `select_related` still loads the project in the same query. The task services in [tasks/services.py](../../../../tasks/services.py) use it.
+
 ### Lock order
 
 `accept_invitation()` locks two rows: the invitation, then the invitee. When two transactions lock the same rows in different orders, each can hold one row and wait for the other forever: a **deadlock**. PostgreSQL detects it and aborts one of them. A fixed order, written down in [Architecture](../../../architecture.md#transactions-and-locking), prevents it.

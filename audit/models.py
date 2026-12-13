@@ -40,6 +40,10 @@ class AuditEvent(models.Model):
 
     event_type = models.CharField(max_length=50, choices=EventType)
     project = models.ForeignKey("projects.Project", models.PROTECT, related_name="audit_events")
+    # Set on every task event, so a task's history is one indexed query.
+    task = models.ForeignKey(
+        "tasks.Task", models.PROTECT, null=True, blank=True, related_name="audit_events"
+    )
     # Null for system actions.
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL, models.PROTECT, null=True, blank=True, related_name="+"
@@ -61,6 +65,7 @@ class AuditEvent(models.Model):
             models.Index(fields=["project", "event_type", "created_at"]),
             models.Index(fields=["affected_user", "created_at"]),
             models.Index(fields=["target_type", "target_id", "created_at"]),
+            models.Index(fields=["task", "created_at"]),
         ]
 
     def __str__(self):

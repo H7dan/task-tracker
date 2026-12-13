@@ -80,6 +80,25 @@ models.UniqueConstraint(
 
 Проверку в Python может обойти ошибка в коде или прямой SQL-запрос; ограничение в базе — нет. Правила про одну строку проект держит в ограничениях, а правила, затрагивающие несколько таблиц, — в сервисах ([Data model](../../../data-model.md#database-constraints)).
 
+### NULL в check-ограничении
+
+`Task` держит `assignee` равным `developer` в статусах разработки. Выражение `F()` ссылается на другой столбец той же строки, поэтому `Q(assignee=F("developer"))` превращается в SQL `assignee_id = developer_id`.
+
+В SQL трёхзначная логика: сравнение с `NULL` не истинно и не ложно, а **неизвестно** (unknown). `NULL = 5` — неизвестно, и `NULL = NULL` — тоже. Ограничение `CHECK` отклоняет строку, только когда условие **ложно**; неизвестное проходит. Поэтому одна такая ветка пропускает задачу `in_progress` без разработчика:
+
+```python
+Q(status="in_progress", assignee__isnull=False, assignee=F("developer"))
+# assignee=5, developer=NULL: TRUE AND TRUE AND UNKNOWN = UNKNOWN -> принято
+```
+
+Исправление — требовать, чтобы обе стороны каждого сравнения были не `NULL`; тогда неизвестное превращается в ложь:
+
+```python
+Q(status="in_progress", assignee__isnull=False, developer__isnull=False, assignee=F("developer"))
+```
+
+Именно эту дыру нашёл тест для [tasks/models.py](../../../../tasks/models.py): первая версия защищала только `assignee`. Проверяйте ограничения строками, которые должны быть **отклонены**, а не только строками, которые должны пройти.
+
 ## `JSONField`
 
 `changes = models.JSONField(default=dict)` хранит словарь как `jsonb` в PostgreSQL. У каждого типа событий аудита свои подробности: название роли, старые и новые значения, список ID. Один JSON-столбец вмещает их все без отдельного столбца на каждое.

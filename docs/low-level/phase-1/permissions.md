@@ -63,6 +63,9 @@ Ownership actions (transfer, close, reopen) check `project.owner == actor` and h
 
 - `get_active_membership(user, project) -> ProjectMembership | None`.
 - `get_permissions(membership) -> set[str]` combines the codes of all roles.
+- `member_permissions(user, project) -> set[str]` returns the codes of the user's active membership, or an empty set for non-members.
 - `require_permission(user, project, code) -> ProjectMembership` raises `PermissionDenied` when the membership is missing or lacks the code.
 - `has_role(user, project, role) -> bool` checks that a user is an active member with a role; used to validate assigned developers and testers.
 - `ensure_project_writable(project)` raises `ValidationError` when the project is closed.
+
+`tasks/access.py` holds the contextual task checks shared by services and views: `can_edit_task(user, task, permissions)` and `claim_permission(task)`, which returns the code needed to claim a pooled task.

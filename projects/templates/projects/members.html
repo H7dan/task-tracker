@@ -2,9 +2,12 @@
 {% block title %}Members · {{ project.name }}{% endblock %}
 {% block content %}
   <h1>{{ project.name }}{% if project.is_closed %} (closed){% endif %}</h1>
-  {% if "project.edit_settings" in permissions %}
-    <p><a href="{% url 'project_settings' project.pk %}">Settings</a></p>
-  {% endif %}
+  <p>
+    <a href="{% url 'task_list' project.pk %}">Tasks</a>
+    {% if "project.edit_settings" in permissions %}
+      · <a href="{% url 'project_settings' project.pk %}">Settings</a>
+    {% endif %}
+  </p>
 
   <h2>Members</h2>
   <table>

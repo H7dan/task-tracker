@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Tasks · {{ project.name }}{% endblock %}
+{% block content %}
+  <h1>{{ project.name }}{% if project.is_closed %} (closed){% endif %}</h1>
+  <p>
+    <a href="{% url 'project_members' project.pk %}">Members</a>
+  </p>
+
+  <h2>Tasks</h2>
+  {% if can_create %}
+    {# Shown only with task.create in an open project; the server checks it again. #}
+    <form method="post" action="{% url 'task_create' project.pk %}">
+      {% csrf_token %}<button type="submit">Create task</button>
+    </form>
+  {% endif %}
+  <table>
+    <tr><th>Task</th><th>Status</th><th>Priority</th><th>Assignee</th><th>Due date</th></tr>
+    {% for task in page %}
+      <tr>
+        <td><a href="{% url 'task_detail' project.pk task.pk %}">{{ task.display_name }}</a></td>
+        <td>{{ task.get_status_display }}</td>
+        <td>{{ task.get_priority_display }}</td>
+        <td>{% include "tasks/_assignee.html" %}</td>
+        <td>{{ task.due_date|date:"Y-m-d"|default:"—" }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5">No tasks yet.</td></tr>
+    {% endfor %}
+  </table>
+
+  {% if page.has_other_pages %}
+    <p>
+      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}
+      Page {{ page.number }} of {{ page.paginator.num_pages }}
+      {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Next</a>{% endif %}
+    </p>
+  {% endif %}
+{% endblock %}

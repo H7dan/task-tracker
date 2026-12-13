@@ -44,8 +44,7 @@ def project_create(request):
 @login_required
 def project_detail(request, project_id):
     project = _get_project(request, project_id)
-    # Step 1.5 points this to the task list.
-    return redirect("project_members", project.pk)
+    return redirect("task_list", project.pk)
 
 
 @login_required

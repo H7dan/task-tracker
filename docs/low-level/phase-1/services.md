@@ -75,18 +75,15 @@ Returns the member's active tasks where they are `assignee`, `developer`, or `te
 
 ## tasks
 
-### `create_task(actor, project) -> Task`
+Implemented in step 1.5. Checks, effects, and errors are in the docstrings.
 
-- Requires `task.create`.
-- Creates a draft with `medium` priority, `created_by=actor`, and `assignee=actor`.
-- Audit: `task.created`.
+| Function | Purpose |
+|---|---|
+| `create_task(actor, project) -> Task` | Create a draft assigned to the creator |
+| `update_task(actor, task, **fields) -> Task` | Change title, description, priority, and due date; locks the task |
+| `claim_task(actor, task) -> Task` | Claim a pooled task; step 1.5 covers the draft pool |
 
-### `update_task(actor, task, **fields) -> Task`
-
-- Allowed fields: `title`, `description`, `priority`, `due_date`.
-- Requires `task.edit_any`, or `task.edit_own` when the actor created the task or is the assignee of the draft.
-- Rejects `Closed` tasks.
-- Audit: `task.updated` with changed fields only.
+Code: [tasks/services.py](../../../tasks/services.py). The contextual checks `can_edit_task` and `claim_permission`, shared by services and views, are in [tasks/access.py](../../../tasks/access.py).
 
 ### `set_assignee(actor, task, user: User | None) -> Task`
 
@@ -103,14 +100,11 @@ Returns the member's active tasks where they are `assignee`, `developer`, or `te
 - The tester must hold the `tester` role.
 - Audit: `task.assigned` with reason `tester`.
 
-### `claim_task(actor, task) -> Task`
+### `claim_task` development and testing pools (step 1.6)
 
-- Lock: task.
-- Draft pool (`draft`, no assignee): requires `task.claim_draft`; sets `assignee`.
 - Development pool (`todo` or `rework`, no assignee): requires `task.claim_development`; sets `developer` and `assignee`.
 - Testing pool (`ready_for_testing`, no assignee): requires `task.claim_testing`; sets `tester` and `assignee`.
-- Errors: the task is not in a pool, for example when it was already claimed.
-- Audit: `task.assigned` with reason `claim`.
+- Both extend `claim_permission` in `tasks/access.py`; the rest of `claim_task` stays as implemented.
 
 ### `transition_task_status(actor, task, to_status, comment, *, developer=None, tester=None, to_testing_pool=False) -> Task`
 
@@ -134,15 +128,14 @@ Returns the member's active tasks where they are `assignee`, `developer`, or `te
 
 ## Task list querysets
 
-In `tasks/selectors.py`:
+`project_tasks(user, project)` is implemented in step 1.5 in [tasks/selectors.py](../../../tasks/selectors.py). Step 1.8 adds on top of it:
 
-- `project_tasks(user, project)` returns the project's tasks when the user is an active member, otherwise an empty queryset.
-- Filters applied on top: `my` (default), `all`, `draft_pool`, `development_pool`, `testing_pool`, `completed`, as defined in [Task visibility](../../roles-and-workflow.md#task-visibility).
+- Filters: `my` (default), `all`, `draft_pool`, `development_pool`, `testing_pool`, `completed`, as defined in [Task visibility](../../roles-and-workflow.md#task-visibility).
 - `with_release_marker(queryset)` annotates each task with its latest `task.assigned` event; when its reason is `release`, the page shows the previous assignee and the `cause`.
 
 ## audit
 
-Implemented in step 1.3: `record_event(event_type, project, actor, target, *, affected_user=None, changes=None) -> AuditEvent` in [audit/services.py](../../../audit/services.py). Step 1.5 adds the `task` keyword argument.
+Implemented in step 1.3: `record_event(event_type, project, actor, target, *, affected_user=None, changes=None) -> AuditEvent` in [audit/services.py](../../../audit/services.py); step 1.5 added the `task` keyword argument.
 
 ### `project_events_visible_to(user, project) -> QuerySet[AuditEvent]`
 
