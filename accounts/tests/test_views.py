@@ -53,6 +53,11 @@ def test_profile_requires_sign_in(client):
     assert response.url.startswith(reverse("login"))
 
 
+def test_profile_shows_login(client):
+    client.force_login(make_user("alice"))
+    assert "Login: <strong>alice</strong>" in client.get(reverse("profile")).content.decode()
+
+
 def test_unverified_user_sees_email_banner(client):
     client.force_login(make_user())
     assert "confirm an email" in client.get(reverse("profile")).content.decode()

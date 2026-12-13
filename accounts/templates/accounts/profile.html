@@ -3,6 +3,8 @@
 {% block content %}
   <h1>Profile</h1>
 
+  <p>Login: <strong>{{ user.username }}</strong><br><small>Used only to sign in.</small></p>
+
   <p>
     Account code: <code id="account-code">{{ user.account_code }}</code>
     <button type="button"

@@ -94,7 +94,7 @@ def test_members_page_shows_role_checkboxes_only_with_manage_roles(
     )
     client.force_login(developer)
     page = client.get(reverse("project_members", args=[project.pk])).content.decode()
-    assert "bob" in page
+    assert developer.account_code in page
     assert 'name="roles"' not in page
 
 
@@ -256,3 +256,20 @@ def test_project_list_links_pending_invitations_with_count(client, make_project,
 
     assert reverse("invitation_list") in content
     assert "(1)" in content
+
+
+def test_other_users_never_see_logins(client, make_project, make_user, add_member):
+    owner = make_user("ownerlogin")
+    project = make_project(owner=owner)
+    add_member(project, make_user("memberlogin"))
+    invite(project, make_user("inviteelogin"))
+    client.force_login(owner)
+
+    members_page = client.get(reverse("project_members", args=[project.pk])).content.decode()
+    client.force_login(project.invitations.get().user)
+    invitations_page = client.get(reverse("invitation_list")).content.decode()
+
+    for login in ["ownerlogin", "memberlogin", "inviteelogin"]:
+        assert login not in members_page
+        assert login not in invitations_page
+    assert "Anonymous" in members_page

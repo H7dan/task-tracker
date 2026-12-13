@@ -78,7 +78,7 @@ def project_members(request, project_id):
         project.memberships.filter(status=ProjectMembership.Status.ACTIVE)
         .select_related("user")
         .prefetch_related("roles")
-        .order_by("user__username")
+        .order_by("user__first_name", "user__last_name", "user__account_code")
     )
     for membership in memberships:
         membership.role_names = [r.get_role_display() for r in membership.roles.all()]

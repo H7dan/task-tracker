@@ -15,7 +15,7 @@ Fields:
 - `email`, optional and not unique; several accounts may share one address;
 - `email_verified_at`, optional; set when the current `email` is confirmed;
 - `account_code`, unique and non-sequential;
-- `first_name`, optional;
+- `first_name`, optional; `Anonymous` for a new account;
 - `last_name`, optional;
 - `is_active`, `is_staff`, `is_superuser`;
 - `date_joined`, `last_login`;
@@ -23,7 +23,7 @@ Fields:
 
 A user registers with a login and password only and can sign in immediately. The profile asks the user to add an email. Changing the email clears `email_verified_at` until the new address is confirmed. Only a verified email receives password-reset links and notifications. Project roles are never stored on the user because they differ between projects.
 
-The account code is generated with a cryptographically secure random generator and displayed as `XXXXX-XXXXX`. It uses uppercase letters and digits without visually ambiguous characters. A uniqueness constraint and generation retry handle collisions. The code is a public identifier used only to find an account for invitations and is never accepted as authentication.
+The account code is generated with a cryptographically secure random generator and has 10 characters with no separator. It uses uppercase letters and digits without visually ambiguous characters. A uniqueness constraint and generation retry handle collisions. The code is a public identifier used only to find an account for invitations and is never accepted as authentication.
 
 ## Company (Phase 3)
 

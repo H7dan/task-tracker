@@ -11,7 +11,7 @@ class User(AbstractUser):
     email = models.EmailField(blank=True)
     email_verified_at = models.DateTimeField(null=True, blank=True)
     account_code = models.CharField(
-        max_length=11, unique=True, editable=False, default=generate_account_code
+        max_length=10, unique=True, editable=False, default=generate_account_code
     )
     REQUIRED_FIELDS = []
 ```

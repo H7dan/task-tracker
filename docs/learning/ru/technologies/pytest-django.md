@@ -19,7 +19,7 @@ python_files = ["tests.py", "test_*.py"]
 
 ```python
 def test_normalize_account_code():
-    assert normalize_account_code("abcde-fghjk") == "ABCDE-FGHJK"
+    assert normalize_account_code("abcdefghjk") == "ABCDEFGHJK"
 ```
 
 Если `assert` не выполняется, pytest показывает оба значения, поэтому специальные методы проверки не нужны.
@@ -27,9 +27,9 @@ def test_normalize_account_code():
 ### Parametrize
 
 ```python
-@pytest.mark.parametrize("raw", ["ABCDE-FGHJK", "abcde-fghjk", "  abcdefghjk ", "ABCDEFGHJK"])
+@pytest.mark.parametrize("raw", ["ABCDEFGHJK", "abcdefghjk", "  AbcdeFGHJK "])
 def test_normalize_account_code(raw):
-    assert normalize_account_code(raw) == "ABCDE-FGHJK"
+    assert normalize_account_code(raw) == "ABCDEFGHJK"
 ```
 
 `parametrize` запускает одну тестовую функцию для каждого значения. Каждый запуск отображается отдельно, поэтому видно, какой именно ввод ломается.

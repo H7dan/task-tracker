@@ -45,12 +45,12 @@ def test_register_rejects_weak_password_under_password_key():
 
 def test_register_retries_when_account_code_is_taken(monkeypatch):
     taken = make_user("bob").account_code
-    codes = iter([taken, "ABCDE-FGHJK"])
+    codes = iter([taken, "ABCDEFGHJK"])
     monkeypatch.setattr(services, "generate_account_code", lambda: next(codes))
 
     user = services.register_user(username="alice", password=STRONG_PASSWORD)
 
-    assert user.account_code == "ABCDE-FGHJK"
+    assert user.account_code == "ABCDEFGHJK"
 
 
 # --- set_email ---
@@ -135,7 +135,7 @@ def test_tampered_verification_link_is_rejected():
 # --- find_user_by_account_code ---
 
 
-@pytest.mark.parametrize("transform", [str, str.lower, lambda c: f"  {c.replace('-', '')} "])
+@pytest.mark.parametrize("transform", [str, str.lower, lambda c: f"  {c} "])
 def test_find_user_by_account_code_normalizes_input(transform):
     user = make_user()
 

@@ -12,7 +12,7 @@
     {% for membership in memberships %}
       <tr>
         <td>
-          {{ membership.user.username }}
+          {{ membership.user }}
           {% if membership.user_id == project.owner_id %}<span class="muted">(owner)</span>{% endif %}
         </td>
         <td>
@@ -43,8 +43,8 @@
       <tr><th>User</th><th>Invited by</th><th>Expires</th><th></th></tr>
       {% for invitation in invitations %}
         <tr>
-          <td>{{ invitation.user.username }}</td>
-          <td>{{ invitation.invited_by.username }}</td>
+          <td>{{ invitation.user }}</td>
+          <td>{{ invitation.invited_by }}</td>
           <td>{{ invitation.expires_at|date:"Y-m-d H:i" }}</td>
           <td>
             <form method="post" action="{% url 'project_invitation_revoke' project.pk invitation.pk %}">

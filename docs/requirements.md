@@ -16,8 +16,9 @@ A project-based task manager for managers, developers, testers, administrators, 
 - A user registers with a unique login and a password and can sign in immediately.
 - The profile asks the user to add and confirm an email, and every page reminds them until it is confirmed. One email may be used by several accounts.
 - Passwords are stored only as hashes. A forgotten password is reset through a link sent to the confirmed email. An account without a confirmed email cannot recover its password by itself.
-- Each account receives a public account code in the form `XXXXX-XXXXX`. Other users use it to send invitations; it is never a credential.
-- Users edit their own first name, last name, and password.
+- Each account receives a public account code of 10 characters, such as `K7MPX3QHRT`. Other users use it to send invitations; it is never a credential.
+- Users edit their own first name, last name, and password. A new account's first name is `Anonymous`.
+- The login is used only to sign in and is shown only in the user's own profile. Other users see the first and last name, or `Anonymous` when both are empty, together with the account code.
 
 ## Projects and membership
 

@@ -19,7 +19,7 @@ python_files = ["tests.py", "test_*.py"]
 
 ```python
 def test_normalize_account_code():
-    assert normalize_account_code("abcde-fghjk") == "ABCDE-FGHJK"
+    assert normalize_account_code("abcdefghjk") == "ABCDEFGHJK"
 ```
 
 When `assert` fails, pytest shows both values, so no special assertion methods are needed.
@@ -27,9 +27,9 @@ When `assert` fails, pytest shows both values, so no special assertion methods a
 ### Parametrize
 
 ```python
-@pytest.mark.parametrize("raw", ["ABCDE-FGHJK", "abcde-fghjk", "  abcdefghjk ", "ABCDEFGHJK"])
+@pytest.mark.parametrize("raw", ["ABCDEFGHJK", "abcdefghjk", "  AbcdeFGHJK "])
 def test_normalize_account_code(raw):
-    assert normalize_account_code(raw) == "ABCDE-FGHJK"
+    assert normalize_account_code(raw) == "ABCDEFGHJK"
 ```
 
 `parametrize` runs one test function once for each value. Each run is reported separately, so you see exactly which input fails.

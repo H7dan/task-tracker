@@ -10,16 +10,17 @@ class User(AbstractUser):
     # Not unique: several accounts may share one address. Stored lowercase by accounts.services.
     email = models.EmailField(blank=True)
     email_verified_at = models.DateTimeField(null=True, blank=True)
-    # A default (not a registration-only step) so createsuperuser also gets a code.
+    # Defaults (not registration-only steps) so createsuperuser gets them too.
+    first_name = models.CharField("first name", max_length=150, blank=True, default="Anonymous")
     account_code = models.CharField(
-        max_length=11, unique=True, editable=False, default=generate_account_code
+        max_length=10, unique=True, editable=False, default=generate_account_code
     )
 
     REQUIRED_FIELDS = []
 
     class Meta:
         constraints = [
-            # "Alice" and "alice" would look like the same person to other users.
+            # "Alice" and "alice" would be easy to mix up when signing in.
             models.UniqueConstraint(
                 Lower("username"),
                 name="username_ci_unique",
@@ -34,3 +35,11 @@ class User(AbstractUser):
             # Password reset looks users up by email.
             models.Index(fields=["email"]),
         ]
+
+    # The login is used only to sign in; other users see the name and the account code.
+    def __str__(self):
+        return f"{self.display_name} ({self.account_code})"
+
+    @property
+    def display_name(self):
+        return self.get_full_name() or "Anonymous"
