@@ -63,6 +63,29 @@ with pytest.raises(IntegrityError):
 
 `pytestmark = pytest.mark.django_db` в начале файла применяет маркер ко всем тестам в нём.
 
+### Свои фикстуры в `conftest.py`
+
+Фикстуры из файла `conftest.py` доступны всем тестам в его папке и ниже, без импорта. В корневом [conftest.py](../../../../conftest.py) лежат те, что нужны нескольким приложениям.
+
+Это **фикстуры-фабрики**: фикстура возвращает функцию, поэтому один тест может создать сколько угодно объектов, каждый со своими аргументами:
+
+```python
+@pytest.fixture
+def make_user(db):
+    def make(username="alice", **fields):
+        return User.objects.create_user(username=username, password=PASSWORD, **fields)
+
+    return make
+
+
+def test_example(make_user):
+    alice, bob = make_user("alice"), make_user("bob")
+```
+
+Фикстура может использовать другие фикстуры: `make_project` берёт `make_user`, а фикстура `db` даёт доступ к базе, как маркер `django_db`.
+
+`make_project` создаёт проекты через настоящий сервис `create_project()`, поэтому тестовые данные всегда похожи на реальные: владелец с членством и ролями. `add_member` пишет членство напрямую, потому что приглашения — настоящий способ вступить в проект — появятся только в шаге 1.4.
+
 ## Что тестировать
 
 Приоритеты тестирования проекта описаны в [Architecture](../../../architecture.md#testing-priorities). Коротко: тестируйте правила, нарушение которых приведёт к утечке данных или их порче; тривиальные тесты вроде «поле существует» не нужны.

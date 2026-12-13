@@ -42,6 +42,20 @@ Django escapes values by default: `<script>` in a username is output as `&lt;scr
 
 CSRF (cross-site request forgery) is an attack where another site makes the user's browser submit a form to our site while the user is signed in. `CsrfViewMiddleware` rejects POST requests without a valid token, and `{% csrf_token %}` adds that token to our own forms.
 
+## Values for JavaScript
+
+The registration page checks the password in the browser and needs the minimum length from `AUTH_PASSWORD_VALIDATORS`. [accounts/templates/accounts/register.html](../../../../accounts/templates/accounts/register.html) passes it with the `json_script` filter:
+
+```django
+{{ min_password_length|json_script:"min-password-length" }}
+```
+
+This outputs `<script id="min-password-length" type="application/json">8</script>`. The script reads it with `JSON.parse(document.getElementById("min-password-length").textContent)`. Writing `const minLength = {{ min_password_length }};` straight into JavaScript would also work for a number, but for text it is unsafe: autoescaping protects HTML, not JavaScript, so a value containing `</script>` or quotes could break out of the script. `json_script` escapes the value for this place.
+
+Pages add their own scripts through `{% block scripts %}` at the end of [templates/base.html](../../../../templates/base.html), after the form exists in the page.
+
+A browser check gives instant feedback, but anyone can switch JavaScript off or send a request without the page, so the server always repeats the checks.
+
 ## Further reading
 
 - https://docs.djangoproject.com/en/6.1/topics/templates/

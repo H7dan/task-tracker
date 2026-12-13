@@ -33,16 +33,18 @@ Normalizes the input and returns an active user or `None`.
 
 ## projects
 
-### `create_project(actor, name, description="") -> Project`
+Implemented in step 1.3. Checks, effects, and errors are in the docstrings.
 
-- Creates the project with `created_by` and `owner` set to the actor.
-- Creates an active membership with `project_admin`, `manager`, and `task_creator`.
-- Audit: `project.created`.
+| Function | Purpose |
+|---|---|
+| `create_project(actor, name, description="") -> Project` | Create a project; the creator becomes owner with the creator roles |
+| `update_project(actor, project, name, description) -> Project` | Change name and description |
+| `assign_role(actor, membership, role)` | Give an active member a role |
+| `revoke_role(actor, membership, role)` | Take a role from an active member |
 
-### `update_project(actor, project, name, description) -> Project`
+Code: [projects/services.py](../../../projects/services.py). Permission helpers are in [projects/access.py](../../../projects/access.py), and `member_projects(user)`, the membership-scoped project queryset, is in [projects/selectors.py](../../../projects/selectors.py).
 
-- Requires `project.edit_settings`.
-- Audit: `project.updated` with changed fields only; no event when nothing changed.
+Step 1.7 extends `revoke_role`: after deleting the role it calls `release_member_tasks(..., cause="role_revoked")` and writes the released task IDs into `role.revoked`, which records an empty list until then.
 
 ### `close_project(actor, project)` / `reopen_project(actor, project)`
 
@@ -75,13 +77,6 @@ Normalizes the input and returns an active user or `None`.
 - Creates an active membership or reactivates a `removed` one, with no roles.
 - Sets `accepted_at`.
 - Audit: `invitation.accepted`, `membership.activated`.
-
-### `assign_role(actor, membership, role)` / `revoke_role(actor, membership, role)`
-
-- Requires `project.manage_roles`. The membership must be active.
-- Assign rejects a role that is already held. Revoke rejects revoking `project_admin` from the owner.
-- Revoke locks the membership, deletes the role, and then calls `release_member_tasks(..., cause="role_revoked")`.
-- Audit: `role.assigned`, or `role.revoked` with released task IDs.
 
 ### `get_member_open_tasks(membership) -> QuerySet[Task]`
 
@@ -168,9 +163,7 @@ In `tasks/selectors.py`:
 
 ## audit
 
-### `record_event(event_type, project, actor, target, *, task=None, affected_user=None, changes=None) -> AuditEvent`
-
-Derives `target_type` and `target_id` from `target`. It is called only inside service transactions.
+Implemented in step 1.3: `record_event(event_type, project, actor, target, *, affected_user=None, changes=None) -> AuditEvent` in [audit/services.py](../../../audit/services.py). Step 1.5 adds the `task` keyword argument.
 
 ### `project_events_visible_to(user, project) -> QuerySet[AuditEvent]`
 

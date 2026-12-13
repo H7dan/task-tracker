@@ -36,6 +36,17 @@ def test_registration_shows_service_errors_in_form(client):
     assert "already exists" in response.content.decode()
 
 
+def test_registration_page_passes_min_password_length_from_settings(client, settings):
+    settings.AUTH_PASSWORD_VALIDATORS = [
+        {
+            "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+            "OPTIONS": {"min_length": 12},
+        }
+    ]
+    content = client.get(reverse("register")).content.decode()
+    assert '<script id="min-password-length" type="application/json">12</script>' in content
+
+
 def test_profile_requires_sign_in(client):
     response = client.get(reverse("profile"))
     assert response.status_code == 302

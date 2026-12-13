@@ -60,6 +60,19 @@ Email is optional for users. It is used for verification, password reset, and no
 - Links in emails are built from the `SITE_URL` environment variable, because services that send mail have no HTTP request to take the domain from.
 - Emails are sent after the transaction commits (`transaction.on_commit`) so a rolled-back change never sends mail.
 
+### Browser storage
+
+Interface preferences whose loss or manual editing changes only how a page looks are kept in the browser, not in the database. This needs no models, migrations, or services and works before sign-in.
+
+- `localStorage`: the theme (`theme`: `light` or `dark`; the system theme while unset) and the last task list filter of each project.
+- `sessionStorage`: the unsent comment of a status transition, kept until the transition is submitted.
+
+Rules:
+
+- Preferences are not synchronized between browsers or devices. A preference that must follow the user is stored in the profile instead.
+- The server never reads or trusts browser storage. Permissions, statuses, assignments, and every other business state stay on the server.
+- Tokens, secrets, and personal data are never stored there, because any script on the page can read it. The session stays in Django's `HttpOnly` cookie.
+
 ### File storage (Phase 2)
 
 - Files are stored in S3-compatible object storage through `django-storages`, never in PostgreSQL.

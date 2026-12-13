@@ -29,6 +29,8 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "accounts",
+    "projects",
+    "audit",
 ]
 
 MIDDLEWARE = [
@@ -97,6 +99,8 @@ USE_TZ = True
 
 
 STATIC_URL = "static/"
+# Project-wide assets such as css/site.css; app assets would live in <app>/static/.
+STATICFILES_DIRS = [BASE_DIR / "static"]
 
 
 # Development prints emails to the terminal; production SMTP comes in Phase 4.

@@ -42,6 +42,20 @@ Django по умолчанию экранирует значения: `<script>`
 
 CSRF (cross-site request forgery, подделка межсайтового запроса) — атака, при которой чужой сайт заставляет браузер пользователя отправить форму на наш сайт, пока пользователь вошёл в систему. `CsrfViewMiddleware` отклоняет POST-запросы без правильного токена, а `{% csrf_token %}` добавляет этот токен в наши собственные формы.
 
+## Значения для JavaScript
+
+Страница регистрации проверяет пароль в браузере, и ей нужна минимальная длина из `AUTH_PASSWORD_VALIDATORS`. [accounts/templates/accounts/register.html](../../../../accounts/templates/accounts/register.html) передаёт её фильтром `json_script`:
+
+```django
+{{ min_password_length|json_script:"min-password-length" }}
+```
+
+На выходе получается `<script id="min-password-length" type="application/json">8</script>`. Скрипт читает значение так: `JSON.parse(document.getElementById("min-password-length").textContent)`. Можно было бы написать `const minLength = {{ min_password_length }};` прямо в JavaScript — для числа это сработает, но для текста небезопасно: автоэкранирование защищает HTML, а не JavaScript, поэтому значение с `</script>` или кавычками могло бы вырваться из скрипта. `json_script` экранирует значение именно для этого места.
+
+Страницы добавляют свои скрипты через `{% block scripts %}` в конце [templates/base.html](../../../../templates/base.html), когда форма уже есть на странице.
+
+Проверка в браузере даёт мгновенную подсказку, но JavaScript можно отключить или отправить запрос без страницы, поэтому сервер всегда повторяет проверки.
+
 ## Что почитать
 
 - https://docs.djangoproject.com/en/6.1/topics/templates/

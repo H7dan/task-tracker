@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Projects{% endblock %}
+{% block content %}
+  <h1>Projects</h1>
+  <p><a href="{% url 'project_create' %}">Create project</a></p>
+  <ul>
+    {% for project in projects %}
+      <li>
+        <a href="{% url 'project_detail' project.pk %}">{{ project.name }}</a>
+        {% if project.is_closed %}<span class="muted">(closed)</span>{% endif %}
+      </li>
+    {% empty %}
+      <li>You are not a member of any project yet.</li>
+    {% endfor %}
+  </ul>
+{% endblock %}

@@ -16,6 +16,7 @@ Russian translation: [learning/ru](../ru/README.md).
 |---|---|
 | 1.1 | [Project skeleton](steps/1.1-project-skeleton.md) |
 | 1.2 | [Accounts](steps/1.2-accounts.md) |
+| 1.3 | [Projects, memberships, and roles](steps/1.3-projects-and-roles.md) |
 
 ## Technologies
 
@@ -33,10 +34,13 @@ Detailed notes:
 - [Migrations](technologies/migrations.md) — how model changes reach the database
 - [pytest and pytest-django](technologies/pytest-django.md) — tests and the test database
 - [Ruff](technologies/ruff.md) — linting and formatting
-- [Views](technologies/django-views.md) — URLs, views, decorators, Post/Redirect/Get, messages
-- [Templates](technologies/django-templates.md) — inheritance, template lookup, autoescaping, CSRF
+- [Views](technologies/django-views.md) — URLs, views, decorators, Post/Redirect/Get, messages, 404 and 403
+- [Templates](technologies/django-templates.md) — inheritance, template lookup, autoescaping, CSRF, values for JavaScript
+- [Static files and the theme](technologies/static-files-and-css.md) — `STATICFILES_DIRS`, CSS variables, light and dark theme with a toggle, 60/30/10, contrast
 - [Forms](technologies/django-forms.md) — validation and service errors in forms
 - [Authentication](technologies/django-auth.md) — password hashing, sessions, built-in auth views, reset links
 - [Signed tokens](technologies/django-signing.md) — `django.core.signing` for email verification
 - [Sending email](technologies/django-email.md) — backends, `transaction.on_commit`, email in tests
 - [Transactions and row locks](technologies/django-transactions.md) — `atomic`, savepoints, `IntegrityError`, `select_for_update`
+- [Models and relations](technologies/django-models.md) — `ForeignKey`, `on_delete`, `TextChoices`, multi-column constraints, `JSONField`
+- [QuerySets](technologies/django-querysets.md) — lazy queries, filtering across relations, N+1, custom QuerySets

@@ -12,49 +12,11 @@ Conventions:
 
 Implemented in steps 1.1 and 1.2: extends `AbstractUser` with `email` (not unique), `email_verified_at`, and `account_code`, plus the case-insensitive username and verified-email constraints. Field types, constraints, and indexes are in [accounts/models.py](../../../accounts/models.py); the account-code format and normalization are in [accounts/account_codes.py](../../../accounts/account_codes.py).
 
-## projects.Project
+## projects.Project, ProjectMembership, MembershipRole
 
-| Field | Type |
-|---|---|
-| `name` | `CharField(max_length=200)` |
-| `description` | `TextField(blank=True)` |
-| `created_by` | `ForeignKey(User, PROTECT, related_name="created_projects")` |
-| `owner` | `ForeignKey(User, PROTECT, related_name="owned_projects")` |
-| `closed_at` | `DateTimeField(null=True, blank=True)` |
-| `created_at` | `DateTimeField(auto_now_add=True)` |
-| `updated_at` | `DateTimeField(auto_now=True)` |
+Implemented in step 1.3: `Project` with the `is_closed` property, `ProjectMembership` with the `active` and `removed` statuses, the unique `(project, user)` pair, the status and `removed_at` check constraint, and the `(project, status)` index, and `MembershipRole` with the six roles and the unique `(membership, role)` pair. Field types and constraints are in [projects/models.py](../../../projects/models.py).
 
-Property `is_closed` returns `closed_at is not None`.
-
-The `company` field is added in Phase 3.
-
-## projects.ProjectMembership
-
-| Field | Type |
-|---|---|
-| `project` | `ForeignKey(Project, PROTECT, related_name="memberships")` |
-| `user` | `ForeignKey(User, PROTECT, related_name="project_memberships")` |
-| `status` | `CharField(max_length=10, choices=Status)`: `active`, `removed` |
-| `activated_at` | `DateTimeField()` |
-| `removed_at` | `DateTimeField(null=True, blank=True)` |
-
-Constraints:
-
-- `UniqueConstraint(fields=["project", "user"])`.
-- `CheckConstraint`: `(status="active" AND removed_at IS NULL) OR (status="removed" AND removed_at IS NOT NULL)`.
-
-Index: `(project, status)`.
-
-The `frozen` status and `frozen_at` are added in Phase 3.
-
-## projects.MembershipRole
-
-| Field | Type |
-|---|---|
-| `membership` | `ForeignKey(ProjectMembership, CASCADE, related_name="roles")` |
-| `role` | `CharField(max_length=20, choices=Role)`: `project_admin`, `manager`, `task_creator`, `developer`, `tester`, `observer` |
-
-Constraint: `UniqueConstraint(fields=["membership", "role"])`.
+The `company` field (Phase 3) and the `frozen` status with `frozen_at` (Phase 3) are added later.
 
 ## projects.ProjectInvitation
 
@@ -143,23 +105,14 @@ Indexes: `(project, status)`, `(assignee, status)`, `(developer, status)`, `(tes
 
 ## audit.AuditEvent
 
-| Field | Type |
-|---|---|
-| `event_type` | `CharField(max_length=50, choices=EventType)` |
-| `project` | `ForeignKey(Project, PROTECT, related_name="audit_events")` |
-| `task` | `ForeignKey(Task, PROTECT, null=True, blank=True, related_name="audit_events")` |
-| `actor` | `ForeignKey(User, PROTECT, null=True, blank=True, related_name="+")` |
-| `affected_user` | `ForeignKey(User, PROTECT, null=True, blank=True, related_name="+")` |
-| `target_type` | `CharField(max_length=50)`, model label such as `tasks.task` |
-| `target_id` | `PositiveBigIntegerField()` |
-| `changes` | `JSONField(default=dict)` |
-| `created_at` | `DateTimeField(auto_now_add=True)` |
+Implemented in step 1.3, except the `task` field: the model, the full Phase 1 `EventType` catalog, the append-only `save()` and `delete()`, and the `AuditEventQuerySet` that blocks `update()`, `bulk_update()`, and `delete()`. Field types and indexes are in [audit/models.py](../../../audit/models.py).
 
-`save()` raises an error when the object already exists, and `delete()` always raises an error. The default manager uses an `AuditEventQuerySet` whose `update()`, `bulk_update()`, and `delete()` also raise errors, because bulk operations bypass the model methods. Together they keep events from being changed through the ORM, including bulk actions in Django Admin.
+Added in step 1.5, when `Task` exists:
+
+- `task = ForeignKey(Task, PROTECT, null=True, blank=True, related_name="audit_events")`;
+- index `(task, created_at)`.
 
 In Phase 3, `project` becomes nullable, `company` is added, and a check constraint requires exactly one of them.
-
-Indexes: `(project, event_type, created_at)`, `(task, created_at)`, `(affected_user, created_at)`, `(target_type, target_id, created_at)`.
 
 ### Phase 1 event types
 

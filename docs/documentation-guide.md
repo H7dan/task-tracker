@@ -22,7 +22,7 @@ Each rule is written in exactly one document. Other documents link to it instead
 | [Requirements](requirements.md) | Product purpose, user-facing behavior, scope |
 | [Roles and task workflow](roles-and-workflow.md) | Roles, permissions, task field editing, statuses, transitions, default comments, assignment, member removal, task release, visibility, list sorting, closed scopes |
 | [Data model](data-model.md) | Entities, fields, constraints, limits and expiration periods, indexes, audit event catalog, audit-log access |
-| [Architecture](architecture.md) | Applications, layers, development environment and versions, infrastructure, permission enforcement, transactions, services overview, security layers, testing priorities |
+| [Architecture](architecture.md) | Applications, layers, development environment and versions, infrastructure, browser storage, permission enforcement, transactions, services overview, security layers, testing priorities |
 | [Implementation phases](phases.md) | Delivery order, phase scope, phase completion criteria |
 | [Open questions](open-questions/README.md) | Every undecided question about MVP features |
 | [Innovations](innovations/README.md) | Deferred features and postponed improvements, grouped by importance, with their questions |

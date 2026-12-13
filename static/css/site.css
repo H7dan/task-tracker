@@ -1,0 +1,129 @@
+/* Palette and 60/30/10 split: 60% background, 30% surfaces and text, 10% accent.
+   static/js/theme.js sets data-theme on <html> from the saved choice or the system theme. */
+:root {
+  color-scheme: light; /* native checkboxes and scrollbars follow the theme */
+  --bg: #F5ECD7;
+  --surface: #EADCBE;
+  --text: #3E2F1C;
+  --text-muted: #7A6548;
+  --accent: #C8963E;
+  --on-accent: #2B1F10;
+  --error: #A3261B;
+  /* Pure accent is too pale for text on the background, so links mix it with the text color. */
+  --link: color-mix(in srgb, var(--accent) 45%, var(--text));
+  --radius: 8px;
+}
+
+/* Without JavaScript data-theme is never set, so the light theme is used. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #262624;
+  --surface: #30302E;
+  --text: #F0EEE6;
+  --text-muted: #A6A39A;
+  --accent: #B5654A;
+  --on-accent: #FFFFFF;
+  --error: #F28B82;
+}
+
+body {
+  font-family: system-ui, sans-serif;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Links are emphasized text, not blue underlined links. */
+a {
+  color: var(--link);
+  font-weight: 600;
+  text-decoration: none;
+}
+a:hover { text-decoration: underline; }
+
+small, label, .helptext, .muted { color: var(--text-muted); }
+/* Checkbox labels are content (for example role names), not field captions. */
+label:has(input[type="checkbox"]) { color: var(--text); }
+
+nav {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--surface);
+}
+nav form { margin: 0; }
+
+/* Buttons: submit buttons carry the accent; navigation and helper buttons stay quiet,
+   so the accent keeps its 10% share. */
+button, .button {
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 600;
+  padding: .35rem .9rem;
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+button[type="submit"] { background: var(--accent); color: var(--on-accent); }
+button[type="button"], nav button[type="submit"], .button {
+  background: var(--surface);
+  color: var(--text);
+}
+button:hover, .button:hover { filter: brightness(.95); text-decoration: none; }
+
+/* Theme toggle: accent square in the top right corner; the icon shows the current theme. */
+button.theme-toggle {
+  margin-left: auto;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.theme-toggle svg { width: 24px; height: 24px; }
+:root:not([data-theme="dark"]) .icon-moon,
+:root[data-theme="dark"] .icon-sun { display: none; }
+
+/* Fields: surface background with an accent underline. */
+input:not([type="checkbox"]), textarea {
+  font: inherit;
+  padding: .35rem .5rem;
+  background: var(--surface);
+  color: var(--text);
+  border: none;
+  border-bottom: 2px solid var(--accent);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+input[type="checkbox"] { accent-color: var(--accent); }
+
+form div { margin-bottom: .75rem; }
+
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: .5rem; text-align: left; vertical-align: top; }
+th { background: var(--surface); }
+tr + tr td { border-top: 1px solid var(--surface); }
+
+code {
+  background: var(--surface);
+  padding: .1rem .3rem;
+  border-radius: 4px;
+}
+
+.banner {
+  background: var(--surface);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  padding: .5rem 1rem;
+  margin-top: 1rem;
+}
+
+.messages li.error, .errorlist { color: var(--error); }

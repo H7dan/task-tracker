@@ -24,6 +24,10 @@ None of these questions blocks Phase 1.
 - How long are files from Closed tasks retained?
 - Should image previews and automatic compression be included?
 
+## Release (Phase 4, can wait)
+
+- Does keeping interface preferences in browser storage ([Browser storage](../architecture.md#browser-storage)) need a consent notice under the ePrivacy rules?
+
 ## Companies (Phase 3)
 
 - Can a personal project be converted into a company project?

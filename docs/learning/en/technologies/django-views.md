@@ -65,6 +65,20 @@ After a successful POST the view returns `redirect(...)` instead of rendering a 
 
 `messages.success(request, "Email saved.")` stores a one-time message in the session. The next rendered page shows it (the loop in [templates/base.html](../../../../templates/base.html)) and then it disappears. This is how a message survives the redirect.
 
+## 404 and 403
+
+Two exceptions turn into error pages without any code in the view:
+
+- `Http404`, usually raised by `get_object_or_404(queryset, pk=...)`, returns **404 Not Found**.
+- `django.core.exceptions.PermissionDenied`, raised by a service or a helper such as `require_permission()`, returns **403 Forbidden**.
+
+The project uses them for different situations ([projects/views.py](../../../../projects/views.py)):
+
+- A user who is not a member of a project gets 404: for them the project does not exist, and its ID reveals nothing.
+- A member who lacks a permission gets 403: they already know the project, so hiding it makes no sense.
+
+A transaction around the call is still rolled back, because the exception passes through `transaction.atomic()` before Django turns it into a response.
+
 ## Built-in class-based views
 
 Django ships views for login, logout, password change, and password reset. They are classes; `as_view()` turns a class into a view function, and its arguments replace class attributes:

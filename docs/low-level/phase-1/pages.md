@@ -1,6 +1,6 @@
 # Phase 1: Pages
 
-Server-rendered pages for Phase 1. Every page except the public account pages requires a signed-in user. The verified-email reminder from [Requirements](../../requirements.md#users-and-accounts) is a banner in the base template.
+Server-rendered pages for Phase 1. Every page except the public account pages requires a signed-in user. The verified-email reminder from [Requirements](../../requirements.md#users-and-accounts) is a banner in the base template. The navigation of every page has a light and dark theme toggle; the choice is kept in [browser storage](../../architecture.md#browser-storage).
 
 Access legend:
 
@@ -15,7 +15,7 @@ All state-changing actions use POST with CSRF protection. Lists are paginated by
 
 | URL | Access | Content and actions |
 |---|---|---|
-| `/accounts/register/` | Public | Login and password form; on success signs the user in and redirects to the profile |
+| `/accounts/register/` | Public | Login and password form; on success signs the user in and redirects to the profile. While typing, the browser shows password length, digits-only, and match problems and blocks submission until they are fixed; the server repeats every check |
 | `/accounts/verify-email/<token>/` | Public | GET shows a Confirm button and changes nothing, because mail scanners open links automatically; POST confirms the email and redirects to the profile |
 | `/accounts/login/` | Public | Django `LoginView` |
 | `/accounts/logout/` | User | POST only |
@@ -37,6 +37,7 @@ All state-changing actions use POST with CSRF protection. Lists are paginated by
 | `/projects/<id>/` | Member | Redirects to the task list |
 | `/projects/<id>/settings/` | `project.edit_settings` or Owner | Edit name and description; owner block: transfer ownership, close or reopen |
 | `/projects/<id>/members/` | Member | Members with roles. With `project.manage_members`: invite by account code, pending invitations with Revoke, Remove links. With `project.manage_roles`: role checkboxes per member; revoking a role releases tasks per [Task release](../../roles-and-workflow.md#task-release). Leave button for non-owners |
+| `/projects/<id>/members/<membership_id>/roles/` | `project.manage_roles` | POST; applies the member's checked roles through `assign_role` and `revoke_role` in one transaction, so either every change is saved or none |
 | `/projects/<id>/members/<membership_id>/remove/` | `project.manage_members` | GET shows the member's open tasks and the release result; POST removes |
 | `/projects/<id>/leave/` | Member, not Owner | GET shows the actor's open tasks and the release result; POST leaves |
 | `/projects/<id>/audit/` | Member | Events visible to the user, newest first |
@@ -45,11 +46,11 @@ All state-changing actions use POST with CSRF protection. Lists are paginated by
 
 | URL | Access | Content and actions |
 |---|---|---|
-| `/projects/<id>/tasks/?filter=my` | Member | Task list. Filter tabs: My tasks (default), All, Draft pool, Development pool, Testing pool, Completed. Columns: name, status, priority, assignee, due date. Pool tabs show the release marker. Create button with `task.create` |
+| `/projects/<id>/tasks/?filter=my` | Member | Task list. Filter tabs: My tasks (default), All, Draft pool, Development pool, Testing pool, Completed. Columns: name, status, priority, assignee, due date. Pool tabs show the release marker. Without a `filter` parameter, the tab last used for this project in this browser opens (see [Browser storage](../../architecture.md#browser-storage)). Create button with `task.create` |
 | `/projects/<id>/tasks/new/` | `task.create` | POST creates a draft and redirects to its edit page |
 | `/projects/<id>/tasks/<task_id>/` | Member | Fields, participants, release marker, available action buttons, and status history from audit events |
 | `/projects/<id>/tasks/<task_id>/edit/` | `task.edit_any` or `task.edit_own` | Title, description, priority, due date |
-| `/projects/<id>/tasks/<task_id>/transition/<to_status>/` | Per [transition mapping](permissions.md#transition-to-permission) | GET shows the comment pre-filled with the default text and, when relevant, developer, tester, or testing-pool choices; POST performs the transition |
+| `/projects/<id>/tasks/<task_id>/transition/<to_status>/` | Per [transition mapping](permissions.md#transition-to-permission) | GET shows the comment pre-filled with the default text and, when relevant, developer, tester, or testing-pool choices; an unsent comment survives a page reload in the same tab ([Browser storage](../../architecture.md#browser-storage)); POST performs the transition |
 | `/projects/<id>/tasks/<task_id>/assign/` | `task.assign` | Select a participant with the required role or the pool |
 | `/projects/<id>/tasks/<task_id>/tester/` | `task.assign` | Select or clear the advance tester |
 | `/projects/<id>/tasks/<task_id>/claim/` | `task.claim_draft`, `task.claim_development`, or `task.claim_testing` for the task's pool | POST only; shown on pooled tasks |

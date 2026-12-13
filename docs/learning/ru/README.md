@@ -16,6 +16,7 @@
 |---|---|
 | 1.1 | [Каркас проекта](steps/1.1-project-skeleton.md) |
 | 1.2 | [Аккаунты](steps/1.2-accounts.md) |
+| 1.3 | [Проекты, членство и роли](steps/1.3-projects-and-roles.md) |
 
 ## Технологии
 
@@ -33,10 +34,13 @@
 - [Миграции](technologies/migrations.md) — как изменения моделей попадают в базу
 - [pytest и pytest-django](technologies/pytest-django.md) — тесты и тестовая база
 - [Ruff](technologies/ruff.md) — линтер и форматтер
-- [Представления](technologies/django-views.md) — URL, представления, декораторы, Post/Redirect/Get, сообщения
-- [Шаблоны](technologies/django-templates.md) — наследование, поиск шаблонов, автоэкранирование, CSRF
+- [Представления](technologies/django-views.md) — URL, представления, декораторы, Post/Redirect/Get, сообщения, 404 и 403
+- [Шаблоны](technologies/django-templates.md) — наследование, поиск шаблонов, автоэкранирование, CSRF, значения для JavaScript
+- [Статические файлы и тема](technologies/static-files-and-css.md) — `STATICFILES_DIRS`, CSS-переменные, светлая и тёмная тема с переключателем, 60/30/10, контраст
 - [Формы](technologies/django-forms.md) — проверка ввода и ошибки сервисов в формах
 - [Аутентификация](technologies/django-auth.md) — хеширование паролей, сессии, встроенные представления, ссылки сброса
 - [Подписанные токены](technologies/django-signing.md) — `django.core.signing` для подтверждения email
 - [Отправка писем](technologies/django-email.md) — бэкенды, `transaction.on_commit`, письма в тестах
 - [Транзакции и блокировки строк](technologies/django-transactions.md) — `atomic`, savepoint, `IntegrityError`, `select_for_update`
+- [Модели и связи](technologies/django-models.md) — `ForeignKey`, `on_delete`, `TextChoices`, ограничения на несколько столбцов, `JSONField`
+- [QuerySet](technologies/django-querysets.md) — ленивые запросы, фильтрация через связи, N+1, свои QuerySet

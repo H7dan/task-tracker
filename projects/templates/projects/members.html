@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Members · {{ project.name }}{% endblock %}
+{% block content %}
+  <h1>{{ project.name }}{% if project.is_closed %} (closed){% endif %}</h1>
+  {% if "project.edit_settings" in permissions %}
+    <p><a href="{% url 'project_settings' project.pk %}">Settings</a></p>
+  {% endif %}
+
+  <h2>Members</h2>
+  <table>
+    <tr><th>User</th><th>Roles</th></tr>
+    {% for membership in memberships %}
+      <tr>
+        <td>
+          {{ membership.user.username }}
+          {% if membership.user_id == project.owner_id %}<span class="muted">(owner)</span>{% endif %}
+        </td>
+        <td>
+          {% if membership.roles_form %}
+            {# Shown only with project.manage_roles; the server checks it again on POST. #}
+            <form method="post" action="{% url 'project_member_roles' project.pk membership.pk %}">
+              {% csrf_token %}
+              {{ membership.roles_form.roles }}
+              <button type="submit">Save roles</button>
+            </form>
+          {% else %}
+            {{ membership.role_names|join:", "|default:"no roles" }}
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+  </table>
+{% endblock %}

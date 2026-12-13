@@ -1,6 +1,10 @@
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.password_validation import (
+    MinimumLengthValidator,
+    get_default_password_validators,
+)
 from django.core.exceptions import ValidationError
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods, require_POST
@@ -23,7 +27,16 @@ def register(request):
         else:
             login(request, user)
             return redirect("profile")
-    return render(request, "accounts/form.html", {"form": form, "title": "Register"})
+    context = {"form": form, "title": "Register", "min_password_length": _min_password_length()}
+    return render(request, "accounts/register.html", context)
+
+
+def _min_password_length():
+    # Taken from AUTH_PASSWORD_VALIDATORS so the browser check never drifts from the server.
+    for validator in get_default_password_validators():
+        if isinstance(validator, MinimumLengthValidator):
+            return validator.min_length
+    return 0
 
 
 @require_http_methods(["GET", "POST"])

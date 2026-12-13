@@ -1,23 +1,19 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ title|default:"Task Manager" }}{% endblock %}</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 48rem; margin: 0 auto; padding: 0 1rem; }
-    nav { display: flex; gap: 1rem; align-items: center; padding: 1rem 0; border-bottom: 1px solid #ccc; }
-    nav form { margin: 0; }
-    .banner { background: #fff3cd; padding: .5rem 1rem; margin-top: 1rem; }
-    .messages li.error, .errorlist { color: #b00020; }
-    form div { margin-bottom: .75rem; }
-  </style>
+  <link rel="stylesheet" href="{% static 'css/site.css' %}">
+  {# No defer: the theme must be set before the first paint. #}
+  <script src="{% static 'js/theme.js' %}"></script>
 </head>
 <body>
   <nav>
     <strong>Task Manager</strong>
     {% if user.is_authenticated %}
-      <a href="{% url 'profile' %}">{{ user.username }}</a>
+      <a class="button" href="{% url 'project_list' %}">Projects</a>
+      <a class="button" href="{% url 'profile' %}">Profile</a>
       <form method="post" action="{% url 'logout' %}">
         {% csrf_token %}<button type="submit">Log out</button>
       </form>
@@ -25,6 +21,24 @@
       <a href="{% url 'login' %}">Log in</a>
       <a href="{% url 'register' %}">Register</a>
     {% endif %}
+    <button type="button" class="theme-toggle" aria-label="Switch theme" title="Switch theme">
+      {# Icons on a 24x24 grid. Sun: circle r=4 and 8 rays every 45 degrees from 6.8 to 9. #}
+      <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="4" fill="currentColor"/>
+        <path stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              d="M18.8 12H21M5.2 12H3M12 18.8V21M12 5.2V3
+                 M16.81 16.81L18.36 18.36M7.19 16.81L5.64 18.36
+                 M7.19 7.19L5.64 5.64M16.81 7.19L18.36 5.64"/>
+      </svg>
+      {# Moon: circle r=7 minus circle r=6 shifted by (+3.2, -2.8). #}
+      <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+        <mask id="moon-cut">
+          <rect width="24" height="24" fill="white"/>
+          <circle cx="15.2" cy="9.2" r="6" fill="black"/>
+        </mask>
+        <circle cx="12" cy="12" r="7" fill="currentColor" mask="url(#moon-cut)"/>
+      </svg>
+    </button>
   </nav>
 
   {% if user.is_authenticated and not user.email_verified_at %}
@@ -43,5 +57,6 @@
   <main>
     {% block content %}{% endblock %}
   </main>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

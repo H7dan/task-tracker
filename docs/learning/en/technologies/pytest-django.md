@@ -63,6 +63,29 @@ A **fixture** is a value pytest prepares for a test: write its name as a test pa
 
 `pytestmark = pytest.mark.django_db` at the top of a file applies the marker to every test in it.
 
+### Your own fixtures in `conftest.py`
+
+Fixtures defined in a `conftest.py` file are available to every test in its folder and below, without an import. The root [conftest.py](../../../../conftest.py) holds the ones several apps need.
+
+They are **factory fixtures**: the fixture returns a function, so one test can create as many objects as it needs, each with its own arguments:
+
+```python
+@pytest.fixture
+def make_user(db):
+    def make(username="alice", **fields):
+        return User.objects.create_user(username=username, password=PASSWORD, **fields)
+
+    return make
+
+
+def test_example(make_user):
+    alice, bob = make_user("alice"), make_user("bob")
+```
+
+A fixture can use other fixtures: `make_project` takes `make_user`, and the `db` fixture gives database access like the `django_db` marker.
+
+`make_project` creates projects through the real `create_project()` service, so test data always looks like real data: an owner with a membership and roles. `add_member` writes the membership directly, because invitations, the real way to join, come only in step 1.4.
+
 ## What to test
 
 The project's testing priorities are in [Architecture](../../../architecture.md#testing-priorities). In short: test rules whose failure would leak data or corrupt state; skip trivial tests such as "a field exists".

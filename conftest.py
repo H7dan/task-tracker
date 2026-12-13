@@ -1,0 +1,44 @@
+import pytest
+
+from accounts.models import User
+
+PASSWORD = "correct-horse-battery"
+
+
+@pytest.fixture
+def make_user(db):
+    """Factory: make_user("bob") creates a user with a known password."""
+
+    def make(username="alice", **fields):
+        return User.objects.create_user(username=username, password=PASSWORD, **fields)
+
+    return make
+
+
+@pytest.fixture
+def make_project(make_user):
+    """Factory: a project created through the service, so it has an owner membership."""
+    from projects.services import create_project
+
+    def make(owner=None, name="Apollo"):
+        return create_project(actor=owner or make_user("owner"), name=name)
+
+    return make
+
+
+@pytest.fixture
+def add_member(db):
+    """Factory: add_member(project, user, *roles) creates an active membership directly."""
+    from django.utils import timezone
+
+    from projects.models import ProjectMembership
+
+    def add(project, user, *roles):
+        membership = ProjectMembership.objects.create(
+            project=project, user=user, status="active", activated_at=timezone.now()
+        )
+        for role in roles:
+            membership.roles.create(role=role)
+        return membership
+
+    return add
