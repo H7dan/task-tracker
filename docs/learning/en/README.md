@@ -19,6 +19,7 @@ Russian translation: [learning/ru](../ru/README.md).
 | 1.3 | [Projects, memberships, and roles](steps/1.3-projects-and-roles.md) |
 | 1.4 | [Invitations](steps/1.4-invitations.md) |
 | 1.5 | [Tasks](steps/1.5-tasks.md) |
+| 1.6 | [Task lifecycle](steps/1.6-task-lifecycle.md) |
 
 ## Technologies
 
@@ -34,12 +35,12 @@ Detailed notes:
 - [Settings from environment variables](technologies/env-settings.md) — `.env` and `python-dotenv`
 - [Custom user model](technologies/custom-user-model.md) — `AbstractUser`, constraints, Django Admin
 - [Migrations](technologies/migrations.md) — how model changes reach the database
-- [pytest and pytest-django](technologies/pytest-django.md) — tests and the test database
+- [pytest and pytest-django](technologies/pytest-django.md) — tests, the test database, fixtures, a fast password hasher
 - [Ruff](technologies/ruff.md) — linting and formatting
 - [Views](technologies/django-views.md) — URLs, views, decorators, Post/Redirect/Get, messages, 404 and 403
 - [Templates](technologies/django-templates.md) — inheritance, template lookup, includes, autoescaping, CSRF, values for JavaScript
-- [Static files and the theme](technologies/static-files-and-css.md) — `STATICFILES_DIRS`, CSS variables, light and dark theme with a toggle, 60/30/10, contrast
-- [Forms](technologies/django-forms.md) — validation and service errors in forms
+- [Static files and the theme](technologies/static-files-and-css.md) — `STATICFILES_DIRS`, CSS variables, light and dark theme with a toggle, 60/30/10, contrast, modal dialogs
+- [Forms](technologies/django-forms.md) — validation, service errors in forms, fields that depend on data
 - [Authentication](technologies/django-auth.md) — password hashing, sessions, built-in auth views, reset links
 - [Signed tokens](technologies/django-signing.md) — `django.core.signing` for email verification
 - [Sending email](technologies/django-email.md) — backends, `transaction.on_commit`, email in tests

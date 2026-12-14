@@ -1,0 +1,15 @@
+{# A modal form from the view's dialogs list; opened by the button with data-dialog=id. #}
+<dialog id="{{ dialog.id }}" aria-label="{{ dialog.title }}">
+  {# The padding lives on this inner block, so a click on the dialog element itself is a click outside. #}
+  <div class="dialog-body">
+    <h2>{{ dialog.title }}</h2>
+    <form method="post" action="{{ dialog.action }}">
+      {% csrf_token %}
+      {{ dialog.form.as_div }}
+      <div class="actions">
+        <button type="submit" class="button primary">{{ dialog.submit }}</button>
+        <button type="button" class="button" data-close>Cancel</button>
+      </div>
+    </form>
+  </div>
+</dialog>

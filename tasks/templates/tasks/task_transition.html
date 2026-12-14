@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ to_label }} · {{ task.display_name }}{% endblock %}
+{% block content %}
+  <p><a href="{% url 'task_detail' project.pk task.pk %}">← {{ task.display_name }}</a></p>
+  <h1>{{ task.get_status_display }} → {{ to_label }}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button type="submit">Move to {{ to_label }}</button>
+  </form>
+{% endblock %}

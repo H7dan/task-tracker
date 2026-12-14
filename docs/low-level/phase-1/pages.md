@@ -18,7 +18,7 @@ All state-changing actions use POST with CSRF protection. Lists are paginated by
 | `/accounts/register/` | Public | Login and password form; on success signs the user in and redirects to the profile. While typing, the browser shows password length, digits-only, and match problems and blocks submission until they are fixed; the server repeats every check |
 | `/accounts/verify-email/<token>/` | Public | GET shows a Confirm button and changes nothing, because mail scanners open links automatically; POST confirms the email and redirects to the profile |
 | `/accounts/login/` | Public | Django `LoginView` |
-| `/accounts/logout/` | User | POST only |
+| `/accounts/logout/` | User | POST only; the Log out button asks for confirmation in the browser first |
 | `/accounts/password-reset/…` | Public | Django built-in reset views with a form limited to verified emails; always answers with the same message |
 | `/accounts/password-change/…` | User | Django built-in change views |
 | `/accounts/profile/` | User | Shows the account code with a copy button; edits first and last name; email block with the verification state and a Resend button |
@@ -48,13 +48,13 @@ All state-changing actions use POST with CSRF protection. Lists are paginated by
 
 | URL | Access | Content and actions |
 |---|---|---|
-| `/projects/<id>/tasks/?filter=my` | Member | Task list. Filter tabs: My tasks (default), All, Draft pool, Development pool, Testing pool, Completed. Columns: name, status, priority, assignee, due date. Pool tabs show the release marker. Without a `filter` parameter, the tab last used for this project in this browser opens (see [Browser storage](../../architecture.md#browser-storage)). Create button with `task.create` |
+| `/projects/<id>/tasks/?filter=my` | Member | Task list. Filter tabs: My tasks (default), All, Draft pool, Development pool, Testing pool, Completed. Columns: name, status, priority, assignee, due date, since (`assigned_at`). Clicking a column header sorts by it and clicking again reverses the order; the sort is kept with the filter in the URL. Pool tabs show the release marker. Without a `filter` parameter, the tab last used for this project in this browser opens (see [Browser storage](../../architecture.md#browser-storage)). Create button with `task.create` |
 | `/projects/<id>/tasks/new/` | `task.create` | POST creates a draft and redirects to its edit page |
-| `/projects/<id>/tasks/<task_id>/` | Member | Fields, participants, release marker, available action buttons, and status history from audit events |
+| `/projects/<id>/tasks/<task_id>/` | Member | Fields, participants, the time the task has been with its assignee, in its pool, or completed (`assigned_at`), release marker, available action buttons, and status history from audit events. Transition, assign, and tester forms open in a modal dialog on this page that closes with Escape, Cancel, or a click outside it |
 | `/projects/<id>/tasks/<task_id>/edit/` | `task.edit_any` or `task.edit_own` | Title, description, priority, due date |
-| `/projects/<id>/tasks/<task_id>/transition/<to_status>/` | Per [transition mapping](permissions.md#transition-to-permission) | GET shows the comment pre-filled with the default text and, when relevant, developer, tester, or testing-pool choices; an unsent comment survives a page reload in the same tab ([Browser storage](../../architecture.md#browser-storage)); POST performs the transition |
-| `/projects/<id>/tasks/<task_id>/assign/` | `task.assign` | Select a participant with the required role or the pool |
-| `/projects/<id>/tasks/<task_id>/tester/` | `task.assign` | Select or clear the advance tester |
+| `/projects/<id>/tasks/<task_id>/transition/<to_status>/` | Per [transition mapping](permissions.md#transition-to-permission) | POST performs the transition from the task page dialog. GET shows the same form as a page, also after a validation error: the comment pre-filled with the default text and, when relevant, developer, tester, or testing-pool choices; an unsent comment survives a page reload in the same tab ([Browser storage](../../architecture.md#browser-storage)) |
+| `/projects/<id>/tasks/<task_id>/assign/` | `task.assign` | POST from the task page dialog; GET shows the form as a page. Select a participant with the required role or the pool |
+| `/projects/<id>/tasks/<task_id>/tester/` | `task.assign` | POST from the task page dialog; GET shows the form as a page. Select or clear the advance tester |
 | `/projects/<id>/tasks/<task_id>/claim/` | `task.claim_draft`, `task.claim_development`, or `task.claim_testing` for the task's pool | POST only; shown on pooled tasks |
 
 Task URLs always include the project ID. The view loads the task through `project_tasks(user, project)`, so a task ID from another project returns 404.

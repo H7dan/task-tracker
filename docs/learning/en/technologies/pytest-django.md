@@ -86,6 +86,18 @@ A fixture can use other fixtures: `make_project` takes `make_user`, and the `db`
 
 `make_project` creates projects through the real `create_project()` service, so test data always looks like real data: an owner with a membership and roles. `add_member` writes the membership directly: the real way to join, an invitation and its acceptance, takes two service calls and has its own tests.
 
+### Faster tests: `settings` and the password hasher
+
+The `settings` fixture of pytest-django changes a Django setting for one test and restores it afterwards. The root `conftest.py` uses it in an **autouse** fixture, which runs for every test without being named:
+
+```python
+@pytest.fixture(autouse=True)
+def fast_password_hasher(settings):
+    settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+```
+
+Django hashes passwords with PBKDF2, which is slow on purpose so that stolen hashes are hard to crack. Tests create hundreds of users and do not need that protection; with MD5 the whole suite runs several times faster. Production settings are not touched.
+
 ## What to test
 
 The project's testing priorities are in [Architecture](../../../architecture.md#testing-priorities). In short: test rules whose failure would leak data or corrupt state; skip trivial tests such as "a field exists".

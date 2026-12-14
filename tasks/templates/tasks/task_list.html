@@ -14,7 +14,7 @@
     </form>
   {% endif %}
   <table>
-    <tr><th>Task</th><th>Status</th><th>Priority</th><th>Assignee</th><th>Due date</th></tr>
+    <tr><th>Task</th><th>Status</th><th>Priority</th><th>Assignee</th><th>Due date</th><th>Since</th></tr>
     {% for task in page %}
       <tr>
         <td><a href="{% url 'task_detail' project.pk task.pk %}">{{ task.display_name }}</a></td>
@@ -22,9 +22,11 @@
         <td>{{ task.get_priority_display }}</td>
         <td>{% include "tasks/_assignee.html" %}</td>
         <td>{{ task.due_date|date:"Y-m-d"|default:"—" }}</td>
+        {# assigned_at: when the task got its assignee or entered its pool; the list order. #}
+        <td>{{ task.assigned_at|date:"Y-m-d H:i" }}</td>
       </tr>
     {% empty %}
-      <tr><td colspan="5">No tasks yet.</td></tr>
+      <tr><td colspan="6">No tasks yet.</td></tr>
     {% endfor %}
   </table>
 

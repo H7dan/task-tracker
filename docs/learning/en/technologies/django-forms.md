@@ -46,6 +46,23 @@ When the error is a dictionary keyed by field names (`{"username": [...], "passw
 
 `forms.Form` is used instead of `ModelForm`: a `ModelForm` writes values into the model instance during `is_valid()` and offers `form.save()`, which would bypass the service.
 
+## Fields that depend on data
+
+Some forms need fields that depend on the object: the transition form asks for a developer only for Draft → To do, and the list of developers depends on the project. Such fields are added in `__init__`, after `super().__init__()` has created the declared ones:
+
+```python
+class TesterForm(forms.Form):
+    def __init__(self, *args, task, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["tester"] = forms.ModelChoiceField(
+            role_holders(task.project, Role.TESTER), required=False, empty_label="No tester"
+        )
+```
+
+- `task` after `*args` is a **keyword-only argument**: it must be passed as `TesterForm(data, task=task)`, so it cannot be confused with the form data.
+- `ModelChoiceField` renders a `<select>` from a queryset. The browser sends the user's ID; `is_valid()` checks that the ID is **in the queryset** and puts the `User` object into `cleaned_data`. A forged ID of someone outside the project fails validation before the service runs.
+- `empty_label` is the text of the empty option, and the empty option means `None`. With `required=False` it is a valid choice, which the project uses for "the pool" or "no tester". `empty_label=None` removes the empty option.
+
 ## Customizing a built-in form
 
 ```python

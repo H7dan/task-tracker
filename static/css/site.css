@@ -73,6 +73,27 @@ button[type="button"], nav button[type="submit"], .button {
   color: var(--text);
 }
 button:hover, .button:hover { filter: brightness(.95); text-decoration: none; }
+/* Main actions carry the accent; secondary ones keep the quiet .button look. */
+.button.primary { background: var(--accent); color: var(--on-accent); }
+/* An action row: every button the same size, whether it is a link, a button, or a form. */
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0; }
+.actions form { margin: 0; }
+.actions .button { font-size: 1rem; padding: .5rem 1.2rem; }
+
+/* Modal forms (static/js/dialogs.js). No padding on <dialog> itself: a click that lands
+   on the dialog element, not on .dialog-body, is a click on the backdrop. */
+dialog {
+  padding: 0;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  width: min(32rem, 90vw);
+}
+dialog::backdrop { background: rgb(0 0 0 / .5); }
+.dialog-body { padding: 1rem 1.5rem; }
+.dialog-body h2 { margin-top: 0; }
+.dialog-body textarea, .dialog-body select { width: 100%; box-sizing: border-box; }
 
 /* Theme toggle: accent square in the top right corner; the icon shows the current theme. */
 button.theme-toggle {

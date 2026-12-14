@@ -38,7 +38,7 @@ Steps are started with the `/step` command in Claude Code (`.claude/commands/ste
 | 1.5 | Tasks: model, draft creation, field editing, and draft pool claiming. The task page shows fields, participants, and the edit and claim actions. The basic task list shows every project task with pagination, without filter tabs |
 | 1.6 | Task lifecycle: status transitions with comments, finalization, assignment operations, development and testing pool claiming, manager reassignment, and the advance tester. The task page gets the transition, assign, and tester actions and the status history |
 | 1.7 | Member removal, leaving, and role revocation with task release, which is the first way a draft enters the draft pool; the release marker on the task page; project closing, reopening, and ownership transfer |
-| 1.8 | Task list filter tabs with the release marker in pool tabs, the audit log page, and the remaining workflow tests |
+| 1.8 | Task list filter tabs with the release marker in pool tabs, sorting by column, the audit log page, and the remaining workflow tests |
 | 1.9 | Visual design: consistent layout and styles for every Phase 1 page on the shared stylesheet and theme palette, primary and secondary actions, task status and priority markers, narrow screens, and error pages; [browser storage](architecture.md#browser-storage) for the last task list filter and unsent transition comments |
 | 1.10 | Phase 1 acceptance |
 

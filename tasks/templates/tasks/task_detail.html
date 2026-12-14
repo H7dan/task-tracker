@@ -1,24 +1,37 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{{ task.display_name }} · {{ project.name }}{% endblock %}
 {% block content %}
   <p><a href="{% url 'task_list' project.pk %}">← Tasks of {{ project.name }}</a></p>
   <h1>{{ task.display_name }}</h1>
 
   {# Shown only when allowed; the server checks every action again. #}
-  {% if can_edit %}
-    <p><a class="button" href="{% url 'task_edit' project.pk task.pk %}">Edit</a></p>
-  {% endif %}
-  {% if can_claim %}
-    <form method="post" action="{% url 'task_claim' project.pk task.pk %}">
-      {% csrf_token %}<button type="submit">Claim</button>
-    </form>
-  {% endif %}
+  <div class="actions">
+    {% if can_edit %}
+      <a class="button primary" href="{% url 'task_edit' project.pk task.pk %}">Edit</a>
+    {% endif %}
+    {% if can_claim %}
+      <form method="post" action="{% url 'task_claim' project.pk task.pk %}">
+        {% csrf_token %}<button type="submit" class="button primary">Claim</button>
+      </form>
+    {% endif %}
+    {% for dialog in dialogs %}
+      <button type="button" class="button{% if dialog.primary %} primary{% endif %}" data-dialog="{{ dialog.id }}">{{ dialog.button }}</button>
+    {% endfor %}
+  </div>
+
+  {# Dialogs post to the action URLs; with a form error those URLs show the form as a page. #}
+  {% for dialog in dialogs %}{% include "tasks/_dialog.html" %}{% endfor %}
 
   <table>
     <tr><th>Status</th><td>{{ task.get_status_display }}</td></tr>
     <tr><th>Priority</th><td>{{ task.get_priority_display }}</td></tr>
     <tr><th>Due date</th><td>{{ task.due_date|date:"Y-m-d"|default:"—" }}</td></tr>
     <tr><th>Assignee</th><td>{% include "tasks/_assignee.html" %}</td></tr>
+    <tr>
+      <th>{% if task.assignee %}Assigned since{% elif task.status == "production" or task.status == "closed" %}Completed since{% else %}In pool since{% endif %}</th>
+      <td>{{ task.assigned_at|date:"Y-m-d H:i" }}</td>
+    </tr>
     <tr><th>Developer</th><td>{{ task.developer|default:"—" }}</td></tr>
     <tr><th>Tester</th><td>{{ task.tester|default:"—" }}</td></tr>
     <tr><th>Created by</th><td>{{ task.created_by }}, {{ task.created_at|date:"Y-m-d H:i" }}</td></tr>
@@ -27,4 +40,23 @@
   <h2>Description</h2>
   {# linebreaks escapes the text first, then turns line breaks into <p> and <br>. #}
   {% if task.description %}{{ task.description|linebreaks }}{% else %}<p class="muted">No description.</p>{% endif %}
+
+  <h2>Status history</h2>
+  {% if history %}
+    <table>
+      <tr><th>When</th><th>Who</th><th>Change</th><th>Comment</th></tr>
+      {% for item in history %}
+        <tr>
+          <td>{{ item.event.created_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ item.event.actor }}</td>
+          <td>{{ item.from }} → {{ item.to }}</td>
+          <td>{{ item.event.changes.comment|linebreaksbr }}</td>
+        </tr>
+      {% endfor %}
+    </table>
+  {% else %}
+    <p class="muted">No status changes yet.</p>
+  {% endif %}
 {% endblock %}
+
+{% block scripts %}<script src="{% static 'js/dialogs.js' %}"></script>{% endblock %}

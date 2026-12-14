@@ -68,4 +68,4 @@ Ownership actions (transfer, close, reopen) check `project.owner == actor` and h
 - `has_role(user, project, role) -> bool` checks that a user is an active member with a role; used to validate assigned developers and testers.
 - `ensure_project_writable(project)` raises `ValidationError` when the project is closed.
 
-`tasks/access.py` holds the contextual task checks shared by services and views: `can_edit_task(user, task, permissions)` and `claim_permission(task)`, which returns the code needed to claim a pooled task.
+`tasks/access.py` holds the contextual task checks shared by services and views: `can_edit_task(user, task, permissions)`; `claim_permission(task)`, which returns the code needed to claim a pooled task; `TRANSITIONS`, the table above as code; `can_transition(user, task, to_status, permissions)` and `available_transitions(user, task, permissions)`.

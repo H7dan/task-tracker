@@ -46,6 +46,23 @@ except ValidationError as e:
 
 Используется `forms.Form`, а не `ModelForm`: `ModelForm` записывает значения в объект модели во время `is_valid()` и предлагает `form.save()`, который обошёл бы сервис.
 
+## Поля, зависящие от данных
+
+Некоторым формам нужны поля, зависящие от объекта: форма перехода спрашивает разработчика только для Draft → To do, а список разработчиков зависит от проекта. Такие поля добавляются в `__init__`, после того как `super().__init__()` создал объявленные:
+
+```python
+class TesterForm(forms.Form):
+    def __init__(self, *args, task, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["tester"] = forms.ModelChoiceField(
+            role_holders(task.project, Role.TESTER), required=False, empty_label="No tester"
+        )
+```
+
+- `task` после `*args` — **только именованный аргумент** (keyword-only): его нужно передавать как `TesterForm(data, task=task)`, поэтому его нельзя перепутать с данными формы.
+- `ModelChoiceField` рисует `<select>` из queryset. Браузер отправляет ID пользователя; `is_valid()` проверяет, что ID **есть в queryset**, и кладёт объект `User` в `cleaned_data`. Подделанный ID человека не из проекта не пройдёт проверку ещё до вызова сервиса.
+- `empty_label` — текст пустого варианта, а пустой вариант означает `None`. При `required=False` это допустимый выбор; проект использует его для «пула» или «без тестировщика». `empty_label=None` убирает пустой вариант.
+
 ## Доработка встроенной формы
 
 ```python

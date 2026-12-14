@@ -19,6 +19,7 @@
 | 1.3 | [Проекты, членство и роли](steps/1.3-projects-and-roles.md) |
 | 1.4 | [Приглашения](steps/1.4-invitations.md) |
 | 1.5 | [Задачи](steps/1.5-tasks.md) |
+| 1.6 | [Жизненный цикл задачи](steps/1.6-task-lifecycle.md) |
 
 ## Технологии
 
@@ -34,12 +35,12 @@
 - [Настройки из переменных окружения](technologies/env-settings.md) — `.env` и `python-dotenv`
 - [Своя модель пользователя](technologies/custom-user-model.md) — `AbstractUser`, ограничения, Django Admin
 - [Миграции](technologies/migrations.md) — как изменения моделей попадают в базу
-- [pytest и pytest-django](technologies/pytest-django.md) — тесты и тестовая база
+- [pytest и pytest-django](technologies/pytest-django.md) — тесты, тестовая база, фикстуры, быстрый хешер паролей
 - [Ruff](technologies/ruff.md) — линтер и форматтер
 - [Представления](technologies/django-views.md) — URL, представления, декораторы, Post/Redirect/Get, сообщения, 404 и 403
 - [Шаблоны](technologies/django-templates.md) — наследование, поиск шаблонов, подключение частей, автоэкранирование, CSRF, значения для JavaScript
-- [Статические файлы и тема](technologies/static-files-and-css.md) — `STATICFILES_DIRS`, CSS-переменные, светлая и тёмная тема с переключателем, 60/30/10, контраст
-- [Формы](technologies/django-forms.md) — проверка ввода и ошибки сервисов в формах
+- [Статические файлы и тема](technologies/static-files-and-css.md) — `STATICFILES_DIRS`, CSS-переменные, светлая и тёмная тема с переключателем, 60/30/10, контраст, модальные окна
+- [Формы](technologies/django-forms.md) — проверка ввода, ошибки сервисов в формах, поля, зависящие от данных
 - [Аутентификация](technologies/django-auth.md) — хеширование паролей, сессии, встроенные представления, ссылки сброса
 - [Подписанные токены](technologies/django-signing.md) — `django.core.signing` для подтверждения email
 - [Отправка писем](technologies/django-email.md) — бэкенды, `transaction.on_commit`, письма в тестах

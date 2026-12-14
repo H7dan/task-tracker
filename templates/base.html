@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
   {# No defer: the theme must be set before the first paint. #}
   <script src="{% static 'js/theme.js' %}"></script>
+  <script src="{% static 'js/confirm.js' %}" defer></script>
 </head>
 <body>
   <nav>
@@ -14,7 +15,7 @@
     {% if user.is_authenticated %}
       <a class="button" href="{% url 'project_list' %}">Projects</a>
       <a class="button" href="{% url 'profile' %}">Profile</a>
-      <form method="post" action="{% url 'logout' %}">
+      <form method="post" action="{% url 'logout' %}" data-confirm="Log out?">
         {% csrf_token %}<button type="submit">Log out</button>
       </form>
     {% else %}

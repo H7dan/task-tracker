@@ -75,49 +75,20 @@ Returns the member's active tasks where they are `assignee`, `developer`, or `te
 
 ## tasks
 
-Implemented in step 1.5. Checks, effects, and errors are in the docstrings.
+Implemented in steps 1.5 and 1.6. Checks, effects, and errors are in the docstrings.
 
 | Function | Purpose |
 |---|---|
 | `create_task(actor, project) -> Task` | Create a draft assigned to the creator |
 | `update_task(actor, task, **fields) -> Task` | Change title, description, priority, and due date; locks the task |
-| `claim_task(actor, task) -> Task` | Claim a pooled task; step 1.5 covers the draft pool |
+| `claim_task(actor, task) -> Task` | Claim a task from the draft, development, or testing pool |
+| `set_assignee(actor, task, user: User \| None) -> Task` | Manager reassignment or sending to the pool |
+| `set_tester(actor, task, tester: User \| None) -> Task` | Select or clear the advance tester |
+| `transition_task_status(actor, task, to_status, comment, *, developer=None, tester=None, to_testing_pool=False) -> Task` | Change the status and apply the participant changes of the transition |
 
-Code: [tasks/services.py](../../../tasks/services.py). The contextual checks `can_edit_task` and `claim_permission`, shared by services and views, are in [tasks/access.py](../../../tasks/access.py).
+Code: [tasks/services.py](../../../tasks/services.py). The transition table `TRANSITIONS` and the contextual checks `can_edit_task`, `claim_permission`, `can_transition`, and `available_transitions`, shared by services and views, are in [tasks/access.py](../../../tasks/access.py). Choices of active role holders come from `role_holders(project, role)` in [projects/selectors.py](../../../projects/selectors.py).
 
-### `set_assignee(actor, task, user: User | None) -> Task`
-
-- Lock: task. Requires `task.assign`.
-- Allowed statuses: `todo`, `rework`, `ready_for_testing` (user or `None` for the pool); `in_progress`, `testing` (user only).
-- Development statuses set `developer` and `assignee`; testing statuses set `tester` and `assignee`.
-- The user must have the `developer` or `tester` role required by the phase.
-- Rejects the change when the current assignee's membership is not active; Phase 3 adds the administrator path for frozen members.
-- Audit: `task.assigned` with reason `assign` or `pool`.
-
-### `set_tester(actor, task, tester: User | None) -> Task`
-
-- Lock: task. Requires `task.assign`. Allowed in `todo`, `in_progress`, and `rework`.
-- The tester must hold the `tester` role.
-- Audit: `task.assigned` with reason `tester`.
-
-### `claim_task` development and testing pools (step 1.6)
-
-- Development pool (`todo` or `rework`, no assignee): requires `task.claim_development`; sets `developer` and `assignee`.
-- Testing pool (`ready_for_testing`, no assignee): requires `task.claim_testing`; sets `tester` and `assignee`.
-- Both extend `claim_permission` in `tasks/access.py`; the rest of `claim_task` stays as implemented.
-
-### `transition_task_status(actor, task, to_status, comment, *, developer=None, tester=None, to_testing_pool=False) -> Task`
-
-- Lock: task.
-- Validates that the transition is allowed, that the actor has the permission from [the mapping](permissions.md#transition-to-permission), and that the stripped `comment` is not empty.
-- Rejects the transition when the current assignee's membership is not active.
-- Applies the participant changes from [Assignment rules](../../roles-and-workflow.md#assignment-rules):
-  - Draft → To do uses `developer` (or the pool when `None`) and the optional `tester`;
-  - In progress → Ready for testing uses `to_testing_pool`, which is honored only for managers;
-  - Rework transitions return the task to `developer` when that user still has an active developer role;
-  - Production and Closed clear `assignee`;
-  - Closed → Draft sets `assignee=actor` and clears `developer` and `tester`.
-- Audit: `task.status_changed`, plus `task.assigned` when the transition changed the assignee to a different user or to a pool.
+During a transition, `task.assigned` is recorded with reason `assign` when the assignee became another user and `pool` when the task entered a pool; clearing the assignee for Production or Closed records nothing.
 
 ### `release_member_tasks(actor, membership, cause) -> list[Task]`
 
@@ -131,6 +102,7 @@ Code: [tasks/services.py](../../../tasks/services.py). The contextual checks `ca
 `project_tasks(user, project)` is implemented in step 1.5 in [tasks/selectors.py](../../../tasks/selectors.py). Step 1.8 adds on top of it:
 
 - Filters: `my` (default), `all`, `draft_pool`, `development_pool`, `testing_pool`, `completed`, as defined in [Task visibility](../../roles-and-workflow.md#task-visibility).
+- Sorting: `sort` is one of `title`, `status`, `priority`, `assignee`, `due_date`, `since` (default), with a `-` prefix for descending; `priority` uses a `Case` expression for importance order, `due_date` puts empty dates last, and `pk` breaks ties so pagination stays stable.
 - `with_release_marker(queryset)` annotates each task with its latest `task.assigned` event; when its reason is `release`, the page shows the previous assignee and the `cause`.
 
 ## audit

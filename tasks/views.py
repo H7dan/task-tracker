@@ -2,15 +2,26 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
 
-from projects.access import member_permissions
+from audit.models import AuditEvent
+from projects.access import member_permissions, require_permission
 from projects.selectors import member_projects
 
 from . import services
-from .access import can_edit_task, claim_permission
-from .forms import TaskForm
+from .access import (
+    ASSIGN_STATUSES,
+    TESTER_STATUSES,
+    TRANSITIONS,
+    available_transitions,
+    can_edit_task,
+    can_transition,
+    claim_permission,
+)
+from .forms import AssignForm, TaskForm, TesterForm, TransitionForm, default_comment
 from .models import Task
 from .selectors import project_tasks
 
@@ -54,6 +65,69 @@ def task_create(request, project_id):
     return redirect("task_edit", project.pk, task.pk)
 
 
+def _status_history(task):
+    """Status changes of the task from audit events, oldest first."""
+    label = dict(Task.Status.choices)
+    events = AuditEvent.objects.filter(
+        task=task, event_type=AuditEvent.EventType.TASK_STATUS_CHANGED
+    ).select_related("actor")
+    return [
+        {
+            "event": event,
+            "from": label[event.changes["from_status"]],
+            "to": label[event.changes["to_status"]],
+        }
+        for event in events.order_by("created_at", "pk")
+    ]
+
+
+def _action_dialogs(request, project, task, permissions):
+    """Buttons and modal forms of the actions the user can take, in display order."""
+    if project.is_closed:
+        return []
+    label = dict(Task.Status.choices)
+    dialogs = []
+    for to_status in available_transitions(request.user, task, permissions):
+        form = TransitionForm(
+            initial={"comment": default_comment(task.status, to_status)},
+            task=task,
+            to_status=to_status,
+            can_choose_pool="task.assign" in permissions,
+            # Several forms on one page: unique ids keep each label tied to its field.
+            auto_id=f"id_{to_status}_%s",
+        )
+        dialogs.append(
+            {
+                "id": f"dialog-{to_status}",
+                "button": f"→ {label[to_status]}",
+                # Cancelling or archiving is secondary; moving the work forward is primary.
+                "primary": to_status != Task.Status.CLOSED,
+                "title": f"{label[task.status]} → {label[to_status]}",
+                "submit": f"Move to {label[to_status]}",
+                "action": reverse("task_transition", args=[project.pk, task.pk, to_status]),
+                "form": form,
+            }
+        )
+    if "task.assign" in permissions:
+        for status_set, name, form_class, title in [
+            (ASSIGN_STATUSES, "task_assign", AssignForm, "Assign"),
+            (TESTER_STATUSES, "task_tester", TesterForm, "Select tester"),
+        ]:
+            if task.status in status_set:
+                dialogs.append(
+                    {
+                        "id": f"dialog-{name}",
+                        "button": title,
+                        "primary": False,
+                        "title": title,
+                        "submit": "Save",
+                        "action": reverse(name, args=[project.pk, task.pk]),
+                        "form": form_class(task=task, auto_id=f"id_{name}_%s"),
+                    }
+                )
+    return dialogs
+
+
 @login_required
 def task_detail(request, project_id, task_id):
     project, task = _get_task(request, project_id, task_id)
@@ -66,6 +140,8 @@ def task_detail(request, project_id, task_id):
         and task.status != Task.Status.CLOSED
         and can_edit_task(request.user, task, permissions),
         "can_claim": writable and claim_permission(task) in permissions,
+        "dialogs": _action_dialogs(request, project, task, permissions),
+        "history": _status_history(task),
     }
     return render(request, "tasks/task_detail.html", context)
 
@@ -110,3 +186,74 @@ def task_claim(request, project_id, task_id):
     else:
         messages.success(request, "The task is now assigned to you.")
     return redirect("task_detail", project.pk, task.pk)
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def task_transition(request, project_id, task_id, to_status):
+    project, task = _get_task(request, project_id, task_id)
+    if (task.status, to_status) not in TRANSITIONS:
+        raise Http404
+    permissions = member_permissions(request.user, project)
+    # The service checks POST; GET is checked here so the form is not shown at all.
+    if not can_transition(request.user, task, to_status, permissions):
+        raise PermissionDenied
+    form_kwargs = {
+        "task": task,
+        "to_status": to_status,
+        "can_choose_pool": "task.assign" in permissions,
+    }
+    if request.method == "GET":
+        initial = {"comment": default_comment(task.status, to_status)}
+        form = TransitionForm(initial=initial, **form_kwargs)
+    else:
+        form = TransitionForm(request.POST, **form_kwargs)
+        if form.is_valid():
+            try:
+                services.transition_task_status(
+                    actor=request.user, task=task, to_status=to_status, **form.cleaned_data
+                )
+            except ValidationError as e:
+                form.add_error(None, e)
+            else:
+                messages.success(request, "Status changed.")
+                return redirect("task_detail", project.pk, task.pk)
+    context = {
+        "project": project,
+        "task": task,
+        "form": form,
+        "to_label": Task.Status(to_status).label,
+    }
+    return render(request, "tasks/task_transition.html", context)
+
+
+def _participant_form(request, project_id, task_id, form_class, service, field, title):
+    """GET shows the form, POST calls the service; shared by the assign and tester pages."""
+    project, task = _get_task(request, project_id, task_id)
+    require_permission(request.user, project, "task.assign")
+    form = form_class(request.POST if request.method == "POST" else None, task=task)
+    if request.method == "POST" and form.is_valid():
+        try:
+            service(actor=request.user, task=task, **{field: form.cleaned_data[field]})
+        except ValidationError as e:
+            form.add_error(None, e)
+        else:
+            messages.success(request, "Saved.")
+            return redirect("task_detail", project.pk, task.pk)
+    return render(request, "accounts/form.html", {"form": form, "title": title})
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def task_assign(request, project_id, task_id):
+    return _participant_form(
+        request, project_id, task_id, AssignForm, services.set_assignee, "user", "Assign"
+    )
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def task_tester(request, project_id, task_id):
+    return _participant_form(
+        request, project_id, task_id, TesterForm, services.set_tester, "tester", "Select tester"
+    )

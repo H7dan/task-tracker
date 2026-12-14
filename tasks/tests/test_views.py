@@ -44,6 +44,8 @@ def test_project_page_redirects_to_task_list(client, task):
         ("task_edit", "get", True),
         ("task_edit", "post", True),
         ("task_claim", "post", True),
+        ("task_assign", "get", True),
+        ("task_tester", "get", True),
     ],
 )
 def test_non_member_gets_404(client, task, make_user, name, method, with_task):
@@ -148,3 +150,129 @@ def test_claim_of_assigned_task_shows_error(client, task, make_user, add_member)
     response = client.post(task_url("task_claim", task), follow=True)
 
     assert "not in a pool" in response.content.decode()
+
+
+def test_non_member_gets_404_on_transition(client, task, make_user):
+    client.force_login(make_user("stranger"))
+
+    response = client.get(transition_url(task, "todo"))
+
+    assert response.status_code == 404
+
+
+# --- step 1.6: transitions, assignment, history ---
+
+
+def transition_url(task, to_status):
+    return reverse("task_transition", args=[task.project_id, task.pk, to_status])
+
+
+def test_detail_shows_only_allowed_transitions(client, task, make_user, add_member):
+    client.force_login(task.project.owner)
+    content = client.get(task_url("task_detail", task)).content.decode()
+    # The owner is the draft assignee with task_creator and manager.
+    assert transition_url(task, "todo") in content
+    assert transition_url(task, "closed") in content
+
+    signed_in_member(client, task, make_user, add_member, Role.DEVELOPER)
+    content = client.get(task_url("task_detail", task)).content.decode()
+    assert transition_url(task, "todo") not in content
+
+
+def test_transition_form_is_prefilled_with_default_comment(client, task):
+    client.force_login(task.project.owner)
+
+    response = client.get(transition_url(task, "todo"))
+
+    assert response.context["form"].initial["comment"] == "Task is ready for work"
+
+
+def test_transition_page_rejects_actor_without_permission(client, task, make_user, add_member):
+    signed_in_member(client, task, make_user, add_member, Role.DEVELOPER)
+
+    assert client.get(transition_url(task, "todo")).status_code == 403
+
+
+def test_transition_outside_the_table_is_404(client, task):
+    client.force_login(task.project.owner)
+
+    assert client.get(transition_url(task, "production")).status_code == 404
+
+
+def test_finalize_through_the_page_with_developer(client, task, make_user, add_member):
+    dev = make_user("dev")
+    add_member(task.project, dev, Role.DEVELOPER)
+    client.force_login(task.project.owner)
+
+    response = client.post(
+        transition_url(task, "todo"), {"comment": "Ready", "developer": dev.pk, "tester": ""}
+    )
+
+    assert response.url == task_url("task_detail", task)
+    task.refresh_from_db()
+    assert (task.status, task.assignee) == (Task.Status.TODO, dev)
+    response = client.get(task_url("task_detail", task))
+    [item] = response.context["history"]
+    assert (item["from"], item["to"], item["event"].changes["comment"]) == (
+        "Draft",
+        "To do",
+        "Ready",
+    )
+    # The history belongs to the page body only, never to the <title>.
+    assert response.content.decode().count("Status history") == 1
+
+
+def test_transition_page_requires_comment(client, task):
+    client.force_login(task.project.owner)
+
+    response = client.post(transition_url(task, "todo"), {"comment": "  "})
+
+    assert response.status_code == 200
+    task.refresh_from_db()
+    assert task.status == Task.Status.DRAFT
+
+
+def test_manager_sends_task_to_pool_through_assign_page(client, task, make_user, add_member):
+    dev = make_user("dev")
+    add_member(task.project, dev, Role.DEVELOPER)
+    Task.objects.filter(pk=task.pk).update(status="todo", assignee=dev, developer=dev)
+    client.force_login(task.project.owner)
+    assert (
+        task_url("task_assign", task) in client.get(task_url("task_detail", task)).content.decode()
+    )
+
+    response = client.post(task_url("task_assign", task), {"user": ""})
+
+    assert response.url == task_url("task_detail", task)
+    task.refresh_from_db()
+    assert task.assignee is None
+    assert "Development pool" in client.get(task_url("task_detail", task)).content.decode()
+
+
+def test_assign_page_requires_task_assign(client, task, make_user, add_member):
+    Task.objects.filter(pk=task.pk).update(status="todo", assignee=None)
+    signed_in_member(client, task, make_user, add_member, Role.TASK_CREATOR, Role.DEVELOPER)
+
+    assert client.get(task_url("task_assign", task)).status_code == 403
+    assert client.get(task_url("task_tester", task)).status_code == 403
+
+
+def test_list_shows_since_column(client, task):
+    client.force_login(task.project.owner)
+
+    content = client.get(reverse("task_list", args=[task.project_id])).content.decode()
+
+    assert "<th>Since</th>" in content
+
+
+def test_detail_renders_action_dialogs_with_prefilled_comment(client, task):
+    client.force_login(task.project.owner)
+
+    response = client.get(task_url("task_detail", task))
+
+    dialogs = {d["id"]: d for d in response.context["dialogs"]}
+    assert set(dialogs) == {"dialog-todo", "dialog-closed"}
+    assert dialogs["dialog-todo"]["primary"] and not dialogs["dialog-closed"]["primary"]
+    content = response.content.decode()
+    assert '<dialog id="dialog-todo"' in content
+    assert "Task is ready for work" in content and "Task cancelled" in content

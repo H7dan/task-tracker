@@ -84,6 +84,22 @@ Text must stay readable: WCAG, the web accessibility standard, asks for a contra
 
 This gives about 5:1 in the light theme and 7.7:1 in the dark one. Browsers show contrast in their developer tools: right-click an element, choose "Inspect", and look at the color picker of `color`.
 
+## Modal dialogs
+
+A **modal dialog** is a window over the page that blocks the page until it is closed. HTML has a built-in element for it:
+
+```html
+<dialog id="dialog-assign">
+  <div class="dialog-body"> …form… </div>
+</dialog>
+```
+
+- `dialog.showModal()` opens it, puts it on top of everything, and darkens the page behind it. The dark layer is styled with the `::backdrop` pseudo-element.
+- Escape closes it without any code; `dialog.close()` closes it from a script.
+- A click on the dark backdrop is reported as a click **on the `<dialog>` element itself**. The project gives `<dialog>` no padding and puts the padding on the inner `.dialog-body`, so any click inside the content has a different target. [static/js/dialogs.js](../../../../static/js/dialogs.js) closes the dialog when `event.target === dialog`.
+
+A button opens its dialog through a data attribute, `data-dialog="dialog-assign"`, so the script needs no list of dialogs. The form inside still posts to a normal URL, which also works as a separate page when JavaScript is off.
+
 ## Further reading
 
 - https://docs.djangoproject.com/en/6.1/howto/static-files/

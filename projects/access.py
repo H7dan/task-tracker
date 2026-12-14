@@ -2,7 +2,7 @@
 
 from django.core.exceptions import PermissionDenied, ValidationError
 
-from .models import ProjectMembership
+from .models import MembershipRole, ProjectMembership
 from .permissions import ROLE_PERMISSIONS
 
 
@@ -33,6 +33,16 @@ def require_permission(user, project, code):
     if membership is None or code not in get_permissions(membership):
         raise PermissionDenied
     return membership
+
+
+def has_role(user, project, role):
+    """Whether the user is an active member holding the role; validates assigned users."""
+    return MembershipRole.objects.filter(
+        membership__project=project,
+        membership__user=user,
+        membership__status=ProjectMembership.Status.ACTIVE,
+        role=role,
+    ).exists()
 
 
 def ensure_project_writable(project):

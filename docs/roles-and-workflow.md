@@ -181,7 +181,7 @@ A task has three participant fields:
 
 `In progress` and `Testing in progress` always require an assignee. Every assigned user must be an active member of the same project with the role the phase requires: `task_creator` or `manager` for `Draft`, `developer` for development phases, and `tester` for testing phases.
 
-`assigned_at` records when `assignee` last changed, including entering a pool. Task lists are sorted by it.
+`assigned_at` records when `assignee` last changed, including entering a pool. Task lists are sorted by it by default and show it as the time the task has been in its current place.
 
 Operations:
 
@@ -231,7 +231,7 @@ A released task is marked with the previous assignee and the reason on its page 
 - The task list opens with the `My tasks` filter: active tasks where the user is the `assignee`, `developer`, or `tester`.
 - Other filters: all tasks, draft pool, development pool, testing pool, and completed tasks.
 - The draft pool contains unassigned `Draft` tasks. The development pool contains unassigned `To do` and `Rework` tasks. The testing pool contains unassigned `Ready for testing` tasks. Pools are queries, not separate storage.
-- Every list is sorted by `assigned_at`, newest first.
+- Every list is sorted by `assigned_at`, newest first, by default. The user can sort a list by any of its columns in either direction; priority sorts by importance, not alphabetically, and tasks without a due date come last.
 - Completed tasks are `Production` and `Closed`.
 - Filters change only the displayed list and never grant or restrict access.
 
