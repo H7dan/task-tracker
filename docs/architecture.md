@@ -108,7 +108,7 @@ A failed check rolls back everything.
 
 Coordination rows:
 
-- the task for claiming, assignment, and status changes;
+- the memberships of the users who may join the task, then the task, for claiming, assignment, and status changes; a user joining a task is not yet among the member's tasks that a release locks, so only the shared membership lock keeps a removal or role revocation from missing that task;
 - the invitation and the invitee for invitation acceptance;
 - the project or company for ownership transfer, closing, and reopening;
 - the membership, then the member's active tasks, for removal, leaving, and role revocation; the fixed order prevents deadlocks with concurrent status changes.
@@ -161,7 +161,7 @@ Automated tests focus on rules whose failure would leak data or corrupt state:
 - member removal, leaving, and role revocation with the task release rules;
 - closed-project write rejection and owner reopening;
 - audit events created atomically with each change, and audit-log access;
-- concurrent claiming, invitation acceptance, and status transitions;
+- concurrent claiming, invitation acceptance, and status transitions, and a user joining a task during their removal or role revocation;
 - email verification, re-verification after an email change, and password reset limited to verified emails;
 - upload limits and validation (Phase 2);
 - company membership, freezing, and closing rules (Phase 3).

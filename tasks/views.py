@@ -23,7 +23,7 @@ from .access import (
 )
 from .forms import AssignForm, TaskForm, TesterForm, TransitionForm, default_comment
 from .models import Task
-from .selectors import project_tasks
+from .selectors import project_tasks, release_marker
 
 PAGE_SIZE = 50
 
@@ -142,6 +142,7 @@ def task_detail(request, project_id, task_id):
         "can_claim": writable and claim_permission(task) in permissions,
         "dialogs": _action_dialogs(request, project, task, permissions),
         "history": _status_history(task),
+        "release": release_marker(task),
     }
     return render(request, "tasks/task_detail.html", context)
 

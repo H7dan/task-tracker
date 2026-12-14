@@ -1,4 +1,4 @@
-"""Project services: creation, settings, role changes, and invitations.
+"""Project services: creation, settings, roles, invitations, membership end, and ownership.
 
 Each service runs inside one transaction: lock, load permissions, check, change,
 record the audit event. A failed check rolls everything back.
@@ -6,17 +6,23 @@ record the audit event. A failed check rolls everything back.
 
 from datetime import timedelta
 
+from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
+from django.template.loader import render_to_string
+from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
 from accounts.services import find_user_by_account_code
 from audit.models import AuditEvent
 from audit.services import record_event
+from tasks.services import release_member_tasks
 
-from .access import ensure_project_writable, require_permission
+from .access import ensure_project_writable, has_role, require_permission
 from .models import MembershipRole, Project, ProjectInvitation, ProjectMembership
+from .selectors import role_holders
 
 Role = MembershipRole.Role
 EventType = AuditEvent.EventType
@@ -127,6 +133,7 @@ def assign_role(actor, membership, role):
 def revoke_role(actor, membership, role):
     """Take a role from an active member; requires project.manage_roles.
 
+    Tasks that needed the role are released (tasks.services.release_member_tasks).
     The owner keeps project_admin until ownership is transferred. Raises
     ValidationError when the member does not hold the role, the membership is not
     active, or the project is closed.
@@ -137,14 +144,14 @@ def revoke_role(actor, membership, role):
     deleted, _ = membership.roles.filter(role=role).delete()
     if not deleted:
         raise ValidationError(f"{membership.user} does not have the {role} role.")
-    # Step 1.7 adds the release of tasks that needed this role (release_member_tasks).
+    released = release_member_tasks(actor=actor, membership=membership, cause="role_revoked")
     record_event(
         EventType.ROLE_REVOKED,
         project=membership.project,
         actor=actor,
         target=membership,
         affected_user=membership.user,
-        changes={"role": role, "released_task_ids": []},
+        changes={"role": role, "released_task_ids": [task.pk for task in released]},
     )
 
 
@@ -287,3 +294,131 @@ def accept_invitation(actor, invitation):
         changes={"reactivated": reactivated},
     )
     return membership
+
+
+def _lock_project_as_owner(actor, project):
+    """Shared start of the owner actions: lock the project and check ownership."""
+    project = Project.objects.select_for_update().get(pk=project.pk)
+    if project.owner_id != actor.pk:
+        raise PermissionDenied
+    return project
+
+
+@transaction.atomic
+def close_project(actor, project):
+    """Close the project; owner only. Raises ValidationError when it is already closed."""
+    project = _lock_project_as_owner(actor, project)
+    if project.is_closed:
+        raise ValidationError("The project is already closed.")
+    project.closed_at = timezone.now()
+    project.save(update_fields=["closed_at", "updated_at"])
+    record_event(EventType.PROJECT_CLOSED, project=project, actor=actor, target=project)
+
+
+@transaction.atomic
+def reopen_project(actor, project):
+    """Reopen a closed project; owner only. The only write a closed project allows."""
+    project = _lock_project_as_owner(actor, project)
+    if not project.is_closed:
+        raise ValidationError("The project is not closed.")
+    project.closed_at = None
+    project.save(update_fields=["closed_at", "updated_at"])
+    record_event(EventType.PROJECT_REOPENED, project=project, actor=actor, target=project)
+
+
+@transaction.atomic
+def transfer_ownership(actor, project, new_owner):
+    """Make another active project administrator the owner; owner only.
+
+    The former owner keeps every role. Raises ValidationError when new_owner is the
+    actor or not an active project_admin, or the project is closed.
+    """
+    project = _lock_project_as_owner(actor, project)
+    ensure_project_writable(project)
+    if new_owner.pk == actor.pk or not has_role(new_owner, project, Role.PROJECT_ADMIN):
+        raise ValidationError("The new owner must be another active project administrator.")
+    project.owner = new_owner
+    project.save(update_fields=["owner", "updated_at"])
+    record_event(
+        EventType.PROJECT_OWNERSHIP_TRANSFERRED,
+        project=project,
+        actor=actor,
+        target=project,
+        affected_user=new_owner,
+        changes={"from_user_id": actor.pk, "to_user_id": new_owner.pk},
+    )
+
+
+def _end_membership(actor, membership, event_type, cause):
+    """Shared end of remove_member and leave_project; the membership is already locked.
+
+    Sets the removed status, deletes the roles, releases the tasks, and records the event.
+    """
+    if membership.status != ProjectMembership.Status.ACTIVE:
+        raise ValidationError("This person is no longer a member of the project.")
+    if membership.user_id == membership.project.owner_id:
+        raise ValidationError("The owner stays in the project until ownership is transferred.")
+    membership.status = ProjectMembership.Status.REMOVED
+    membership.removed_at = timezone.now()
+    membership.save(update_fields=["status", "removed_at"])
+    membership.roles.all().delete()
+    released = release_member_tasks(actor=actor, membership=membership, cause=cause)
+    record_event(
+        event_type,
+        project=membership.project,
+        actor=actor,
+        target=membership,
+        affected_user=membership.user,
+        changes={"released_task_ids": [task.pk for task in released]},
+    )
+    return released
+
+
+@transaction.atomic
+def remove_member(actor, membership):
+    """Remove an active member other than the owner; requires project.manage_members.
+
+    Returns the released tasks. Raises ValidationError for the owner, an inactive
+    membership, or a closed project.
+    """
+    membership = (
+        ProjectMembership.objects.select_for_update()
+        .select_related("project", "user")
+        .get(pk=membership.pk)
+    )
+    require_permission(actor, membership.project, "project.manage_members")
+    ensure_project_writable(membership.project)
+    return _end_membership(actor, membership, EventType.MEMBERSHIP_REMOVED, "removed")
+
+
+@transaction.atomic
+def leave_project(actor, project):
+    """End the actor's own membership and email the project administrators.
+
+    Returns the released tasks. Raises PermissionDenied for a non-member, and
+    ValidationError for the owner or a closed project.
+    """
+    membership = (
+        ProjectMembership.objects.select_for_update()
+        .select_related("project", "user")
+        .filter(project=project, user=actor, status=ProjectMembership.Status.ACTIVE)
+        .first()
+    )
+    if membership is None:
+        raise PermissionDenied
+    project = membership.project
+    ensure_project_writable(project)
+    released = _end_membership(actor, membership, EventType.MEMBERSHIP_LEFT, "left")
+
+    # Only verified emails receive notifications (docs/data-model.md, User).
+    admins = role_holders(project, Role.PROJECT_ADMIN).filter(email_verified_at__isnull=False)
+    url = settings.SITE_URL + reverse("project_members", args=[project.pk])
+    body = render_to_string(
+        "projects/emails/member_left.txt", {"member": actor, "project": project, "url": url}
+    )
+    for admin in admins:
+        # Bind the address now: the lambda runs after commit, when the loop has moved on.
+        transaction.on_commit(
+            lambda to=admin.email: send_mail(f"{actor} left {project.name}", body, None, [to])
+        )
+    return released

@@ -131,6 +131,11 @@ form div { margin-bottom: .75rem; }
 table { border-collapse: collapse; width: 100%; }
 th, td { padding: .5rem; text-align: left; vertical-align: top; }
 th { background: var(--surface); }
+/* Links between the pages of a project, under its title: larger so they stand out. */
+.project-nav { font-size: 1.15rem; font-weight: 600; }
+/* Members page: a compact row of name and buttons; roles open in a dialog. */
+.members td { vertical-align: middle; }
+.members .actions { margin: 0; justify-content: flex-end; }
 tr + tr td { border-top: 1px solid var(--surface); }
 
 code {

@@ -3,13 +3,25 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
+
+from tasks.models import Task
+from tasks.selectors import open_tasks_by_member
+from tasks.services import release_plan
 
 from . import services
 from .access import get_active_membership, get_permissions, require_permission
-from .forms import InviteForm, ProjectForm, RolesForm
+from .forms import InviteForm, ProjectForm, RolesForm, TransferForm
 from .models import ProjectMembership
 from .selectors import member_projects, pending_invitations
+
+POOL_NAMES = {
+    Task.Status.DRAFT: "draft pool",
+    Task.Status.TODO: "development pool",
+    Task.Status.REWORK: "development pool",
+    Task.Status.READY_FOR_TESTING: "testing pool",
+}
 
 
 def _get_project(request, project_id):
@@ -65,7 +77,115 @@ def project_settings(request, project_id):
             else:
                 messages.success(request, "Project settings saved.")
                 return redirect("project_settings", project.pk)
-    return render(request, "accounts/form.html", {"form": form, "title": "Project settings"})
+    context = {"project": project, "form": form, "is_owner": project.owner_id == request.user.pk}
+    if context["is_owner"] and not project.is_closed:
+        context["transfer_form"] = TransferForm(project=project)
+    return render(request, "projects/settings.html", context)
+
+
+def _owner_action(request, project_id, service, done):
+    """POST handler of close, reopen, and transfer: call the service, report, go to settings."""
+    project = _get_project(request, project_id)
+    try:
+        service(project)
+    except ValidationError as e:
+        messages.error(request, e.messages[0])
+    else:
+        messages.success(request, done)
+    return redirect("project_settings", project.pk)
+
+
+@login_required
+@require_POST
+def project_close(request, project_id):
+    return _owner_action(
+        request,
+        project_id,
+        lambda project: services.close_project(actor=request.user, project=project),
+        "The project is closed.",
+    )
+
+
+@login_required
+@require_POST
+def project_reopen(request, project_id):
+    return _owner_action(
+        request,
+        project_id,
+        lambda project: services.reopen_project(actor=request.user, project=project),
+        "The project is reopened.",
+    )
+
+
+@login_required
+@require_POST
+def project_transfer(request, project_id):
+    def transfer(project):
+        form = TransferForm(request.POST, project=project)
+        if not form.is_valid():
+            raise ValidationError("Choose another project administrator.")
+        services.transfer_ownership(
+            actor=request.user, project=project, new_owner=form.cleaned_data["new_owner"]
+        )
+
+    return _owner_action(request, project_id, transfer, "Ownership transferred.")
+
+
+def _release_result(task, plan):
+    """What the release does to the task, in words, for the confirmation pages."""
+    if "assignee" in plan:
+        status = plan.get("status", task.status)
+        pool = POOL_NAMES[status]
+        if "status" in plan:
+            return f"Moves to {Task.Status(status).label} in the {pool}"
+        return f"Goes to the {pool}"
+    cleared = [field for field in ("developer", "tester") if field in plan]
+    return f"{' and '.join(cleared).capitalize()} cleared"
+
+
+def _release_dialog(dialog_id, button, title, action, tasks, user):
+    """A removal or leave dialog: the open tasks and what the release does to each.
+
+    The member keeps no roles after removal or leaving, so every open task is released.
+    """
+    rows = [
+        {"task": task, "result": _release_result(task, release_plan(task, user, set()))}
+        for task in tasks
+    ]
+    return {"id": dialog_id, "button": button, "title": title, "action": action, "rows": rows}
+
+
+@login_required
+@require_POST
+def project_member_remove(request, project_id, membership_id):
+    # Confirmed in a dialog on the members page that lists the member's open tasks.
+    project = _get_project(request, project_id)
+    membership = get_object_or_404(
+        project.memberships.select_related("user"),
+        pk=membership_id,
+        status=ProjectMembership.Status.ACTIVE,
+    )
+    try:
+        services.remove_member(actor=request.user, membership=membership)
+    except ValidationError as e:
+        messages.error(request, e.messages[0])
+    else:
+        messages.success(request, f"{membership.user} has been removed.")
+    return redirect("project_members", project.pk)
+
+
+@login_required
+@require_POST
+def project_leave(request, project_id):
+    # Confirmed in a dialog on the members page that lists the actor's open tasks.
+    project = _get_project(request, project_id)
+    try:
+        services.leave_project(actor=request.user, project=project)
+    except ValidationError as e:
+        messages.error(request, e.messages[0])
+        return redirect("project_members", project.pk)
+    messages.success(request, f"You have left {project.name}.")
+    return redirect("project_list")
 
 
 @login_required
@@ -79,6 +199,10 @@ def project_members(request, project_id):
         .prefetch_related("roles")
         .order_by("user__first_name", "user__last_name", "user__account_code")
     )
+    can_remove = "project.manage_members" in permissions and not project.is_closed
+    tasks_by_member = open_tasks_by_member(project)
+    # The viewer's own row comes first; sorted() is stable, so the others keep the name order.
+    memberships = sorted(memberships, key=lambda m: m.user_id != request.user.pk)
     for membership in memberships:
         membership.role_names = [r.get_role_display() for r in membership.roles.all()]
         if can_manage_roles:
@@ -87,7 +211,34 @@ def project_members(request, project_id):
                 initial={"roles": [r.role for r in membership.roles.all()]},
                 auto_id=f"id_m{membership.pk}_%s",
             )
-    context = {"project": project, "memberships": memberships, "permissions": permissions}
+        user = membership.user
+        tasks = tasks_by_member.get(user.pk, [])
+        # The owner can be neither removed nor leave; one's own membership ends with Leave.
+        if project.is_closed or user.pk == project.owner_id:
+            continue
+        if user.pk == request.user.pk:
+            membership.leave_dialog = _release_dialog(
+                "dialog-leave",
+                "Leave project",
+                f"Leave {project.name}",
+                reverse("project_leave", args=[project.pk]),
+                tasks,
+                user,
+            )
+        elif can_remove:
+            membership.remove_dialog = _release_dialog(
+                f"dialog-remove-{membership.pk}",
+                "Remove",
+                f"Remove {user}",
+                reverse("project_member_remove", args=[project.pk, membership.pk]),
+                tasks,
+                user,
+            )
+    context = {
+        "project": project,
+        "memberships": memberships,
+        "permissions": permissions,
+    }
     if "project.manage_members" in permissions and not project.is_closed:
         context["invite_form"] = InviteForm()
         context["invitations"] = pending_invitations(project=project).select_related(

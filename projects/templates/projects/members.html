@@ -1,47 +1,50 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Members · {{ project.name }}{% endblock %}
 {% block content %}
   <h1>{{ project.name }}{% if project.is_closed %} (closed){% endif %}</h1>
-  <p>
+  <p class="project-nav">
     <a href="{% url 'task_list' project.pk %}">Tasks</a>
     {% if "project.edit_settings" in permissions %}
       · <a href="{% url 'project_settings' project.pk %}">Settings</a>
     {% endif %}
   </p>
 
+  {% if invite_form %}
+    {# Shown only with project.manage_members in an open project; the server checks it again. #}
+    <form method="post" action="{% url 'project_invite' project.pk %}" class="actions">
+      {% csrf_token %}
+      {{ invite_form.account_code.label_tag }} {{ invite_form.account_code }}
+      <button type="submit" class="button primary">Invite</button>
+    </form>
+  {% endif %}
+
   <h2>Members</h2>
-  <table>
-    <tr><th>User</th><th>Roles</th></tr>
+  <table class="members">
     {% for membership in memberships %}
       <tr>
         <td>
           {{ membership.user }}
+          {% if membership.user_id == user.pk %}<span class="muted">(you)</span>{% endif %}
           {% if membership.user_id == project.owner_id %}<span class="muted">(owner)</span>{% endif %}
         </td>
         <td>
-          {% if membership.roles_form %}
-            {# Shown only with project.manage_roles; the server checks it again on POST. #}
-            <form method="post" action="{% url 'project_member_roles' project.pk membership.pk %}">
-              {% csrf_token %}
-              {{ membership.roles_form.roles }}
-              <button type="submit">Save roles</button>
-            </form>
-          {% else %}
-            {{ membership.role_names|join:", "|default:"no roles" }}
-          {% endif %}
+          <div class="actions">
+            {% include "projects/_roles_dialog.html" %}
+            {% if membership.remove_dialog %}
+              {% include "projects/_release_dialog.html" with dialog=membership.remove_dialog %}
+            {% endif %}
+            {% if membership.leave_dialog %}
+              {% include "projects/_release_dialog.html" with dialog=membership.leave_dialog %}
+            {% endif %}
+          </div>
         </td>
       </tr>
     {% endfor %}
   </table>
 
   {% if invite_form %}
-    {# Shown only with project.manage_members in an open project; the server checks it again. #}
-    <h2>Invitations</h2>
-    <form method="post" action="{% url 'project_invite' project.pk %}">
-      {% csrf_token %}
-      <div>{{ invite_form.account_code.label_tag }} {{ invite_form.account_code }}</div>
-      <button type="submit">Invite</button>
-    </form>
+    <h2>Pending invitations</h2>
     <table>
       <tr><th>User</th><th>Invited by</th><th>Expires</th><th></th></tr>
       {% for invitation in invitations %}
@@ -50,8 +53,8 @@
           <td>{{ invitation.invited_by }}</td>
           <td>{{ invitation.expires_at|date:"Y-m-d H:i" }}</td>
           <td>
-            <form method="post" action="{% url 'project_invitation_revoke' project.pk invitation.pk %}">
-              {% csrf_token %}<button type="submit">Revoke</button>
+            <form method="post" action="{% url 'project_invitation_revoke' project.pk invitation.pk %}" data-confirm="Revoke the invitation?">
+              {% csrf_token %}<button type="submit" class="button">Revoke</button>
             </form>
           </td>
         </tr>
@@ -61,3 +64,5 @@
     </table>
   {% endif %}
 {% endblock %}
+
+{% block scripts %}<script src="{% static 'js/dialogs.js' %}"></script>{% endblock %}

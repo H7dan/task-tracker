@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Settings · {{ project.name }}{% endblock %}
+{% block content %}
+  <h1>{{ project.name }}{% if project.is_closed %} (closed){% endif %}</h1>
+  <p class="project-nav"><a href="{% url 'project_members' project.pk %}">← Members</a></p>
+
+  {% if project.is_closed %}
+    <p class="muted">The project is closed and read-only.</p>
+  {% else %}
+    <h2>Project settings</h2>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_div }}
+      <button type="submit" class="button primary">Save</button>
+    </form>
+  {% endif %}
+
+  {% if is_owner %}
+    {# Shown only to the owner; the server checks ownership again on POST. #}
+    <h2>Owner</h2>
+    {% if project.is_closed %}
+      <form method="post" action="{% url 'project_reopen' project.pk %}" data-confirm="Reopen the project?">
+        {% csrf_token %}<button type="submit">Reopen project</button>
+      </form>
+    {% else %}
+      <h3>Transfer ownership</h3>
+      {% if transfer_form.fields.new_owner.queryset.exists %}
+        <form method="post" action="{% url 'project_transfer' project.pk %}" data-confirm="Transfer ownership? Only the new owner can give it back.">
+          {% csrf_token %}
+          {{ transfer_form.as_div }}
+          <button type="submit">Transfer ownership</button>
+        </form>
+      {% else %}
+        <p class="muted">Give another member the project administrator role first.</p>
+      {% endif %}
+      <h3>Close project</h3>
+      <p>A closed project is read-only for everyone until you reopen it.</p>
+      <form method="post" action="{% url 'project_close' project.pk %}" data-confirm="Close the project? It becomes read-only.">
+        {% csrf_token %}<button type="submit">Close project</button>
+      </form>
+    {% endif %}
+  {% endif %}
+{% endblock %}

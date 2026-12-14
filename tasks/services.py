@@ -19,7 +19,7 @@ from projects.access import (
     member_permissions,
     require_permission,
 )
-from projects.models import MembershipRole
+from projects.models import MembershipRole, ProjectMembership
 
 from .access import (
     ASSIGN_STATUSES,
@@ -31,6 +31,7 @@ from .access import (
     claim_permission,
 )
 from .models import Task
+from .selectors import RELEASE_CAUSES, member_open_tasks
 
 EventType = AuditEvent.EventType
 Role = MembershipRole.Role
@@ -38,11 +39,37 @@ Status = Task.Status
 
 EDITABLE_FIELDS = {"title", "description", "priority", "due_date"}
 
+# Roles an assignee needs in each active status (docs/roles-and-workflow.md).
+ASSIGNEE_ROLES = {
+    Status.DRAFT: {Role.TASK_CREATOR, Role.MANAGER},
+    **{status: {Role.DEVELOPER} for status in Task.DEVELOPMENT_STATUSES},
+    **{status: {Role.TESTER} for status in Task.TESTING_STATUSES},
+}
+# A released task in work steps back to the status of its pool.
+RELEASED_STATUS = {Status.IN_PROGRESS: Status.TODO, Status.TESTING: Status.READY_FOR_TESTING}
+
 
 def _lock_task(task):
     # of=("self",): without it PostgreSQL also locks the joined project row,
     # and every task change in the project would wait for the others.
     return Task.objects.select_for_update(of=("self",)).select_related("project").get(pk=task.pk)
+
+
+def _lock_memberships(task, *users):
+    """Lock the memberships of users who may become participants, before the task lock.
+
+    Removal and role revocation lock the membership, then the member's tasks. A task that
+    the user is just joining is not yet among those tasks, so without this lock the release
+    would miss it. Same order, so no deadlock: one waits for the other, and the later one
+    sees the result (a removed member, or a task to release).
+    """
+    ids = {user.pk for user in users if user is not None}
+    # list() runs the query: select_for_update locks only when the rows are fetched.
+    list(
+        ProjectMembership.objects.select_for_update()
+        .filter(project=task.project_id, user__in=ids)
+        .order_by("pk")
+    )
 
 
 def _for_json(value):
@@ -60,7 +87,7 @@ def _ensure_assignee_active(task):
         raise ValidationError("The task is blocked: its assignee is not an active member.")
 
 
-def _record_assignment(actor, task, reason, previous, new):
+def _record_assignment(actor, task, reason, previous, new, **extra):
     """Record task.assigned; affected_user is the new user, or the previous one for a pool."""
     record_event(
         EventType.TASK_ASSIGNED,
@@ -73,6 +100,7 @@ def _record_assignment(actor, task, reason, previous, new):
             "reason": reason,
             "from_user_id": previous.pk if previous else None,
             "to_user_id": new.pk if new else None,
+            **extra,
         },
     )
 
@@ -142,6 +170,7 @@ def claim_task(actor, task):
     tester. Raises ValidationError when the task is not in a pool, for example when
     someone claimed it first, or the project is closed.
     """
+    _lock_memberships(task, actor)
     # The lock makes a second claimer wait and then see the task already claimed.
     task = _lock_task(task)
     code = claim_permission(task)
@@ -173,6 +202,7 @@ def set_assignee(actor, task, user):
     without manager assignment, a missing role, an inactive current assignee, or a closed
     project.
     """
+    _lock_memberships(task, user)
     task = _lock_task(task)
     require_permission(actor, task.project, "task.assign")
     ensure_project_writable(task.project)
@@ -203,6 +233,7 @@ def set_tester(actor, task, tester):
     Requires task.assign; allowed in To do, In progress, and Rework. The tester must hold
     the tester role. Choosing the current tester changes nothing and records nothing.
     """
+    _lock_memberships(task, tester)
     task = _lock_task(task)
     require_permission(actor, task.project, "task.assign")
     ensure_project_writable(task.project)
@@ -232,6 +263,8 @@ def transition_task_status(
     Raises ValidationError for a pair outside the table, an empty comment, a missing role,
     an inactive current assignee, or a closed project.
     """
+    # The actor becomes the assignee of a reopened draft; developer and tester of To do.
+    _lock_memberships(task, actor, developer, tester)
     task = _lock_task(task)
     project = task.project
     permissions = member_permissions(actor, project)
@@ -288,3 +321,69 @@ def transition_task_status(
         reason = "assign" if task.assignee else "pool"
         _record_assignment(actor, task, reason, previous, task.assignee)
     return task
+
+
+def release_plan(task, user, roles):
+    """Field values the task gets when the user keeps only these roles; {} for no change.
+
+    Pure: changes nothing, so the removal and leave pages can show the result in advance.
+    Implements the table in docs/roles-and-workflow.md (Task release).
+    """
+    if task.status not in Task.ACTIVE_STATUSES:
+        return {}
+    plan = {}
+    if task.assignee_id == user.pk and not roles & ASSIGNEE_ROLES[task.status]:
+        plan["assignee"] = None
+        if task.status in RELEASED_STATUS:
+            plan["status"] = RELEASED_STATUS[task.status]
+    if task.developer_id == user.pk and Role.DEVELOPER not in roles:
+        plan["developer"] = None
+    if task.tester_id == user.pk and Role.TESTER not in roles:
+        plan["tester"] = None
+    return plan
+
+
+@transaction.atomic
+def release_member_tasks(actor, membership, cause):
+    """Send the member's tasks to pools when the roles they still hold are not enough.
+
+    Called by remove_member, leave_project, and revoke_role after the membership's roles
+    have changed, inside their transaction and after their membership lock. Records
+    task.status_changed with the release comment and task.assigned with reason release
+    and the cause; a cleared developer or tester of a task that keeps its assignee is
+    recorded with "field". Returns the changed tasks.
+    """
+    user = membership.user
+    roles = set(membership.roles.values_list("role", flat=True))
+    comment = f"Released: {RELEASE_CAUSES[cause]}"
+    released = []
+    # Lock order: membership (held by the caller), then tasks, as in every service.
+    for task in member_open_tasks(membership).select_for_update(of=("self",)):
+        plan = release_plan(task, user, roles)
+        if not plan:
+            continue
+        from_status = task.status
+        # The field that moves together with the assignee in this phase.
+        paired = "tester" if from_status in Task.TESTING_STATUSES else "developer"
+        for field, value in plan.items():
+            setattr(task, field, value)
+        if "assignee" in plan:
+            task.assigned_at = timezone.now()
+        task.save()
+        released.append(task)
+
+        if "status" in plan:
+            record_event(
+                EventType.TASK_STATUS_CHANGED,
+                project=task.project,
+                actor=actor,
+                target=task,
+                task=task,
+                changes={"from_status": from_status, "to_status": task.status, "comment": comment},
+            )
+        if "assignee" in plan:
+            _record_assignment(actor, task, "release", user, None, cause=cause)
+        for field in ("developer", "tester"):
+            if field in plan and not ("assignee" in plan and field == paired):
+                _record_assignment(actor, task, "release", user, None, cause=cause, field=field)
+    return released

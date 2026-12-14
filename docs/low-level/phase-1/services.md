@@ -30,52 +30,27 @@ Code: [accounts/services.py](../../../accounts/services.py). Account codes are g
 
 ## projects
 
-Implemented in steps 1.3 and 1.4. Checks, effects, and errors are in the docstrings.
+Implemented in steps 1.3, 1.4, and 1.7. Checks, effects, and errors are in the docstrings.
 
 | Function | Purpose |
 |---|---|
 | `create_project(actor, name, description="") -> Project` | Create a project; the creator becomes owner with the creator roles |
 | `update_project(actor, project, name, description) -> Project` | Change name and description |
 | `assign_role(actor, membership, role)` | Give an active member a role |
-| `revoke_role(actor, membership, role)` | Take a role from an active member |
+| `revoke_role(actor, membership, role)` | Take a role from an active member and release the tasks that needed it |
 | `invite_member(actor, project, account_code) -> ProjectInvitation` | Invite a user by account code |
 | `revoke_invitation(actor, invitation)` | Revoke a pending invitation |
 | `accept_invitation(actor, invitation) -> ProjectMembership` | Accept one's own invitation; creates or reactivates a membership without roles |
+| `close_project(actor, project)` / `reopen_project(actor, project)` | Owner closes or reopens the project |
+| `transfer_ownership(actor, project, new_owner)` | Owner hands the project to another active `project_admin` |
+| `remove_member(actor, membership) -> list[Task]` | Remove an active member other than the owner and release their tasks |
+| `leave_project(actor, project) -> list[Task]` | End one's own membership, release the tasks, and email the project administrators |
 
-Code: [projects/services.py](../../../projects/services.py). Permission helpers are in [projects/access.py](../../../projects/access.py), and `member_projects(user)`, the membership-scoped project queryset, and `pending_invitations(user=None, project=None)` are in [projects/selectors.py](../../../projects/selectors.py).
-
-Step 1.7 extends `revoke_role`: after deleting the role it calls `release_member_tasks(..., cause="role_revoked")` and writes the released task IDs into `role.revoked`, which records an empty list until then.
-
-### `close_project(actor, project)` / `reopen_project(actor, project)`
-
-- Lock: project. Owner only.
-- Close: rejects an already closed project and sets `closed_at`. Reopen: rejects an open project and clears `closed_at`.
-- Audit: `project.closed` or `project.reopened`.
-
-### `transfer_ownership(actor, project, new_owner)`
-
-- Lock: project. Owner only. `new_owner` must be another active `project_admin`.
-- Audit: `project.ownership_transferred`.
-
-### `get_member_open_tasks(membership) -> QuerySet[Task]`
-
-Returns the member's active tasks where they are `assignee`, `developer`, or `tester`. Used by the removal and leave confirmation pages.
-
-### `remove_member(actor, membership) -> list[Task]`
-
-- Lock: membership. Requires `project.manage_members`. The target is not the owner and is active.
-- Sets `status="removed"` and `removed_at`, deletes the roles, and then calls `tasks.services.release_member_tasks(..., cause="removed")`.
-- Audit: `membership.removed` with released task IDs.
-
-### `leave_project(actor, project) -> list[Task]`
-
-- Lock: membership. The actor is an active member and not the owner.
-- Removes the membership as above with `cause="left"` and emails every active `project_admin` with a verified email.
-- Audit: `membership.left`.
+Code: [projects/services.py](../../../projects/services.py). Permission helpers are in [projects/access.py](../../../projects/access.py), and `member_projects(user)`, the membership-scoped project queryset, `pending_invitations(user=None, project=None)`, and `role_holders(project, role)` are in [projects/selectors.py](../../../projects/selectors.py).
 
 ## tasks
 
-Implemented in steps 1.5 and 1.6. Checks, effects, and errors are in the docstrings.
+Implemented in steps 1.5, 1.6, and 1.7. Checks, effects, and errors are in the docstrings.
 
 | Function | Purpose |
 |---|---|
@@ -85,25 +60,20 @@ Implemented in steps 1.5 and 1.6. Checks, effects, and errors are in the docstri
 | `set_assignee(actor, task, user: User \| None) -> Task` | Manager reassignment or sending to the pool |
 | `set_tester(actor, task, tester: User \| None) -> Task` | Select or clear the advance tester |
 | `transition_task_status(actor, task, to_status, comment, *, developer=None, tester=None, to_testing_pool=False) -> Task` | Change the status and apply the participant changes of the transition |
+| `release_plan(task, user, roles) -> dict` | The field changes the release would make; changes nothing, so the removal and leave dialogs show them in advance |
+| `release_member_tasks(actor, membership, cause) -> list[Task]` | Apply the release to the member's active tasks; called only by `remove_member`, `leave_project`, and `revoke_role` |
 
 Code: [tasks/services.py](../../../tasks/services.py). The transition table `TRANSITIONS` and the contextual checks `can_edit_task`, `claim_permission`, `can_transition`, and `available_transitions`, shared by services and views, are in [tasks/access.py](../../../tasks/access.py). Choices of active role holders come from `role_holders(project, role)` in [projects/selectors.py](../../../projects/selectors.py).
 
 During a transition, `task.assigned` is recorded with reason `assign` when the assignee became another user and `pool` when the task entered a pool; clearing the assignee for Production or Closed records nothing.
 
-### `release_member_tasks(actor, membership, cause) -> list[Task]`
-
-- Called only inside `remove_member`, `leave_project`, and `revoke_role` transactions, after the membership's roles have changed.
-- Locks the member's active tasks with `select_for_update()`, after the membership lock held by the caller.
-- Applies the release table from [Task release](../../roles-and-workflow.md#task-release), using the roles the membership still holds.
-- Status changes are written as `task.status_changed` with the release comment for the `cause`. Assignment changes are written as `task.assigned` with reason `release` and the `cause`.
-
 ## Task list querysets
 
-`project_tasks(user, project)` is implemented in step 1.5 in [tasks/selectors.py](../../../tasks/selectors.py). Step 1.8 adds on top of it:
+`project_tasks(user, project)` (step 1.5), `member_open_tasks(membership)`, and `release_marker(task)` (step 1.7) are in [tasks/selectors.py](../../../tasks/selectors.py). Step 1.8 adds on top of them:
 
 - Filters: `my` (default), `all`, `draft_pool`, `development_pool`, `testing_pool`, `completed`, as defined in [Task visibility](../../roles-and-workflow.md#task-visibility).
 - Sorting: `sort` is one of `title`, `status`, `priority`, `assignee`, `due_date`, `since` (default), with a `-` prefix for descending; `priority` uses a `Case` expression for importance order, `due_date` puts empty dates last, and `pk` breaks ties so pagination stays stable.
-- `with_release_marker(queryset)` annotates each task with its latest `task.assigned` event; when its reason is `release`, the page shows the previous assignee and the `cause`.
+- `with_release_marker(queryset)` annotates each pooled task with the same event `release_marker(task)` uses on the task page: the latest `task.assigned` event without `field` and with a reason other than `tester`; when its reason is `release`, the list shows the previous assignee and the `cause`.
 
 ## audit
 

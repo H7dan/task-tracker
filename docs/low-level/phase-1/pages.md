@@ -9,7 +9,7 @@ Access legend:
 - **Member** — active member of the project; non-members get 404;
 - a permission code or **Owner** — required in addition to membership, otherwise the action is hidden and the server returns 403.
 
-All state-changing actions use POST with CSRF protection. Lists are paginated by 50 items.
+All state-changing actions use POST with CSRF protection. Lists are paginated by 50 items. Actions that are hard to undo ask for confirmation in a modal dialog of the page before they are sent; removal and leaving use their own dialog with the open tasks, the others share one question dialog: log out, revoke an invitation, remove a member, leave a project, transfer ownership, close and reopen a project.
 
 ## Accounts
 
@@ -18,7 +18,7 @@ All state-changing actions use POST with CSRF protection. Lists are paginated by
 | `/accounts/register/` | Public | Login and password form; on success signs the user in and redirects to the profile. While typing, the browser shows password length, digits-only, and match problems and blocks submission until they are fixed; the server repeats every check |
 | `/accounts/verify-email/<token>/` | Public | GET shows a Confirm button and changes nothing, because mail scanners open links automatically; POST confirms the email and redirects to the profile |
 | `/accounts/login/` | Public | Django `LoginView` |
-| `/accounts/logout/` | User | POST only; the Log out button asks for confirmation in the browser first |
+| `/accounts/logout/` | User | POST only |
 | `/accounts/password-reset/…` | Public | Django built-in reset views with a form limited to verified emails; always answers with the same message |
 | `/accounts/password-change/…` | User | Django built-in change views |
 | `/accounts/profile/` | User | Shows the account code with a copy button; edits first and last name; email block with the verification state and a Resend button |
@@ -35,13 +35,15 @@ All state-changing actions use POST with CSRF protection. Lists are paginated by
 | `/projects/` | User | Projects with active membership; closed ones are marked; Create button; link to pending invitations with a count |
 | `/projects/new/` | User | Name and description form |
 | `/projects/<id>/` | Member | Redirects to the task list |
-| `/projects/<id>/settings/` | `project.edit_settings` or Owner | Edit name and description; owner block: transfer ownership, close or reopen |
-| `/projects/<id>/members/` | Member | Members with roles. With `project.manage_members`: invite by account code, pending invitations with Revoke, Remove links. With `project.manage_roles`: role checkboxes per member; revoking a role releases tasks per [Task release](../../roles-and-workflow.md#task-release). Leave button for non-owners |
+| `/projects/<id>/settings/` | `project.edit_settings` or Owner | Edit name and description while the project is open; owner block: transfer ownership and close while open, reopen while closed |
+| `/projects/<id>/close/`, `/projects/<id>/reopen/` | Owner | POST from the settings page; closes or reopens the project |
+| `/projects/<id>/transfer/` | Owner | POST from the settings page; the new owner is chosen among the other active project administrators |
+| `/projects/<id>/members/` | Member | Active members, the user's own row first, then by name; each row has the name and action buttons. With `project.manage_members`: the invite-by-account-code field above the list, pending invitations with Revoke below it, and a Remove button for each member other than the owner and the user. A Roles button per member opens a dialog: role checkboxes with `project.manage_roles`, where revoking a role releases tasks per [Task release](../../roles-and-workflow.md#task-release), and a read-only role list otherwise. Leave button in the user's own row for non-owners. Remove and Leave open a dialog with the member's open tasks and the release result; the dialog is the confirmation. Membership actions are hidden in a closed project |
 | `/projects/<id>/invitations/` | `project.manage_members` | POST; invites the user with the entered account code and redirects to the members page |
 | `/projects/<id>/invitations/<invitation_id>/revoke/` | `project.manage_members` | POST; revokes a pending invitation of this project |
 | `/projects/<id>/members/<membership_id>/roles/` | `project.manage_roles` | POST; applies the member's checked roles through `assign_role` and `revoke_role` in one transaction, so either every change is saved or none |
-| `/projects/<id>/members/<membership_id>/remove/` | `project.manage_members` | GET shows the member's open tasks and the release result; POST removes |
-| `/projects/<id>/leave/` | Member, not Owner | GET shows the actor's open tasks and the release result; POST leaves |
+| `/projects/<id>/members/<membership_id>/remove/` | `project.manage_members` | POST only, from the members page dialog; removes and redirects to the members page |
+| `/projects/<id>/leave/` | Member, not Owner | POST only, from the members page dialog; leaves and redirects to the project list |
 | `/projects/<id>/audit/` | Member | Events visible to the user, newest first |
 
 ## Tasks

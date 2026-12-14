@@ -20,6 +20,7 @@ Russian translation: [learning/ru](../ru/README.md).
 | 1.4 | [Invitations](steps/1.4-invitations.md) |
 | 1.5 | [Tasks](steps/1.5-tasks.md) |
 | 1.6 | [Task lifecycle](steps/1.6-task-lifecycle.md) |
+| 1.7 | [Member removal and ownership](steps/1.7-member-removal-and-ownership.md) |
 
 ## Technologies
 
@@ -44,7 +45,7 @@ Detailed notes:
 - [Authentication](technologies/django-auth.md) — password hashing, sessions, built-in auth views, reset links
 - [Signed tokens](technologies/django-signing.md) — `django.core.signing` for email verification
 - [Sending email](technologies/django-email.md) — backends, `transaction.on_commit`, email in tests
-- [Transactions and row locks](technologies/django-transactions.md) — `atomic`, savepoints, `IntegrityError`, `select_for_update` and `of`, lock order, testing a race
+- [Transactions and row locks](technologies/django-transactions.md) — `atomic`, savepoints, `IntegrityError`, `select_for_update` and `of`, lock order, a row the query does not find yet, testing a race
 - [Models and relations](technologies/django-models.md) — `ForeignKey`, `on_delete`, `TextChoices`, multi-column and conditional constraints, NULL in check constraints, `JSONField`
 - [QuerySets](technologies/django-querysets.md) — lazy queries, filtering across relations, N+1, custom QuerySets
 - [Pagination](technologies/django-pagination.md) — `Paginator`, `get_page`, stable order

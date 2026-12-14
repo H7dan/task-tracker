@@ -200,7 +200,7 @@ Sending a task to a pool and claiming it require no comment. Every assignment ch
 
 ## Member removal and leaving
 
-A project administrator removes a member through a confirmation page that lists the member's open tasks. Any active member except the owner can leave a project; every active project administrator with a verified email receives a notification.
+A project administrator removes a member through a confirmation dialog that lists the member's open tasks. Any active member except the owner can leave a project; every active project administrator with a verified email receives a notification.
 
 Removal and leaving set the membership to `removed`, delete its role assignments, and [release](#task-release) the member's tasks in the same transaction.
 

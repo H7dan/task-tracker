@@ -2,7 +2,7 @@
 {% block title %}Tasks · {{ project.name }}{% endblock %}
 {% block content %}
   <h1>{{ project.name }}{% if project.is_closed %} (closed){% endif %}</h1>
-  <p>
+  <p class="project-nav">
     <a href="{% url 'project_members' project.pk %}">Members</a>
   </p>
 

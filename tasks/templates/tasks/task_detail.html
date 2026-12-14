@@ -28,6 +28,9 @@
     <tr><th>Priority</th><td>{{ task.get_priority_display }}</td></tr>
     <tr><th>Due date</th><td>{{ task.due_date|date:"Y-m-d"|default:"—" }}</td></tr>
     <tr><th>Assignee</th><td>{% include "tasks/_assignee.html" %}</td></tr>
+    {% if release %}
+      <tr><th>Released</th><td>Released from {{ release.user }}: {{ release.cause }}</td></tr>
+    {% endif %}
     <tr>
       <th>{% if task.assignee %}Assigned since{% elif task.status == "production" or task.status == "closed" %}Completed since{% else %}In pool since{% endif %}</th>
       <td>{{ task.assigned_at|date:"Y-m-d H:i" }}</td>

@@ -58,6 +58,19 @@ locks the task **and its project**, so every task change in the project would wa
 
 `accept_invitation()` locks two rows: the invitation, then the invitee. When two transactions lock the same rows in different orders, each can hold one row and wait for the other forever: a **deadlock**. PostgreSQL detects it and aborts one of them. A fixed order, written down in [Architecture](../../../architecture.md#transactions-and-locking), prevents it.
 
+### A row the query does not find yet
+
+`select_for_update()` locks the rows the query finds. It cannot lock a row that does not match **yet**. In PostgreSQL's default isolation level, READ COMMITTED, each query sees only data committed before it started.
+
+Step 1.7 met this. A removal locks the membership and then the member's tasks: `assignee = dev OR developer = dev OR tester = dev`. A claim that is running at the same time has already checked that `dev` is a member but has not written `assignee = dev` yet. The removal's query does not find that task, releases nothing, and commits; then the claim writes, and the task ends up on a removed member.
+
+The fix is a **coordination row**: one row both sides lock before doing anything else. The task services lock the memberships of the users who may join the task (`_lock_memberships()` in [tasks/services.py](../../../../tasks/services.py)), then the task. The removal locks the same membership first. Now one of them waits for the other:
+
+- the removal goes first: the claim then sees a removed member and refuses;
+- the claim goes first: the removal's query runs after the commit and finds the task.
+
+Both sides lock in the same order, membership then task, so there is no deadlock.
+
 ## Testing a race
 
 A normal pytest-django test runs inside one transaction that is rolled back at the end, so a second connection would not see its rows. A race needs real commits and real parallel connections:
@@ -67,7 +80,7 @@ A normal pytest-django test runs inside one transaction that is rolled back at t
 - A `threading.Barrier` releases the threads at the same moment. Connecting is slow, so the threads connect **before** the barrier.
 - A race may or may not happen on a given run. The test widens the window with a short pause inside the service, between the check and the write, so that without the lock the race happens every time.
 
-Always check that such a test can fail: remove the lock, run the test several times, and put the lock back. See [projects/tests/test_concurrency.py](../../../../projects/tests/test_concurrency.py).
+Always check that such a test can fail: remove the lock, run the test several times, and put the lock back. See [projects/tests/test_concurrency.py](../../../../projects/tests/test_concurrency.py) and [tasks/tests/test_concurrency.py](../../../../tasks/tests/test_concurrency.py); the latter pauses in `Task.save`, which every task service reaches only after all its checks.
 
 ## Further reading
 

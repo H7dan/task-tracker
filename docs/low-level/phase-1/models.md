@@ -48,7 +48,7 @@ In Phase 3, `project` becomes nullable, `company` is added, and a check constrai
 | `role.revoked` | membership | member | `role`, `released_task_ids` |
 | `task.created` | task | — | — |
 | `task.updated` | task | — | changed fields with old and new values |
-| `task.assigned` | task | new or previous assignee | `reason` (`assign`, `pool`, `claim`, `release`, `tester`), `from_user_id`, `to_user_id`; for `release` also `cause` (`removed`, `left`, `role_revoked`) |
+| `task.assigned` | task | new or previous assignee | `reason` (`assign`, `pool`, `claim`, `release`, `tester`), `from_user_id`, `to_user_id`; for `release` also `cause` (`removed`, `left`, `role_revoked`), plus `field` (`developer` or `tester`) when only that field was cleared and the assignee did not change |
 | `task.status_changed` | task | — | `from_status`, `to_status`, `comment` |
 
 Task events always set `task`.

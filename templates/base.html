@@ -58,6 +58,16 @@
   <main>
     {% block content %}{% endblock %}
   </main>
+  {# Confirmation of hard-to-undo actions, opened by static/js/confirm.js. #}
+  <dialog id="confirm-dialog" aria-label="Confirm">
+    <div class="dialog-body">
+      <p data-question></p>
+      <div class="actions">
+        <button type="button" class="button primary" data-ok>OK</button>
+        <button type="button" class="button" data-close>Cancel</button>
+      </div>
+    </div>
+  </dialog>
   {% block scripts %}{% endblock %}
 </body>
 </html>
