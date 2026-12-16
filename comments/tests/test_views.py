@@ -2,9 +2,10 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 
-from comments.models import Comment
+from comments.models import Comment, CommentAttachment
 from comments.selectors import task_comments
 from comments.services import add_comment
+from comments.tests.files import upload
 from tasks.models import Task
 
 Status = Task.Status
@@ -113,9 +114,163 @@ def test_closed_project_shows_note_and_rejects_post(client, team, task):
     assert not Comment.objects.exists()
 
 
-def test_task_comments_load_authors_in_one_query(team, task, django_assert_num_queries):
+def test_task_comments_load_authors_and_files_in_two_queries(team, task, django_assert_num_queries):
     for name in ["owner", "dev", "tester"]:
-        add_comment(actor=getattr(team, name), task=task, body="Hi")
+        add_comment(actor=getattr(team, name), task=task, body="Hi", files=[upload()])
 
-    with django_assert_num_queries(1):
-        assert [c.author.username for c in task_comments(task)] == ["owner", "dev", "tester"]
+    with django_assert_num_queries(2):
+        comments = list(task_comments(task))
+        assert [c.author.username for c in comments] == ["owner", "dev", "tester"]
+        assert [a.uploader.username for c in comments for a in c.attachments.all()] == [
+            "owner",
+            "dev",
+            "tester",
+        ]
+
+
+def test_post_with_files_adds_attachments(client, team, task):
+    client.force_login(team.dev)
+
+    response = client.post(comments_url(task), {"body": "", "files": [upload(), upload("a.pdf")]})
+
+    comment = Comment.objects.get()
+    assert response.url == f"{detail_url(task)}#comment-{comment.pk}"
+    assert [a.original_filename for a in comment.attachments.all()] == ["photo.png", "a.pdf"]
+
+
+def test_invalid_file_shows_error_page_with_typed_text(client, team, task):
+    client.force_login(team.owner)
+
+    response = client.post(
+        comments_url(task), {"body": "My typed text", "files": [upload("setup.exe", b"MZ")]}
+    )
+
+    assert response.status_code == 200
+    assert "«setup.exe» has a file type that cannot be attached." in response.text
+    assert "My typed text" in response.text
+    assert not Comment.objects.exists()
+
+
+def test_form_lists_allowed_formats_and_limits(client, team, task):
+    client.force_login(team.owner)
+
+    html = client.get(detail_url(task)).text
+
+    assert 'enctype="multipart/form-data"' in html
+    assert "Up to 5 files, 10 MB each: JPG, JPEG, PNG" in html
+    assert 'accept=".jpg,.jpeg,.png,' in html
+
+
+def test_task_page_links_files_to_the_file_url(client, team, task):
+    comment = add_comment(actor=team.dev, task=task, body="Spec", files=[upload("spec.pdf")])
+    attachment = comment.attachments.get()
+    client.force_login(team.observer)
+
+    html = client.get(detail_url(task)).text
+
+    assert f'href="{file_url(attachment)}">spec.pdf</a>' in html
+    assert attachment.storage_key not in html
+
+
+def test_task_page_shows_removed_file_without_name(client, team, task):
+    attachment = add_comment(
+        actor=team.dev, task=task, body="Spec", files=[upload("spec.pdf")]
+    ).attachments.get()
+    remove(attachment, team.admin)
+    client.force_login(team.owner)
+
+    html = client.get(detail_url(task)).text
+
+    assert "File removed by" in html
+    assert "spec.pdf" not in html
+
+
+def remove(attachment, admin):
+    CommentAttachment.objects.filter(pk=attachment.pk).update(
+        removed_at=timezone.now(), removed_by=admin
+    )
+
+
+def file_url(attachment, project_id=None, kind=None):
+    return reverse(
+        "attachment_open",
+        args=[
+            project_id or attachment.comment.task.project_id,
+            kind or attachment.kind,
+            attachment.pk,
+        ],
+    )
+
+
+@pytest.fixture
+def attachment(team, task):
+    return add_comment(
+        actor=team.dev, task=task, body="", files=[upload("a.pdf")]
+    ).attachments.get()
+
+
+@pytest.fixture
+def presigned(monkeypatch):
+    """The storage URL is replaced: InMemoryStorage cannot presign."""
+    monkeypatch.setattr(
+        "comments.views.attachment_url", lambda a: f"https://s3.test/{a.storage_key}"
+    )
+
+
+def test_member_is_redirected_to_presigned_url(client, team, attachment, presigned):
+    client.force_login(team.observer)
+
+    response = client.get(file_url(attachment))
+
+    assert response.status_code == 302
+    assert response.url == f"https://s3.test/{attachment.storage_key}"
+
+
+def test_file_opens_in_closed_project(client, team, attachment, presigned):
+    team.project.closed_at = timezone.now()
+    team.project.save()
+    client.force_login(team.owner)
+
+    assert client.get(file_url(attachment)).status_code == 302
+
+
+def test_non_member_cannot_get_file_url(client, attachment, make_user, presigned):
+    client.force_login(make_user("stranger"))
+
+    assert client.get(file_url(attachment)).status_code == 404
+
+
+def test_removed_member_cannot_get_file_url(client, team, attachment, presigned):
+    team.dev_membership.status = "removed"
+    team.dev_membership.removed_at = timezone.now()
+    team.dev_membership.save()
+    client.force_login(team.dev)
+
+    assert client.get(file_url(attachment)).status_code == 404
+
+
+def test_file_of_another_project_gets_404(client, team, attachment, make_project, presigned):
+    other = make_project(owner=team.owner, name="Other")
+    client.force_login(team.owner)
+
+    assert client.get(file_url(attachment, project_id=other.pk)).status_code == 404
+
+
+def test_removed_file_gets_404(client, team, attachment, presigned):
+    remove(attachment, team.admin)
+    client.force_login(team.owner)
+
+    assert client.get(file_url(attachment)).status_code == 404
+
+
+def test_task_kind_gets_404_until_task_attachments_exist(client, team, attachment, presigned):
+    client.force_login(team.owner)
+
+    assert client.get(file_url(attachment, kind="task")).status_code == 404
+
+
+def test_anonymous_user_is_sent_to_sign_in(client, attachment):
+    response = client.get(file_url(attachment))
+
+    assert response.status_code == 302
+    assert "/accounts/login/" in response.url

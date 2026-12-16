@@ -27,6 +27,7 @@
 | 1.11 | [Приёмка Phase 1](steps/1.11-phase-1-acceptance.md) |
 | 2.1 | [Файловое хранилище](steps/2.1-file-storage.md) |
 | 2.2 | [Комментарии](steps/2.2-comments.md) |
+| 2.3 | [Файлы в комментариях](steps/2.3-comment-attachments.md) |
 
 ## Технологии
 
@@ -57,3 +58,4 @@
 - [Пагинация](technologies/django-pagination.md) — `Paginator`, `get_page`, устойчивый порядок
 - [Хранилище браузера](technologies/browser-storage.md) — `localStorage`, `sessionStorage` и cookies, почему сервер им не доверяет, `location.replace`, черновик комментария, ключи, общие с Django Admin
 - [Объектное хранилище](technologies/object-storage.md) — S3, бакеты и ключи, presigned URL, `django-storages` и `boto3`, `InMemoryStorage` в тестах
+- [Загрузка файлов](technologies/file-uploads.md) — `multipart/form-data`, `request.FILES`, несколько файлов в одном поле, магические байты и контейнеры, макросы в офисных файлах

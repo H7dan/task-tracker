@@ -1,9 +1,10 @@
 {# The add-comment form, or why it is missing; used on the task page and the form page. #}
 {% if can_comment %}
-  <form method="post" action="{% url 'comment_create' project.pk task.pk %}" class="comment-form">
+  <form method="post" action="{% url 'comment_create' project.pk task.pk %}" class="comment-form" enctype="multipart/form-data">
     {% csrf_token %}
     {# Shown by comment-form.js instead of sending an empty comment. #}
     <p class="errorlist" role="alert" data-empty-error hidden>A comment cannot be empty or contain only spaces.</p>
+    <p class="errorlist" role="alert" data-files-error hidden>You can attach up to {{ form.max_files }} files.</p>
     {{ form.as_div }}
     <div class="actions"><button type="submit" class="button primary">Add comment</button></div>
   </form>

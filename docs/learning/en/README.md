@@ -27,6 +27,7 @@ Russian translation: [learning/ru](../ru/README.md).
 | 1.11 | [Phase 1 acceptance](steps/1.11-phase-1-acceptance.md) |
 | 2.1 | [File storage](steps/2.1-file-storage.md) |
 | 2.2 | [Comments](steps/2.2-comments.md) |
+| 2.3 | [Comment attachments](steps/2.3-comment-attachments.md) |
 
 ## Technologies
 
@@ -57,3 +58,4 @@ Detailed notes:
 - [Pagination](technologies/django-pagination.md) — `Paginator`, `get_page`, stable order
 - [Browser storage](technologies/browser-storage.md) — `localStorage`, `sessionStorage`, and cookies, why the server never trusts them, `location.replace`, an unsent comment draft, keys shared with Django Admin
 - [Object storage](technologies/object-storage.md) — S3, buckets and keys, presigned URLs, `django-storages` and `boto3`, `InMemoryStorage` in tests
+- [File uploads](technologies/file-uploads.md) — `multipart/form-data`, `request.FILES`, several files in one field, magic bytes and containers, macros in Office files

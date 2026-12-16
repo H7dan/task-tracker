@@ -6,3 +6,8 @@ from . import views
 urlpatterns = [
     path("", views.comment_create, name="comment_create"),
 ]
+
+# Included under projects/<int:project_id>/files/.
+file_urlpatterns = [
+    path("<str:kind>/<int:attachment_id>/", views.attachment_open, name="attachment_open"),
+]

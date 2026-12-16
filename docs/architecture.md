@@ -47,7 +47,7 @@ Every domain write goes through a service, including administrative ones. Domain
 | Tests | `pytest` with `pytest-django` |
 | Lint and format | `ruff` |
 | File storage (Phase 2) | RustFS, run locally with Docker Compose; `django-storages` with `boto3` |
-| Upload content detection (Phase 2) | `filetype` |
+| Upload content detection (Phase 2) | `filetype` for images and PDF |
 
 Versions are the latest stable ones at the start of Phase 1. Upgrade them deliberately, one at a time, never as a side effect of another change.
 
@@ -96,11 +96,17 @@ Rules:
 - Development uses RustFS, a local S3-compatible server, so storage behavior is identical in every environment. MinIO was the first choice, but it stopped publishing its free Docker images in 2025. The application talks only S3, so the server can be replaced without code changes.
 - Files are never served from a public URL. A view checks active project membership and then returns a presigned URL.
 - Presigned URLs expire after a configurable time, the `S3_QUERYSTRING_EXPIRE` environment variable, which defaults to 3600 seconds. Anyone holding the link can use it until it expires.
-- Uploads are validated by extension, declared MIME type, detected content type, and size before storage. The content type is detected from the file's first bytes with `filetype`, a pure-Python library that needs no system library on Windows. TXT has no signature, so it is accepted when it decodes as UTF-8 and contains no null bytes.
-- Office Open XML files (DOCX, XLSX, PPTX) are ZIP archives; one that contains `vbaProject.bin` carries macros and is rejected. Legacy DOC, XLS, and PPT files are accepted without a macro check; antivirus scanning is deferred ([Innovations](innovations/README.md)).
+- Uploads are validated by extension, declared MIME type, detected content type, and size before storage.
+- The declared MIME type, sent by the browser, must be the extension's type, a known alias of it such as `image/pjpeg`, or unknown: empty or `application/octet-stream`, which browsers send for types the operating system does not know. It proves nothing on its own; the content check decides.
+- The content type is detected from the file itself:
+  - images and PDF by their first bytes with `filetype`, a pure-Python library that needs no system library on Windows;
+  - TXT has no signature, so it is accepted when it decodes as UTF-8 and contains no null bytes;
+  - DOC, XLS, and PPT share one container format (OLE) whose first bytes do not tell them apart, so any of them is accepted when it starts with the OLE signature;
+  - DOCX, XLSX, and PPTX are ZIP archives, accepted when they contain the format's folder (`word/`, `xl/`, or `ppt/`).
+- An Office Open XML file that contains `vbaProject.bin`, in any letter case, carries macros and is rejected. Legacy DOC, XLS, and PPT files are accepted without a macro check; antivirus scanning is deferred ([Innovations](innovations/README.md)).
 - Storage keys have the form `projects/<project id>/tasks/<task id>/<random UUID>`. The original filename is kept only in the database, so unusual characters in it cannot affect storage paths.
 - Presigned URLs set the response content type to the stored MIME type. Images and PDF files open in the browser; other files are downloaded under their original name.
-- A service uploads the files before its transaction and deletes them again when the transaction fails, so a rejected or rolled-back write leaves no files. Files of a removed attachment are deleted after the transaction commits (`transaction.on_commit`). A failed deletion is logged and does not fail the request; files left by it or by a crash stay in storage until a cleanup exists ([Innovations](innovations/README.md)).
+- A service uploads the files before its transaction and deletes them again when the transaction fails, so a rejected or rolled-back write leaves no files. When storage does not accept a file, the error is logged and the user gets the form back with the typed text and the note "The files could not be saved. Please try again." Files of a removed attachment are deleted after the transaction commits (`transaction.on_commit`). A failed deletion is logged and does not fail the request; files left by it or by a crash stay in storage until a cleanup exists ([Innovations](innovations/README.md)).
 - Tests use Django's `InMemoryStorage`, so they run without the storage server.
 
 ## Permission enforcement

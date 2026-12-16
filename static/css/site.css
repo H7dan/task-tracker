@@ -238,6 +238,9 @@ h1 .status { font-size: .9rem; }
 .comment-meta { margin: 0; font-size: .9rem; color: var(--text-muted); }
 .comment-meta + p { margin-top: .3rem; }
 .comment-form textarea { width: 100%; box-sizing: border-box; }
+/* File rows under a comment: the name first, the details in muted text. */
+.attachments { margin: .3rem 0 0; padding-left: 1.2rem; font-size: .9rem; }
+.attachments a { overflow-wrap: anywhere; }
 /* The link back to the parent page, above the title. */
 .back { margin: 1rem 0 0; font-size: .9rem; }
 

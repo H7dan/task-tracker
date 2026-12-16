@@ -66,6 +66,11 @@
     <article class="comment" id="comment-{{ comment.pk }}">
       <p class="comment-meta">{% member comment.author %} · {{ comment.created_at|date:"Y-m-d H:i" }}</p>
       {{ comment.body|linebreaks }}
+      {% if comment.attachments.all %}
+        <ul class="attachments">
+          {% for attachment in comment.attachments.all %}{% include "comments/_attachment.html" %}{% endfor %}
+        </ul>
+      {% endif %}
     </article>
   {% empty %}
     <p class="muted">No comments yet.</p>

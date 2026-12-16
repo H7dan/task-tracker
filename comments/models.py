@@ -17,3 +17,53 @@ class Comment(models.Model):
 
     def __str__(self):
         return f"Comment #{self.pk}"
+
+
+class Attachment(models.Model):
+    """Fields shared by comment and task attachments; the file itself is in object storage.
+
+    Removal keeps the row with removed_at and removed_by, so the page can say a file was removed.
+    """
+
+    storage_key = models.CharField(max_length=255, unique=True)
+    # Without its path; Django strips it and truncates the name to 255 characters on upload.
+    original_filename = models.CharField(max_length=255)
+    mime_type = models.CharField(max_length=100)  # The type confirmed by validate_upload()
+    size = models.PositiveIntegerField()  # Bytes
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+    removed_at = models.DateTimeField(null=True, blank=True)
+    removed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, models.PROTECT, null=True, blank=True, related_name="+"
+    )
+
+    class Meta:
+        abstract = True
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(removed_at__isnull=True, removed_by__isnull=True)
+                | models.Q(removed_at__isnull=False, removed_by__isnull=False),
+                name="%(class)s_removed_fields_match",
+            ),
+        ]
+
+    def __str__(self):
+        return self.original_filename
+
+    @property
+    def is_removed(self):
+        return self.removed_at is not None
+
+
+class CommentAttachment(Attachment):
+    """A file of a comment, created only by add_comment."""
+
+    kind = "comment"  # The <kind> part of the file URL
+
+    comment = models.ForeignKey(Comment, models.PROTECT, related_name="attachments")
+
+    class Meta(Attachment.Meta):
+        ordering = ["pk"]  # Upload order
+
+    @property
+    def uploader(self):
+        return self.comment.author

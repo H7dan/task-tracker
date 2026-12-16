@@ -72,7 +72,7 @@ Low-level documentation: [Phase 2](low-level/phase-2/).
 | 2.1 | RustFS in Docker Compose with a one-off container that creates the bucket, `django-storages` and `boto3` settings from environment variables, the empty `comments` application, and `InMemoryStorage` for tests |
 | 2.2 | Comments without files: the `Comment` model, `add_comment`, `can_comment`, the `comment.created` event and its audit log row, and the Comments section with its form on the task page |
 | 2.3 | Upload validation with `filetype` and the macro check, comment attachments with the `Attachment` base model (the empty-comment check in `static/js/comment-form.js` then allows an empty body with files), the file URL with presigned redirects, and upload limit tests |
-| 2.4 | Task attachments and the Attachments section, attachment removal by project administrators with the confirmation dialog, the `attachment.added` and `attachment.removed` events and their audit log rows |
+| 2.4 | Task attachments and the Attachments section, attachment removal by project administrators with the confirmation dialog and the Remove button on task and comment files, the `attachment.added` and `attachment.removed` events and their audit log rows |
 | 2.5 | Phase 2 acceptance; Phase 1 services adopt the project lock rule from [Transactions and locking](architecture.md#transactions-and-locking), including whether `_lock_memberships` in `tasks/services.py` is still needed, with concurrency tests for writes during project closing and member removal |
 
 ## Phase 3: Companies
@@ -116,5 +116,5 @@ Refined before Phase 4 starts. Deployment tools are chosen in step 4.0.
 | 4.0 | Choose deployment tools and hosting; record the choices in [Architecture](architecture.md) |
 | 4.1 | Hardening: sign-in and registration rate limiting, account-code lookup throttling, security headers, cookie settings, and dependency audit |
 | 4.2 | Production email provider and sender domain with SPF and DKIM records |
-| 4.3 | Deployment: production settings, reverse proxy, HTTPS, environment configuration, and backups |
+| 4.3 | Deployment: production settings, reverse proxy with a request body size limit for uploads (5 files of 10 MB), HTTPS, environment configuration, and backups |
 | 4.4 | Phase 4 acceptance: run the hardening checklist and fix the findings |

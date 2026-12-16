@@ -33,6 +33,9 @@ Each rule is written in exactly one document. Other documents link to it instead
 
 - High-level documents win. When low-level documentation contradicts them, either fix the low-level document or change the high-level rule first.
 - Low-level documents refine high-level rules and never introduce new business rules silently.
+- Business rules, what users can do and see, such as allowed formats and limits, change only by the user's decision. Technical means, such as a library or the way a rule is checked, are a plan until their step is coded: when one fails in practice, the step replaces it and records the replacement in the owning document in the same step.
+- Nothing changes silently: every change to a rule or a technical means is reported to the user when it is made and named in the step report.
+- A written rule or technical means is a starting point, not a constraint: when a better or simpler option appears, it is proposed to the user with its trade-offs.
 - A short repetition is allowed only when it is needed to read a document on its own, for example a checklist; it must link to the owning section.
 - Undecided questions about MVP features go only to [Open questions](open-questions/README.md). A decided question is moved into the owning document and deleted from the list.
 - Deferred features and improvements that can be skipped for now go to [Innovations](innovations/README.md) under High, Medium, or Low importance. When work on one starts, its rules move into the owning document and the item is deleted.

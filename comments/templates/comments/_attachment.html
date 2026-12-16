@@ -1,0 +1,11 @@
+{# One file row in a comment (and, from step 2.4, in the Attachments section). #}
+{% load members %}
+<li>
+  {% if attachment.is_removed %}
+    <span class="muted">File removed by {% member attachment.removed_by %}, {{ attachment.removed_at|date:"Y-m-d H:i" }}</span>
+  {% else %}
+    {# The file URL checks membership on every click, so an open page never holds an expired link. #}
+    <a href="{% url 'attachment_open' project.pk attachment.kind attachment.pk %}">{{ attachment.original_filename }}</a>
+    <span class="muted">· {{ attachment.size|filesizeformat }} · {% member attachment.uploader %} · {{ attachment.uploaded_at|date:"Y-m-d H:i" }}</span>
+  {% endif %}
+</li>

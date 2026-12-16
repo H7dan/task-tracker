@@ -6,31 +6,13 @@ Field types for Phase 2. Business rules are defined in [Data model](../../data-m
 
 Implemented in step 2.2: [comments/models.py](../../../comments/models.py). Fields `task`, `author`, `body` (at most 10,000 characters, enforced by the form), and `created_at`; oldest first, indexed by `(task, created_at)`.
 
-## comments.Attachment (abstract)
+## comments.Attachment and comments.CommentAttachment
 
-Step 2.3. Shared fields of both attachment models; an abstract model has no table of its own.
-
-| Field | Type |
-|---|---|
-| `storage_key` | `CharField(max_length=255, unique=True)`, the [key format](../../architecture.md#file-storage-phase-2) |
-| `original_filename` | `CharField(max_length=255)`, the uploaded name without its path |
-| `mime_type` | `CharField(max_length=100)`, the type confirmed by validation |
-| `size` | `PositiveIntegerField()`, bytes |
-| `uploaded_at` | `DateTimeField(auto_now_add=True)` |
-| `removed_at` | `DateTimeField(null=True, blank=True)` |
-| `removed_by` | `ForeignKey(User, PROTECT, null=True, blank=True, related_name="+")` |
-
-Properties: `is_removed`; `uploader`, the comment author or `uploaded_by`; `kind`, `comment` or `task`, used in file URLs.
-
-Each concrete model has the check constraint `<model>_removed_fields_match`: `removed_at` and `removed_by` are both null or both set.
-
-## comments.CommentAttachment
-
-Step 2.3. `Attachment` plus `comment = ForeignKey(Comment, PROTECT, related_name="attachments")`. `Meta.ordering = ["pk"]`, the upload order.
+Implemented in step 2.3: [comments/models.py](../../../comments/models.py). The abstract `Attachment` holds the shared fields `storage_key` (unique), `original_filename`, `mime_type`, `size`, `uploaded_at`, `removed_at`, and `removed_by`, the property `is_removed`, and the check constraint `<model>_removed_fields_match`. `CommentAttachment` adds `comment` (`related_name="attachments"`), `kind = "comment"`, and `uploader`, the comment author; upload order.
 
 ## comments.TaskAttachment
 
-Step 2.4. `Attachment` plus `task = ForeignKey("tasks.Task", PROTECT, related_name="attachments")` and `uploaded_by = ForeignKey(User, PROTECT, related_name="+")`. `Meta.ordering = ["uploaded_at", "pk"]`. Index: `(task, uploaded_at)`.
+Step 2.4. `Attachment` plus `task = ForeignKey("tasks.Task", PROTECT, related_name="attachments")` and `uploaded_by = ForeignKey(User, PROTECT, related_name="+")`; `kind = "task"`, and `uploader` returns `uploaded_by`. `Meta.ordering = ["uploaded_at", "pk"]`. Index: `(task, uploaded_at)`.
 
 ## audit.AuditEvent
 
