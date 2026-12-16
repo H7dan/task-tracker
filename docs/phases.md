@@ -57,7 +57,7 @@ Low-level documentation: [Phase 1](low-level/phase-1/).
 
 - Task comments.
 - Comment and task attachments with upload validation.
-- S3-compatible storage (MinIO in development) with presigned URLs.
+- S3-compatible storage (RustFS in development) with presigned URLs.
 - Attachment removal by project administrators.
 
 **Done when:** members can discuss tasks and share files, non-members cannot get file URLs, and upload limits are tested.
@@ -69,7 +69,7 @@ Low-level documentation: [Phase 2](low-level/phase-2/).
 | Step | Scope |
 |---|---|
 | 2.0 | Low-level documentation for Phase 2; decide the files and storage open questions |
-| 2.1 | MinIO in Docker Compose with a one-off container that creates the bucket, `django-storages` and `boto3` settings from environment variables, the empty `comments` application, and `InMemoryStorage` for tests |
+| 2.1 | RustFS in Docker Compose with a one-off container that creates the bucket, `django-storages` and `boto3` settings from environment variables, the empty `comments` application, and `InMemoryStorage` for tests |
 | 2.2 | Comments without files: the `Comment` model, `add_comment`, `can_comment`, the `comment.created` event and its audit log row, and the Comments section with its form on the task page |
 | 2.3 | Upload validation with `filetype` and the macro check, comment attachments with the `Attachment` base model, the file URL with presigned redirects, and upload limit tests |
 | 2.4 | Task attachments and the Attachments section, attachment removal by project administrators with the confirmation dialog, the `attachment.added` and `attachment.removed` events and their audit log rows |

@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "projects",
     "audit",
     "tasks",
+    "comments",
 ]
 
 MIDDLEWARE = [
@@ -102,6 +103,27 @@ USE_TZ = True
 STATIC_URL = "static/"
 # Project-wide assets such as css/site.css; app assets would live in <app>/static/.
 STATICFILES_DIRS = [BASE_DIR / "static"]
+
+# Uploaded files go to S3-compatible storage (RustFS locally) and are served by presigned URLs.
+STORAGES = {
+    "default": {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "endpoint_url": os.environ.get("S3_ENDPOINT_URL"),
+            "access_key": os.environ.get("S3_ACCESS_KEY"),
+            "secret_key": os.environ.get("S3_SECRET_KEY"),
+            "bucket_name": os.environ.get("S3_BUCKET"),
+            "querystring_expire": int(os.environ.get("S3_QUERYSTRING_EXPIRE", "3600")),
+            # RustFS supports only path-style URLs: http://host:9000/<bucket>/<key>.
+            "addressing_style": "path",
+            "signature_version": "s3v4",
+            "region_name": "us-east-1",
+        },
+    },
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
 
 
 # Development prints emails to the terminal; production SMTP comes in Phase 4.

@@ -25,13 +25,14 @@ Russian translation: [learning/ru](../ru/README.md).
 | 1.9 | [Member names](steps/1.9-member-names.md) |
 | 1.10 | [Visual design](steps/1.10-visual-design.md) |
 | 1.11 | [Phase 1 acceptance](steps/1.11-phase-1-acceptance.md) |
+| 2.1 | [File storage](steps/2.1-file-storage.md) |
 
 ## Technologies
 
 Brief notes (basics assumed):
 
 - [venv and pip](technologies/venv-and-pip.md) — isolated Python packages
-- [Docker Compose](technologies/docker-compose.md) — the local PostgreSQL container
+- [Docker Compose](technologies/docker-compose.md) — the local PostgreSQL and RustFS containers, one-off containers
 - [PostgreSQL](technologies/postgresql.md) — why this database and how Django connects to it
 
 Detailed notes:
@@ -54,3 +55,4 @@ Detailed notes:
 - [QuerySets](technologies/django-querysets.md) — lazy queries, filtering across relations, N+1, sorting with `Case` and `nulls_last`, `Subquery` and `OuterRef`, `Prefetch` with a slice, custom QuerySets
 - [Pagination](technologies/django-pagination.md) — `Paginator`, `get_page`, stable order
 - [Browser storage](technologies/browser-storage.md) — `localStorage`, `sessionStorage`, and cookies, why the server never trusts them, `location.replace`, an unsent comment draft, keys shared with Django Admin
+- [Object storage](technologies/object-storage.md) — S3, buckets and keys, presigned URLs, `django-storages` and `boto3`, `InMemoryStorage` in tests

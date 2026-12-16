@@ -14,6 +14,7 @@ A project-based task manager built with Django and PostgreSQL.
 - [Innovations](docs/innovations/README.md) — deferred features by importance
 - Learning notes: [English](docs/learning/en/README.md), [Russian](docs/learning/ru/README.md) — what was built and how it works
 - Phase 1 low-level design: [models](docs/low-level/phase-1/models.md), [permissions](docs/low-level/phase-1/permissions.md), [services](docs/low-level/phase-1/services.md), [pages](docs/low-level/phase-1/pages.md)
+- Phase 2 low-level design: [models](docs/low-level/phase-2/models.md), [permissions](docs/low-level/phase-2/permissions.md), [services](docs/low-level/phase-2/services.md), [pages](docs/low-level/phase-2/pages.md)
 
 Implementation follows the phases.
 
@@ -25,10 +26,16 @@ Requires Python 3.13 and Docker. Commands are for PowerShell.
 python -m venv .venv
 .\.venv\Scripts\pip install -r requirements.txt
 Copy-Item .env.example .env       # then set DJANGO_SECRET_KEY
-docker compose up -d --wait       # PostgreSQL
+docker compose up -d --wait       # PostgreSQL and RustFS file storage
 .\.venv\Scripts\python manage.py migrate
 .\.venv\Scripts\python manage.py runserver
 ```
+
+`docker compose up` also runs `storage-init`, a one-off container that creates the bucket
+`S3_BUCKET` if it is missing and exits; `--wait` does not wait for it, so the bucket appears a
+few seconds later. The storage console is at http://localhost:9001/rustfs/console/index.html,
+signed in with `S3_ACCESS_KEY` and `S3_SECRET_KEY`. Tests use in-memory file storage,
+so they do not need RustFS.
 
 Generate a secret key without `$`, because Docker Compose treats `$` in `.env` as a variable:
 `.\.venv\Scripts\python -c "import secrets; print(secrets.token_urlsafe(50))"`.

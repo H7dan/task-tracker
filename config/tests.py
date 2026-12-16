@@ -1,4 +1,4 @@
-"""Site-wide error pages from templates/: Django renders them when DEBUG is False."""
+"""Site-wide error pages from templates/ (rendered when DEBUG is False) and test settings."""
 
 import pytest
 from django.test import Client
@@ -46,6 +46,13 @@ def test_500_uses_site_template():
 
     assert response.status_code == 500
     assert b"Something went wrong" in response.content
+
+
+def test_tests_use_in_memory_file_storage():
+    # Guards against tests writing to the real S3 storage.
+    from django.core.files.storage import InMemoryStorage, default_storage
+
+    assert isinstance(default_storage, InMemoryStorage)
 
 
 def test_csrf_failure_uses_site_template():

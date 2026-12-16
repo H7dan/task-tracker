@@ -25,13 +25,14 @@
 | 1.9 | [Имена участников](steps/1.9-member-names.md) |
 | 1.10 | [Внешний вид](steps/1.10-visual-design.md) |
 | 1.11 | [Приёмка Phase 1](steps/1.11-phase-1-acceptance.md) |
+| 2.1 | [Файловое хранилище](steps/2.1-file-storage.md) |
 
 ## Технологии
 
 Кратко (основы считаются известными):
 
 - [venv и pip](technologies/venv-and-pip.md) — изолированные пакеты Python
-- [Docker Compose](technologies/docker-compose.md) — локальный контейнер PostgreSQL
+- [Docker Compose](technologies/docker-compose.md) — локальные контейнеры PostgreSQL и RustFS, одноразовые контейнеры
 - [PostgreSQL](technologies/postgresql.md) — почему эта база и как Django к ней подключается
 
 Подробно:
@@ -54,3 +55,4 @@
 - [QuerySet](technologies/django-querysets.md) — ленивые запросы, фильтрация через связи, N+1, сортировка через `Case` и `nulls_last`, `Subquery` и `OuterRef`, `Prefetch` со срезом, свои QuerySet
 - [Пагинация](technologies/django-pagination.md) — `Paginator`, `get_page`, устойчивый порядок
 - [Хранилище браузера](technologies/browser-storage.md) — `localStorage`, `sessionStorage` и cookies, почему сервер им не доверяет, `location.replace`, черновик комментария, ключи, общие с Django Admin
+- [Объектное хранилище](technologies/object-storage.md) — S3, бакеты и ключи, presigned URL, `django-storages` и `boto3`, `InMemoryStorage` в тестах
