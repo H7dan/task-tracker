@@ -73,6 +73,17 @@ The fix is a **coordination row**: one row both sides lock before doing anything
 
 Both sides lock in the same order, membership then task, so there is no deadlock.
 
+### One lock for a whole project
+
+A lock makes another transaction wait only when both lock **the same row**. When every service picks its own rows (a task here, a membership there, the project for closing), two operations queue up only if their rows happen to overlap, and each pair has to be checked by hand. Step 2.2 found two pairs that missed each other: a comment locked the task, while project closing locked the project and a removal locked the membership with its project. Nothing waited, so a comment could land in a project closed a moment earlier, or from a member removed a moment earlier.
+
+The rule from step 2.2 ([Architecture](../../../architecture.md#transactions-and-locking)): every write inside a project first locks **the project row**. All writes to one project meet at that row and run one at a time, like a queue; writes to different projects do not wait for each other. A separate job queue (Redis, Celery) would give the same order with more infrastructure, and the form would still have to wait for the result to show an error.
+
+```python
+project = Project.objects.select_for_update().get(pk=task.project_id)  # the queue of the project
+task = lock_task(task)  # then the rows of the operation itself
+```
+
 ## Testing a race
 
 A normal pytest-django test runs inside one transaction that is rolled back at the end, so a second connection would not see its rows. A race needs real commits and real parallel connections:

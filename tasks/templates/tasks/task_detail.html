@@ -60,9 +60,21 @@
   {% else %}
     <p class="muted">No status changes yet.</p>
   {% endif %}
+
+  <h2>Comments</h2>
+  {% for comment in comments %}
+    <article class="comment" id="comment-{{ comment.pk }}">
+      <p class="comment-meta">{% member comment.author %} · {{ comment.created_at|date:"Y-m-d H:i" }}</p>
+      {{ comment.body|linebreaks }}
+    </article>
+  {% empty %}
+    <p class="muted">No comments yet.</p>
+  {% endfor %}
+  {% include "comments/_comment_form.html" %}
 {% endblock %}
 
 {% block scripts %}
   <script src="{% static 'js/dialogs.js' %}"></script>
   <script src="{% static 'js/transition-comment.js' %}"></script>
+  <script src="{% static 'js/comment-form.js' %}"></script>
 {% endblock %}

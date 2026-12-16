@@ -49,7 +49,7 @@ ASSIGNEE_ROLES = {
 RELEASED_STATUS = {Status.IN_PROGRESS: Status.TODO, Status.TESTING: Status.READY_FOR_TESTING}
 
 
-def _lock_task(task):
+def lock_task(task):
     # of=("self",): without it PostgreSQL also locks the joined project row,
     # and every task change in the project would wait for the others.
     return Task.objects.select_for_update(of=("self",)).select_related("project").get(pk=task.pk)
@@ -131,7 +131,7 @@ def update_task(actor, task, **fields):
     if unknown:
         raise TypeError(f"Task fields that cannot be edited: {', '.join(sorted(unknown))}.")
     # The lock keeps an edit from slipping in while another request closes the task.
-    task = _lock_task(task)
+    task = lock_task(task)
     if not can_edit_task(actor, task, member_permissions(actor, task.project)):
         raise PermissionDenied
     ensure_project_writable(task.project)
@@ -172,7 +172,7 @@ def claim_task(actor, task):
     """
     _lock_memberships(task, actor)
     # The lock makes a second claimer wait and then see the task already claimed.
-    task = _lock_task(task)
+    task = lock_task(task)
     code = claim_permission(task)
     if code is None:
         raise ValidationError("This task is not in a pool; someone may have claimed it already.")
@@ -203,7 +203,7 @@ def set_assignee(actor, task, user):
     project.
     """
     _lock_memberships(task, user)
-    task = _lock_task(task)
+    task = lock_task(task)
     require_permission(actor, task.project, "task.assign")
     ensure_project_writable(task.project)
     if task.status not in ASSIGN_STATUSES:
@@ -236,7 +236,7 @@ def set_tester(actor, task, tester):
     project.
     """
     _lock_memberships(task, tester)
-    task = _lock_task(task)
+    task = lock_task(task)
     require_permission(actor, task.project, "task.assign")
     ensure_project_writable(task.project)
     if task.status not in TESTER_STATUSES:
@@ -267,7 +267,7 @@ def transition_task_status(
     """
     # The actor becomes the assignee of a reopened draft; developer and tester of To do.
     _lock_memberships(task, actor, developer, tester)
-    task = _lock_task(task)
+    task = lock_task(task)
     project = task.project
     permissions = member_permissions(actor, project)
     if (task.status, to_status) not in TRANSITIONS:

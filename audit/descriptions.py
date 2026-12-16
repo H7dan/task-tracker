@@ -33,6 +33,7 @@ EVENT_LABELS = {
     EventType.TASK_UPDATED: "Task edited",
     EventType.TASK_ASSIGNED: "Assignment",
     EventType.TASK_STATUS_CHANGED: "Status change",
+    EventType.COMMENT_CREATED: "Comment",
 }
 
 
@@ -129,4 +130,9 @@ def describe(event, members):
                 Task.Status(changes["to_status"]).label,
                 changes["comment"],
             )
+        case EventType.COMMENT_CREATED:
+            # The body is never in the log; only the number of attached files.
+            count = len(changes.get("attachments", []))
+            files = f" with {count} file{'s' if count > 1 else ''}" if count else ""
+            return format_html("commented on {}{}", task, files)
     return event.event_type

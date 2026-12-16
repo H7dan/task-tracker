@@ -28,6 +28,7 @@ urlpatterns = [
     path("invitations/", include(invitation_urlpatterns)),
     path("projects/", include("projects.urls")),
     path("projects/<int:project_id>/tasks/", include("tasks.urls")),
+    path("projects/<int:project_id>/tasks/<int:task_id>/comments/", include("comments.urls")),
     path("projects/<int:project_id>/audit/", include("audit.urls")),
     path("", RedirectView.as_view(pattern_name="project_list")),
 ]

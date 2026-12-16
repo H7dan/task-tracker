@@ -4,16 +4,7 @@ Field types for Phase 2. Business rules are defined in [Data model](../../data-m
 
 ## comments.Comment
 
-Step 2.2.
-
-| Field | Type |
-|---|---|
-| `task` | `ForeignKey("tasks.Task", PROTECT, related_name="comments")` |
-| `author` | `ForeignKey(User, PROTECT, related_name="+")` |
-| `body` | `TextField(max_length=10_000, blank=True)`; the form enforces the length, the service the "empty only with attachments" rule |
-| `created_at` | `DateTimeField(auto_now_add=True)` |
-
-`Meta.ordering = ["created_at", "pk"]`. Index: `(task, created_at)`.
+Implemented in step 2.2: [comments/models.py](../../../comments/models.py). Fields `task`, `author`, `body` (at most 10,000 characters, enforced by the form), and `created_at`; oldest first, indexed by `(task, created_at)`.
 
 ## comments.Attachment (abstract)
 
@@ -43,7 +34,7 @@ Step 2.4. `Attachment` plus `task = ForeignKey("tasks.Task", PROTECT, related_na
 
 ## audit.AuditEvent
 
-`EventType` gets three values: `comment.created` in step 2.2, `attachment.added` and `attachment.removed` in step 2.4. Changing choices creates a migration.
+`EventType` gets three values: `comment.created` in step 2.2 (implemented), `attachment.added` and `attachment.removed` in step 2.4. Changing choices creates a migration.
 
 ### Phase 2 event types
 

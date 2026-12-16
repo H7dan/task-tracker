@@ -8,10 +8,10 @@ Service functions for Phase 2 in `comments/services.py`. The [Phase 1 convention
 
 1. Validate every file with `validate_upload()`; nothing is stored yet.
 2. Upload the files under new storage keys.
-3. In `transaction.atomic()`: lock the task, run the checks, create the rows, record the audit events.
+3. In `transaction.atomic()`: lock the project, then the task, run the checks, create the rows, record the audit events.
 4. If step 2 or 3 raises, delete the uploaded keys and raise again.
 
-The checks in step 3 run under the task lock, so a concurrent transition to `Closed` or project closing cannot slip between check and write. A user who is not an active member gets `PermissionDenied`; a closed project or `Closed` task gets `ValidationError`.
+The checks in step 3 run under the project and task locks ([Transactions and locking](../../architecture.md#transactions-and-locking)), so a concurrent transition to `Closed`, project closing, or the actor's removal cannot slip between check and write. A user who is not an active member gets `PermissionDenied`; a closed project or `Closed` task gets `ValidationError`.
 
 ## validate_upload(file) -> str
 
@@ -29,11 +29,13 @@ Checks, in order:
 
 ## add_comment(actor, task, body, files=()) -> Comment
 
-Step 2.2 for text, step 2.3 for files.
+Text comments are implemented in step 2.2 as `add_comment(actor, task, body)`; checks, locks, and errors are in the docstring in [comments/services.py](../../../comments/services.py), and `can_comment(task)` is in [comments/access.py](../../../comments/access.py).
 
-- Checks: active membership; `can_comment(task)`; `body` is not empty after stripping, or `files` is not empty; at most 5 files.
-- Effects: creates the `Comment` and one `CommentAttachment` per file.
-- Audit: `comment.created`.
+Step 2.3 adds `files`:
+
+- Checks: at most 5 files; `body` may be empty after stripping only when `files` is not empty.
+- Effects: one `CommentAttachment` per file, uploaded in the order of [Writes with files](#writes-with-files).
+- Audit: the file names in the `attachments` list of `comment.created`.
 
 ## add_task_attachments(actor, task, files) -> list[TaskAttachment]
 
@@ -47,7 +49,7 @@ Step 2.4.
 
 Step 2.4. Works for both attachment models.
 
-- Lock: the attachment row.
+- Lock: the project, then the attachment row.
 - Checks: `attachment.remove` via `require_permission`; `ensure_project_writable`; the task is not `Closed`; the attachment is not removed yet.
 - Effects: sets `removed_at` and `removed_by`; deletes the file from storage in `transaction.on_commit()`. A failed deletion is logged and does not fail the request.
 - Audit: `attachment.removed`.
@@ -62,6 +64,6 @@ Step 2.3, in `comments/storage.py`. Not a write, so no transaction. Returns a pr
 
 | Name | Purpose |
 |---|---|
-| `task_comments(task)` | The task's comments with their authors and attachments, oldest first, in a fixed number of queries |
+| `task_comments(task)` | Step 2.2: the task's comments with their authors, oldest first, in one query. Step 2.3 adds their attachments in a fixed number of queries |
 | `task_attachments(task)` | The task's attachments with their uploaders, in upload order |
 | `project_attachment(user, project, kind, attachment_id)` | The attachment of the given kind in this project for an active member, otherwise 404 |

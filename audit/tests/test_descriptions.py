@@ -139,6 +139,21 @@ def test_every_event_type_has_a_label():
             True,
             "moved Login from Testing in progress to Rework: «Button is broken»",
         ),
+        (EventType.COMMENT_CREATED, {"attachments": []}, False, True, "commented on Login"),
+        (
+            EventType.COMMENT_CREATED,
+            {"attachments": ["a.png"]},
+            False,
+            True,
+            "commented on Login with 1 file",
+        ),
+        (
+            EventType.COMMENT_CREATED,
+            {"attachments": ["a.png", "b.pdf"]},
+            False,
+            True,
+            "commented on Login with 2 files",
+        ),
     ],
 )
 def test_event_sentence(scene, event_type, changes, affected, task, expected):

@@ -18,6 +18,7 @@ Phase 2 adds sections to the task page and file URLs. The access legend, POST an
 - Content: comments oldest first. Each one shows the author, the time, the body with line breaks, and its files the same way as the Attachments rows, including removed files and the Remove button.
 - Empty state: "No comments yet."
 - Primary action: a form at the end with a text area, a file input for up to 5 files (step 2.3), and an Add comment button, shown while `can_comment(task)` is true. Otherwise the form is replaced by a short note: "The task is closed." or "The project is closed."
+- An empty comment, or one of only spaces, is stopped in the browser with a note above the field, so the user stays on the task page; the form page below remains for errors found by the server.
 
 ## URLs
 

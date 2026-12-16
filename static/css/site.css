@@ -233,6 +233,11 @@ h1 .status { font-size: .9rem; }
 /* Field table of the task page: a narrow caption column. */
 .fields th { width: 9rem; }
 .nowrap { white-space: nowrap; }
+/* Task comments: a divider between comments, the author line above the body. */
+.comment { border-top: 1px solid var(--surface); padding: .5rem 0; }
+.comment-meta { margin: 0; font-size: .9rem; color: var(--text-muted); }
+.comment-meta + p { margin-top: .3rem; }
+.comment-form textarea { width: 100%; box-sizing: border-box; }
 /* The link back to the parent page, above the title. */
 .back { margin: 1rem 0 0; font-size: .9rem; }
 
