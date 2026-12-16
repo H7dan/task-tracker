@@ -18,7 +18,7 @@ Project roles:
 Every active member, including a member without roles, can:
 
 - view every task in the project, its history, comments (Phase 2), and attachments (Phase 2);
-- add comments and attach permitted files to comments and directly to tasks (Phase 2);
+- add comments and attach permitted files to them (Phase 2);
 - view the project member list;
 - view the project audit log within the limits defined in [Data model](data-model.md#auditevent);
 - leave the project.
@@ -121,6 +121,7 @@ A frozen member keeps roles and assignments but has no project access. Tasks whe
 | Field | Who can change it |
 |---|---|
 | `title`, `description`, `priority`, `due_date` | Task creator for tasks they created and drafts assigned to them; manager for any task |
+| Task attachments (Phase 2) | Whoever can change `title` and `description`, only while the task is in `Draft`: they attach files to the task and remove its attachments. After finalization, files are attached to comments. Project administrators can also remove attachments |
 | `tester` (advance selection) | Draft assignee during finalization; manager in an unfinished phase |
 | `assignee`, `developer` | Only through assignment operations below |
 | `status` | Only through transitions below |

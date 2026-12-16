@@ -10,7 +10,7 @@ from tasks.selectors import project_tasks
 
 from . import services
 from .access import can_comment
-from .forms import CommentForm, TaskAttachmentForm
+from .forms import CommentForm
 from .models import TaskAttachment
 from .selectors import project_attachment
 from .storage import attachment_url
@@ -58,30 +58,6 @@ def attachment_open(request, project_id, kind, attachment_id):
 
 @login_required
 @require_POST
-def task_attachments_add(request, project_id, task_id):
-    """Upload task files from the task page; an error returns there as a message."""
-    project = get_object_or_404(member_projects(request.user), pk=project_id)
-    task = get_object_or_404(project_tasks(request.user, project), pk=task_id)
-    form = TaskAttachmentForm(request.POST, request.FILES)
-    errors = [error for field_errors in form.errors.values() for error in field_errors]
-    if not errors:
-        try:
-            services.add_task_attachments(
-                actor=request.user, task=task, files=form.cleaned_data["files"]
-            )
-        except ValidationError as e:
-            errors = e.messages
-    # The form has no typed text to keep, so the task page shows the errors.
-    for error in errors:
-        messages.error(request, error)
-    if not errors:
-        messages.success(request, "Files attached.")
-    url = reverse("task_detail", args=[project.pk, task.pk])
-    return redirect(f"{url}#attachments")
-
-
-@login_required
-@require_POST
 def attachment_remove(request, project_id, kind, attachment_id):
     """Remove a file from the task page and return to where the file was shown."""
     project = get_object_or_404(member_projects(request.user), pk=project_id)
@@ -96,7 +72,7 @@ def attachment_remove(request, project_id, kind, attachment_id):
     else:
         messages.success(request, "File removed.")
     if isinstance(attachment, TaskAttachment):
-        task_id, anchor = attachment.task_id, "attachments"
+        task_id, anchor = attachment.task_id, "files"
     else:
         task_id, anchor = attachment.comment.task_id, f"comment-{attachment.comment_id}"
     url = reverse("task_detail", args=[project.pk, task_id])

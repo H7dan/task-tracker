@@ -9,9 +9,11 @@ from django.utils import timezone
 
 from audit.models import AuditEvent
 from audit.services import record_event
-from projects.access import ensure_project_writable, get_active_membership, require_permission
+from projects.access import ensure_project_writable, get_active_membership, member_permissions
 from projects.models import Project
-from tasks.services import lock_task
+from tasks.access import can_edit_task
+from tasks.models import Task
+from tasks.services import lock_task, update_task
 
 from .access import can_comment
 from .models import Comment, CommentAttachment, TaskAttachment
@@ -20,6 +22,7 @@ from .uploads import MAX_FILES, storage_key, validate_upload
 logger = logging.getLogger(__name__)
 
 CLOSED_TASK = "A closed task is read-only until it is reopened."
+DRAFT_ONLY = "Files are attached to a task only while it is a draft; attach them to a comment."
 
 
 def add_comment(actor, task, body, files=()):
@@ -70,26 +73,37 @@ def _create_comment(actor, task, body, files, mime_types, keys):
     return comment
 
 
-def add_task_attachments(actor, task, files):
-    """Attach 1 to 5 files directly to a task; records attachment.added for each file.
+def add_task_attachments(actor, task, files, **fields):
+    """Attach 1 to 5 files to a draft by its editor; records attachment.added for each file.
+
+    Task fields, if given, are saved by update_task in the same transaction, so the edit
+    page never leaves files attached to an edit that was rejected.
 
     Follows the order of add_comment: validate, store, write, and delete the stored files
-    when the write fails. Raises PermissionDenied for a non-member, and ValidationError for
-    a closed project, a Closed task, an invalid file, no files or more than 5, or a file
-    that storage did not accept.
+    when the write fails. Raises PermissionDenied when the actor cannot edit the task
+    (tasks.access.can_edit_task), and ValidationError for a closed project, a task that is
+    not a draft, an invalid file, no files or more than 5, or a file that storage did not
+    accept.
     """
     files = list(files)
     if not 0 < len(files) <= MAX_FILES:
         raise ValidationError(f"Choose 1 to {MAX_FILES} files.")
     mime_types = [validate_upload(file) for file in files]
     return _store_then_write(
-        task, files, lambda keys: _create_task_attachments(actor, task, files, mime_types, keys)
+        task,
+        files,
+        lambda keys: _create_task_attachments(actor, task, files, mime_types, keys, fields),
     )
 
 
 @transaction.atomic
-def _create_task_attachments(actor, task, files, mime_types, keys):
-    task = _lock_for_member_write(actor, task)
+def _create_task_attachments(actor, task, files, mime_types, keys, fields):
+    task = _lock_project_and_task(task)
+    if not can_edit_task(actor, task, member_permissions(actor, task.project)):
+        raise PermissionDenied
+    ensure_project_writable(task.project)
+    if task.status != Task.Status.DRAFT:
+        raise ValidationError(DRAFT_ONLY)
     attachments = TaskAttachment.objects.bulk_create(
         TaskAttachment(
             task=task,
@@ -110,37 +124,46 @@ def _create_task_attachments(actor, task, files, mime_types, keys):
             task=task,
             changes=_file_changes(attachment),
         )
+    if fields:
+        update_task(actor=actor, task=task, **fields)
     return attachments
 
 
 @transaction.atomic
 def remove_attachment(actor, attachment):
-    """Remove a comment or task attachment by a project administrator; records
-    attachment.removed.
+    """Remove an attachment by a project administrator, or a draft's task attachment by
+    the draft's editor; records attachment.removed.
 
-    The row stays with removed_at and removed_by; the file is deleted from storage after
-    the commit, so a rollback cannot lose it, and a failed deletion is only logged.
-    Raises PermissionDenied without attachment.remove, and ValidationError for a closed
+    The row stays with removed_at and removed_by, except for a draft's task attachment:
+    removing it is a correction, so its row is deleted and the page shows nothing. The
+    file is deleted from storage after the commit, so a rollback cannot lose it, and
+    a failed deletion is only logged.
+    Raises PermissionDenied without either right, and ValidationError for a closed
     project, a Closed task, or a file that is already removed.
     """
     model = type(attachment)
     task = attachment.task if model is TaskAttachment else attachment.comment.task
     # Lock order: the project, the task (queues removal with a transition to Closed),
     # then the attachment (queues two removals of the same file).
-    project = Project.objects.select_for_update().get(pk=task.project_id)
-    task = lock_task(task)
-    task.project = project
-    attachment = model.objects.select_for_update().get(pk=attachment.pk)
-    require_permission(actor, project, "attachment.remove")
+    task = _lock_project_and_task(task)
+    project = task.project
+    # None when another request has already removed the file from a draft.
+    attachment = model.objects.select_for_update().filter(pk=attachment.pk).first()
+    permissions = member_permissions(actor, project)
+    draft_file = model is TaskAttachment and task.status == Task.Status.DRAFT
+    draft_editor = draft_file and can_edit_task(actor, task, permissions)
+    if "attachment.remove" not in permissions and not draft_editor:
+        raise PermissionDenied
     ensure_project_writable(project)
     if not can_comment(task):
         raise ValidationError(CLOSED_TASK)
-    if attachment.is_removed:
+    if attachment is None or attachment.is_removed:
         raise ValidationError("This file has already been removed.")
 
-    attachment.removed_at = timezone.now()
-    attachment.removed_by = actor
-    attachment.save(update_fields=["removed_at", "removed_by"])
+    if not draft_file:
+        attachment.removed_at = timezone.now()
+        attachment.removed_by = actor
+        attachment.save(update_fields=["removed_at", "removed_by"])
     changes = _file_changes(attachment)
     if model is CommentAttachment:
         changes["comment_id"] = attachment.comment_id
@@ -154,18 +177,28 @@ def remove_attachment(actor, attachment):
         changes=changes,
     )
     key = attachment.storage_key
+    if draft_file:
+        # After the event, which needs the row's id; the event keeps the file details.
+        attachment.delete()
     transaction.on_commit(lambda: delete_files([key]))
 
 
-def _lock_for_member_write(actor, task):
-    """Lock the project, then the task, and check that the actor may add to the task.
+def _lock_project_and_task(task):
+    """Lock the project, then the task; returns the locked task with its locked project.
 
     The project lock queues the write with project closing and member removal; the task
-    lock, with a transition to Closed. Returns the locked task with its locked project.
+    lock, with a transition (to Closed, or out of Draft).
     """
     project = Project.objects.select_for_update().get(pk=task.project_id)
     task = lock_task(task)
     task.project = project
+    return task
+
+
+def _lock_for_member_write(actor, task):
+    """Lock the project and the task, and check that the actor may comment on the task."""
+    task = _lock_project_and_task(task)
+    project = task.project
     if get_active_membership(actor, project) is None:
         raise PermissionDenied
     ensure_project_writable(project)

@@ -72,6 +72,8 @@ def test_too_long_comment_keeps_typed_text(client, team, task):
 
     assert response.status_code == 200
     assert "x" * 10_001 in response.text
+    # The form renders its fields by hand, so field errors must not get lost.
+    assert "Ensure this value has at most 10000 characters" in response.text
     assert not Comment.objects.exists()
 
 
@@ -161,6 +163,16 @@ def test_form_lists_allowed_formats_and_limits(client, team, task):
     assert 'accept=".jpg,.jpeg,.png,' in html
 
 
+def test_paperclip_opens_the_comment_file_input(client, team, task):
+    client.force_login(team.owner)
+
+    html = client.get(detail_url(task)).text
+
+    # The label opens the file picker, so it must point to the input's id.
+    assert '<label for="id_files" class="paperclip"' in html
+    assert 'id="id_files"' in html
+
+
 def test_task_page_links_files_to_the_file_url(client, team, task):
     comment = add_comment(actor=team.dev, task=task, body="Spec", files=[upload("spec.pdf")])
     attachment = comment.attachments.get()
@@ -168,7 +180,8 @@ def test_task_page_links_files_to_the_file_url(client, team, task):
 
     html = client.get(detail_url(task)).text
 
-    assert f'href="{file_url(attachment)}">spec.pdf</a>' in html
+    # A new tab, so the task page with a typed comment stays open.
+    assert f'href="{file_url(attachment)}" target="_blank" rel="noopener">spec.pdf</a>' in html
     assert attachment.storage_key not in html
 
 

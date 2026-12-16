@@ -1,0 +1,11 @@
+{# A hidden file input and the paperclip label that opens it, without a script; file-picker.js #}
+{# lists the chosen files in the form's [data-file-list]. With text, the label is a button. #}
+{{ field }}
+<label for="{{ field.id_for_label }}" class="paperclip{% if text %} button{% endif %}" title="Attach files">
+  {# Paperclip on a 24x24 grid: two legs joined by arcs, from the outer leg inwards. #}
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          d="M16 6v11a4 4 0 0 1-8 0V5a3 3 0 0 1 6 0v11a1 1 0 0 1-2 0V7"/>
+  </svg>
+  <span{% if not text %} class="visually-hidden"{% endif %}>Attach files</span>
+</label>

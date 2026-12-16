@@ -16,7 +16,7 @@ Implemented in steps 2.2 and 2.3: [comments/services.py](../../../comments/servi
 
 ## add_task_attachments(actor, task, files) and remove_attachment(actor, attachment)
 
-Implemented in step 2.4: [comments/services.py](../../../comments/services.py). Checks, locks, effects, and errors are in their docstrings; `can_remove_attachments(task, permissions)` is in [comments/access.py](../../../comments/access.py). `add_task_attachments` records one `attachment.added` per file; `remove_attachment` records `attachment.removed` and deletes the file after the commit.
+Implemented in step 2.4 and limited to drafts in step 2.5: [comments/services.py](../../../comments/services.py). Checks, locks, effects, and errors are in their docstrings; the access helpers are in [comments/access.py](../../../comments/access.py). With files, the task edit page passes the fields to `add_task_attachments`, which saves them with `update_task` in the same transaction, so an error saves neither. `add_task_attachments` records one `attachment.added` per file; `remove_attachment` records `attachment.removed` and deletes the file after the commit.
 
 ## attachment_url(attachment) -> str
 

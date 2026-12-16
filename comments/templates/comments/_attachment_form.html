@@ -1,8 +1,0 @@
-{# The task file upload form; errors found by the server come back as messages. #}
-<form method="post" action="{% url 'task_attachments' project.pk task.pk %}" class="attachment-form" enctype="multipart/form-data">
-  {% csrf_token %}
-  {# Shown by file-limit.js instead of sending too many files. #}
-  <p class="errorlist" role="alert" data-files-error hidden>You can attach up to {{ attachment_form.max_files }} files.</p>
-  {{ attachment_form.as_div }}
-  <div class="actions"><button type="submit" class="button">Upload</button></div>
-</form>

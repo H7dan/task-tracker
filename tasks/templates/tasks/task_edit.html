@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Edit task · {{ task.display_name }}{% endblock %}
+{% block content %}
+  <h1>Edit task</h1>
+  <form method="post"{% if files_form %} enctype="multipart/form-data"{% endif %}>
+    {% csrf_token %}
+    {{ form.as_div }}
+    {% if files_form %}
+      {# Only a draft gets files here; files of a finalized task go into comments. #}
+      <div class="task-files">
+        {# Shown by file-limit.js instead of sending too many files. #}
+        <p class="errorlist" role="alert" data-files-error hidden>You can attach up to {{ files_form.max_files }} files.</p>
+        {{ files_form.files.errors }}
+        <ul class="file-chips" data-file-list hidden></ul>
+        {% include "comments/_paperclip.html" with field=files_form.files text=True %}
+        <p class="helptext" id="{{ files_form.files.auto_id }}_helptext">{{ files_form.files.help_text }}</p>
+      </div>
+    {% endif %}
+    <div class="actions"><button type="submit" class="button primary">Edit task</button></div>
+  </form>
+{% endblock %}
+{% block scripts %}
+  {% if files_form %}
+    <script src="{% static 'js/file-limit.js' %}"></script>
+    <script src="{% static 'js/file-picker.js' %}"></script>
+  {% endif %}
+{% endblock %}

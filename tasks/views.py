@@ -8,9 +8,10 @@ from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
 
 from audit.models import AuditEvent
-from comments.access import can_comment, can_remove_attachments
+from comments.access import can_change_task_files, can_comment, can_remove_attachments
 from comments.forms import CommentForm, TaskAttachmentForm
 from comments.selectors import task_attachments, task_comments
+from comments.services import add_task_attachments
 from projects.access import member_permissions, require_permission
 from projects.selectors import member_directory, member_projects
 
@@ -214,9 +215,10 @@ def task_detail(request, project_id, task_id):
         "attachments": task_attachments(task),
         "can_comment": can_comment(task),
         "can_remove_attachments": can_remove_attachments(task, permissions),
+        # Task files can also be removed by the draft's editors.
+        "can_remove_task_files": can_remove_attachments(task, permissions)
+        or can_change_task_files(request.user, task, permissions),
         "form": CommentForm(),
-        # Its own ids: the comment form on the same page also has a "files" input.
-        "attachment_form": TaskAttachmentForm(auto_id="id_attachment_%s"),
     }
     return render(request, "tasks/task_detail.html", context)
 
@@ -225,9 +227,13 @@ def task_detail(request, project_id, task_id):
 @require_http_methods(["GET", "POST"])
 def task_edit(request, project_id, task_id):
     project, task = _get_task(request, project_id, task_id)
+    permissions = member_permissions(request.user, project)
+    # Files belong to the draft: only its editors get the file input; later files go
+    # into comments. Files posted for another task are never read.
+    with_files = can_change_task_files(request.user, task, permissions)
     if request.method == "GET":
         # The service checks POST; GET is checked here so the page is not shown at all.
-        if not can_edit_task(request.user, task, member_permissions(request.user, project)):
+        if not can_edit_task(request.user, task, permissions):
             raise PermissionDenied
         form = TaskForm(
             initial={
@@ -237,17 +243,27 @@ def task_edit(request, project_id, task_id):
                 "due_date": task.due_date,
             }
         )
+        files_form = TaskAttachmentForm() if with_files else None
     else:
         form = TaskForm(request.POST)
-        if form.is_valid():
+        files_form = TaskAttachmentForm(request.POST, request.FILES) if with_files else None
+        if form.is_valid() and (files_form is None or files_form.is_valid()):
+            files = files_form.cleaned_data["files"] if files_form else []
             try:
-                services.update_task(actor=request.user, task=task, **form.cleaned_data)
+                if files:
+                    # Fields and files in one transaction: an error saves neither.
+                    add_task_attachments(
+                        actor=request.user, task=task, files=files, **form.cleaned_data
+                    )
+                else:
+                    services.update_task(actor=request.user, task=task, **form.cleaned_data)
             except ValidationError as e:
                 form.add_error(None, e)
             else:
                 messages.success(request, "Task saved.")
                 return redirect("task_detail", project.pk, task.pk)
-    return render(request, "accounts/form.html", {"form": form, "title": "Edit task"})
+    context = {"project": project, "task": task, "form": form, "files_form": files_form}
+    return render(request, "tasks/task_edit.html", context)
 
 
 @login_required

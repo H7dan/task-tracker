@@ -23,53 +23,58 @@
   {# Dialogs post to the action URLs; with a form error those URLs show the form as a page. #}
   {% for dialog in dialogs %}{% include "tasks/_dialog.html" %}{% endfor %}
 
-  <table class="fields">
-    <tr><th>Status</th><td>{% include "tasks/_status.html" with status=task.status label=task.get_status_display %}</td></tr>
-    <tr><th>Priority</th><td>{% include "tasks/_priority.html" %}</td></tr>
-    <tr><th>Due date</th><td>{{ task.due_date|date:"Y-m-d"|default:"—" }}</td></tr>
-    <tr><th>Assignee</th><td>{% include "tasks/_assignee.html" %}</td></tr>
-    {% if release %}
-      <tr><th>Released</th><td>Released from {% member release.user %}: {{ release.cause }}</td></tr>
-    {% endif %}
-    <tr>
-      <th>{% if task.assignee %}Assigned since{% elif task.status == "production" or task.status == "closed" %}Completed since{% else %}In pool since{% endif %}</th>
-      <td>{{ task.assigned_at|date:"Y-m-d H:i" }}</td>
-    </tr>
-    <tr><th>Developer</th><td>{% member task.developer %}</td></tr>
-    <tr><th>Tester</th><td>{% member task.tester %}</td></tr>
-    <tr><th>Created by</th><td>{% member task.created_by %}, {{ task.created_at|date:"Y-m-d H:i" }}</td></tr>
-  </table>
-
-  <h2>Description</h2>
-  {# linebreaks escapes the text first, then turns line breaks into <p> and <br>. #}
-  {% if task.description %}{{ task.description|linebreaks }}{% else %}<p class="muted">No description.</p>{% endif %}
-
-  <h2 id="attachments">Attachments</h2>
-  {% if attachments %}
-    <ul class="attachments">
-      {% for attachment in attachments %}{% include "comments/_attachment.html" %}{% endfor %}
-    </ul>
-  {% else %}
-    <p class="muted">No attachments.</p>
-  {% endif %}
-  {% if can_comment %}{% include "comments/_attachment_form.html" %}{% endif %}
-
-  <h2>Status history</h2>
-  {% if history %}
-    <table>
-      <tr><th>When</th><th>Who</th><th>Change</th><th>Comment</th></tr>
-      {% for item in history %}
-        <tr>
-          <td>{{ item.event.created_at|date:"Y-m-d H:i" }}</td>
-          <td>{% member item.event.actor %}</td>
-          <td class="nowrap">{% include "tasks/_status.html" with status=item.from_status label=item.from %} → {% include "tasks/_status.html" with status=item.to_status label=item.to %}</td>
-          <td>{{ item.event.changes.comment|linebreaksbr }}</td>
-        </tr>
-      {% endfor %}
+  {# Fields on the left, the description on the right; stacked on narrow screens. #}
+  <div class="task-overview">
+    <table class="fields">
+      <tr><th>Status</th><td>{% include "tasks/_status.html" with status=task.status label=task.get_status_display %}</td></tr>
+      <tr><th>Priority</th><td>{% include "tasks/_priority.html" %}</td></tr>
+      <tr><th>Due date</th><td>{{ task.due_date|date:"Y-m-d"|default:"—" }}</td></tr>
+      <tr><th>Assignee</th><td>{% include "tasks/_assignee.html" %}</td></tr>
+      {% if release %}
+        <tr><th>Released</th><td>Released from {% member release.user %}: {{ release.cause }}</td></tr>
+      {% endif %}
+      <tr>
+        <th>{% if task.assignee %}Assigned since{% elif task.status == "production" or task.status == "closed" %}Completed since{% else %}In pool since{% endif %}</th>
+        <td>{{ task.assigned_at|date:"Y-m-d H:i" }}</td>
+      </tr>
+      <tr><th>Developer</th><td>{% member task.developer %}</td></tr>
+      <tr><th>Tester</th><td>{% member task.tester %}</td></tr>
+      <tr><th>Created by</th><td>{% member task.created_by %}, {{ task.created_at|date:"Y-m-d H:i" }}</td></tr>
     </table>
-  {% else %}
-    <p class="muted">No status changes yet.</p>
-  {% endif %}
+
+    <section class="description">
+      <h2>Description</h2>
+      {# linebreaks escapes the text first, then turns line breaks into <p> and <br>. #}
+      {% if task.description %}{{ task.description|linebreaks }}{% else %}<p class="muted">No description.</p>{% endif %}
+      {# Files of the draft, attached on the edit page; later files are in the comments. #}
+      {% if attachments %}
+        <h3 id="files">Files</h3>
+        <ul class="attachments">
+          {% for attachment in attachments %}{% include "comments/_attachment.html" with can_remove_attachments=can_remove_task_files %}{% endfor %}
+        </ul>
+      {% endif %}
+    </section>
+  </div>
+
+  {# Closed by default, so the comments come sooner; <details> needs no script. #}
+  <details class="history">
+    <summary>Status history ({{ history|length }})</summary>
+    {% if history %}
+      <table>
+        <tr><th>When</th><th>Who</th><th>Change</th><th>Comment</th></tr>
+        {% for item in history %}
+          <tr>
+            <td>{{ item.event.created_at|date:"Y-m-d H:i" }}</td>
+            <td>{% member item.event.actor %}</td>
+            <td class="nowrap">{% include "tasks/_status.html" with status=item.from_status label=item.from %} → {% include "tasks/_status.html" with status=item.to_status label=item.to %}</td>
+            <td>{{ item.event.changes.comment|linebreaksbr }}</td>
+          </tr>
+        {% endfor %}
+      </table>
+    {% else %}
+      <p class="muted">No status changes yet.</p>
+    {% endif %}
+  </details>
 
   <h2>Comments</h2>
   {% for comment in comments %}
@@ -91,6 +96,7 @@
 {% block scripts %}
   <script src="{% static 'js/dialogs.js' %}"></script>
   <script src="{% static 'js/file-limit.js' %}"></script>
+  <script src="{% static 'js/file-picker.js' %}"></script>
   <script src="{% static 'js/transition-comment.js' %}"></script>
   <script src="{% static 'js/comment-form.js' %}"></script>
 {% endblock %}

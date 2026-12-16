@@ -222,6 +222,18 @@ def test_finalize_through_the_page_with_developer(client, task, make_user, add_m
     assert response.content.decode().count("Status history") == 1
 
 
+def test_status_history_is_a_closed_panel_with_its_size(client, task):
+    client.force_login(task.project.owner)
+    client.post(transition_url(task, "todo"), {"comment": "Ready to go", "developer": ""})
+
+    content = client.get(task_url("task_detail", task)).content.decode()
+
+    # No "open" attribute: the panel starts closed, but its rows are still in the page.
+    assert '<details class="history">' in content
+    assert "<summary>Status history (1)</summary>" in content
+    assert "Ready to go" in content
+
+
 def test_transition_page_requires_comment(client, task):
     client.force_login(task.project.owner)
 

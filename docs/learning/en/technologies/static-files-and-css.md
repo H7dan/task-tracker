@@ -161,6 +161,47 @@ button.textContent = `${button.dataset.label} (${left})`;
 
 The shared question dialog of [confirm.js](../../../../static/js/confirm.js) takes the delay from the form's `data-confirm-delay`; the removal and leave dialogs mark their button with `data-countdown`. This is only a pause for the user: the server checks every action as before and never waits.
 
+## Two columns with grid
+
+The task page puts its fields and description side by side (step 2.5):
+
+```css
+.task-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+}
+```
+
+`display: grid` splits the block into columns, and each child takes one. `1fr` is one share of the free space; `minmax(0, ...)` lets a column shrink below the width of its longest word, which `overflow-wrap: anywhere` then breaks. Inside the narrow-screen media query the template becomes one column, so the blocks stack.
+
+## A panel that opens without a script
+
+```html
+<details class="history">
+  <summary>Status history (3)</summary>
+  ...
+</details>
+```
+
+The browser shows only the `<summary>` with a marker until it is clicked; the `open` attribute would start it opened. The keyboard and screen readers work with it out of the box.
+
+## Hidden but reachable
+
+`.visually-hidden` hides an element from the screen but keeps it for screen readers and the keyboard, unlike `display: none` or the `hidden` attribute, which remove it completely. The comment label and the file input use it.
+
+Which of two rules wins is decided by specificity, the weight of a selector: ids, then classes and attributes, then element names. `form div > input:not([type="checkbox"])` has one attribute and three elements, so it beats a lone class and would give the hidden input back its full width. A utility class like this one uses `!important`, which wins over normal rules.
+
+A related trap: `display: flex` in a class overrides the `hidden` attribute, so the chip list has `.file-chips[hidden] { display: none; }`.
+
+## A text area that grows
+
+```js
+body.style.height = "auto";
+body.style.height = body.scrollHeight + "px";
+```
+
+`scrollHeight` is the height of all the text, also the part that does not fit. Resetting to `auto` first lets the area shrink when text is deleted. CSS caps it with `max-height: 60vh`, then the text scrolls. The CSS property `field-sizing: content` does the same without a script, but not every browser supports it yet.
+
 ## Further reading
 
 - https://docs.djangoproject.com/en/6.1/howto/static-files/

@@ -222,9 +222,9 @@ The author must be an active project member when the comment is created. The bod
 
 `TaskAttachment` fields: `id`, `task`, `uploaded_by`, `storage_key`, `original_filename`, `mime_type`, `size`, `uploaded_at`, `removed_at`, `removed_by`.
 
-Files are stored outside PostgreSQL; the database stores metadata and the storage key. A comment can have at most 5 attachments. One upload adds at most 5 files to a task; a task has no total limit. Each file is limited to 10 MB. Allowed formats are JPEG, JPG, PNG, WebP, GIF, PDF, TXT, DOC, DOCX, XLS, XLSX, PPT, and PPTX. Executables, scripts, archives, macro-enabled Office files, and unknown formats are rejected. Only a project administrator can remove an attachment, and removal is audited.
+Files are stored outside PostgreSQL; the database stores metadata and the storage key. A comment can have at most 5 attachments. One upload adds at most 5 files to a task; a task has no total limit. Each file is limited to 10 MB. Allowed formats are JPEG, JPG, PNG, WebP, GIF, PDF, TXT, DOC, DOCX, XLS, XLSX, PPT, and PPTX. Executables, scripts, archives, macro-enabled Office files, and unknown formats are rejected. Who can add and remove attachments is defined in [Roles and task workflow](roles-and-workflow.md#task-fields); removal is audited.
 
-Files are kept as long as their task, so only removal deletes them. Removal keeps the attachment row, sets `removed_at` and `removed_by`, and deletes the file from storage; the comment or task then shows that a file was removed, without its name.
+Files are kept as long as their task, so only removal deletes them. Removal keeps the attachment row, sets `removed_at` and `removed_by`, and deletes the file from storage; the comment or task then shows that a file was removed, without its name. A task attachment removed while its task is in `Draft` is a correction: its row is deleted too, so nothing is shown, and the audit event keeps the file details.
 
 ## Database constraints
 

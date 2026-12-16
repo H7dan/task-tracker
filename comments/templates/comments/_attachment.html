@@ -5,7 +5,8 @@
     <span class="muted">File removed by {% member attachment.removed_by %}, {{ attachment.removed_at|date:"Y-m-d H:i" }}</span>
   {% else %}
     {# The file URL checks membership on every click, so an open page never holds an expired link. #}
-    <a href="{% url 'attachment_open' project.pk attachment.kind attachment.pk %}">{{ attachment.original_filename }}</a>
+    {# A new tab keeps the task page, with any typed comment, open; other files just download. #}
+    <a href="{% url 'attachment_open' project.pk attachment.kind attachment.pk %}" target="_blank" rel="noopener">{{ attachment.original_filename }}</a>
     <span class="muted">· {{ attachment.size|filesizeformat }} · {% member attachment.uploader %} · {{ attachment.uploaded_at|date:"Y-m-d H:i" }}</span>
     {% if can_remove_attachments %}
       <form method="post" action="{% url 'attachment_remove' project.pk attachment.kind attachment.pk %}" data-confirm="Remove «{{ attachment.original_filename }}»? The file will be deleted for good.">

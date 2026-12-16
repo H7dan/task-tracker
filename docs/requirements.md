@@ -50,8 +50,8 @@ A project-based task manager for managers, developers, testers, administrators, 
 ## Comments and files (Phase 2)
 
 - Every active member can comment on tasks and attach images or documents within the [upload limits](data-model.md#commentattachment-and-taskattachment-phase-2).
-- Files can also be attached directly to a task.
-- Comments cannot be edited or deleted in the MVP. Only project administrators can remove attachments.
+- Files can also be attached directly to a task while it is a draft, by whoever edits the draft; later files go into comments.
+- Comments cannot be edited or deleted in the MVP. Project administrators can remove attachments, and the editors of a draft can remove its task attachments.
 - File links are temporary and are issued only to project members.
 
 ## Companies (Phase 3)

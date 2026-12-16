@@ -49,3 +49,14 @@ Office files can carry VBA macros, programs that run when the document opens. In
 ## Size limits
 
 `MAX_FILE_SIZE` is checked with `file.size` after Django has received the file. Django itself does not limit the size of file parts, so a huge upload is fully read before it is rejected. Production adds a request size limit at the reverse proxy, which rejects the request before Django sees it (step 4.3).
+
+## Choosing files in the browser
+
+The comment form and the task edit page hide the real `<input type="file">` and show a paperclip instead (step 2.5). A `<label for="id_files">` opens the picker of the input with that id, so the paperclip needs no script.
+
+[file-picker.js](../../../../static/js/file-picker.js) lists the chosen files with a × each. Two browser details make it work:
+
+- `input.files` is a `FileList`, which cannot be changed. A `DataTransfer` object builds a new list: add the files to `transfer.items`, then assign `input.files = transfer.files`. That is how × removes one file and a second choice adds to the first.
+- A choice in the picker fires `input` first, then `change`. The script merges the old and the new files on `input`, so [file-limit.js](../../../../static/js/file-limit.js), which counts the files on `change`, already sees the merged list.
+
+File names are put on the page with `textContent`, not `innerHTML`: a file named `<img onerror=...>.png` is then shown as text and never runs as markup.

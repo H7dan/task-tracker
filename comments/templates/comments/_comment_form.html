@@ -5,8 +5,19 @@
     {# Shown by comment-form.js instead of sending an empty comment. #}
     <p class="errorlist" role="alert" data-empty-error hidden>A comment cannot be empty or contain only spaces.</p>
     <p class="errorlist" role="alert" data-files-error hidden>You can attach up to {{ form.max_files }} files.</p>
-    {{ form.as_div }}
-    <div class="actions"><button type="submit" class="button primary">Add comment</button></div>
+    {# Fields by hand, so the buttons fit inside the text area's frame; errors stay above it. #}
+    {{ form.non_field_errors }}{{ form.body.errors }}{{ form.files.errors }}
+    <div class="comment-box">
+      {# Chosen files with a × each, filled by file-picker.js. #}
+      <ul class="file-chips" data-file-list hidden></ul>
+      <label for="{{ form.body.id_for_label }}" class="visually-hidden">{{ form.body.label }}</label>
+      {{ form.body }}
+      <div class="comment-tools">
+        {% include "comments/_paperclip.html" with field=form.files %}
+        <button type="submit" class="button primary">Add comment</button>
+      </div>
+    </div>
+    <p class="helptext" id="{{ form.files.auto_id }}_helptext">{{ form.files.help_text }}</p>
   </form>
 {% elif project.is_closed %}
   <p class="muted">The project is closed.</p>

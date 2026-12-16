@@ -29,6 +29,7 @@
 | 2.2 | [Комментарии](steps/2.2-comments.md) |
 | 2.3 | [Файлы в комментариях](steps/2.3-comment-attachments.md) |
 | 2.4 | [Файлы задачи и их удаление](steps/2.4-task-attachments.md) |
+| 2.5 | [Компактная страница задачи](steps/2.5-compact-task-page.md) |
 
 ## Технологии
 
@@ -48,7 +49,7 @@
 - [Ruff](technologies/ruff.md) — линтер и форматтер
 - [Представления](technologies/django-views.md) — URL, представления, декораторы, Post/Redirect/Get, сообщения, 404 и 403, свои страницы ошибок
 - [Шаблоны](technologies/django-templates.md) — наследование, поиск шаблонов, подключение частей, автоэкранирование, CSRF, значения для JavaScript, собственные шаблонные теги, `format_html`
-- [Статические файлы и тема](technologies/static-files-and-css.md) — `STATICFILES_DIRS`, CSS-переменные, светлая и тёмная тема с переключателем, 60/30/10, контраст, модальные окна, загрузка страницы в диалог через `fetch`, метки статуса и `text-box`, медиазапросы для узких экранов, отсчёт перед подтверждением
+- [Статические файлы и тема](technologies/static-files-and-css.md) — `STATICFILES_DIRS`, CSS-переменные, светлая и тёмная тема с переключателем, 60/30/10, контраст, модальные окна, загрузка страницы в диалог через `fetch`, метки статуса и `text-box`, медиазапросы для узких экранов, отсчёт перед подтверждением, две колонки на grid, `<details>`, визуально скрытые элементы и специфичность, растущее текстовое поле
 - [Формы](technologies/django-forms.md) — проверка ввода, ошибки сервисов в формах, поля, зависящие от данных, подписи вариантов из модели, две формы на одной странице
 - [Аутентификация](technologies/django-auth.md) — хеширование паролей, сессии, встроенные представления, ссылки сброса
 - [Подписанные токены](technologies/django-signing.md) — `django.core.signing` для подтверждения email
@@ -59,4 +60,4 @@
 - [Пагинация](technologies/django-pagination.md) — `Paginator`, `get_page`, устойчивый порядок
 - [Хранилище браузера](technologies/browser-storage.md) — `localStorage`, `sessionStorage` и cookies, почему сервер им не доверяет, `location.replace`, черновик комментария, ключи, общие с Django Admin
 - [Объектное хранилище](technologies/object-storage.md) — S3, бакеты и ключи, presigned URL, `django-storages` и `boto3`, `InMemoryStorage` в тестах
-- [Загрузка файлов](technologies/file-uploads.md) — `multipart/form-data`, `request.FILES`, несколько файлов в одном поле, магические байты и контейнеры, макросы в офисных файлах
+- [Загрузка файлов](technologies/file-uploads.md) — `multipart/form-data`, `request.FILES`, несколько файлов в одном поле, магические байты и контейнеры, макросы в офисных файлах, скрытое поле выбора файлов со списком, собранным через `DataTransfer`
