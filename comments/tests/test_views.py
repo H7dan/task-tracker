@@ -263,10 +263,10 @@ def test_removed_file_gets_404(client, team, attachment, presigned):
     assert client.get(file_url(attachment)).status_code == 404
 
 
-def test_task_kind_gets_404_until_task_attachments_exist(client, team, attachment, presigned):
+def test_unknown_kind_gets_404(client, team, attachment, presigned):
     client.force_login(team.owner)
 
-    assert client.get(file_url(attachment, kind="task")).status_code == 404
+    assert client.get(file_url(attachment, kind="note")).status_code == 404
 
 
 def test_anonymous_user_is_sent_to_sign_in(client, attachment):

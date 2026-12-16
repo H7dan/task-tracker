@@ -5,18 +5,21 @@ import logging
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.storage import default_storage
 from django.db import transaction
+from django.utils import timezone
 
 from audit.models import AuditEvent
 from audit.services import record_event
-from projects.access import ensure_project_writable, get_active_membership
+from projects.access import ensure_project_writable, get_active_membership, require_permission
 from projects.models import Project
 from tasks.services import lock_task
 
 from .access import can_comment
-from .models import Comment, CommentAttachment
+from .models import Comment, CommentAttachment, TaskAttachment
 from .uploads import MAX_FILES, storage_key, validate_upload
 
 logger = logging.getLogger(__name__)
+
+CLOSED_TASK = "A closed task is read-only until it is reopened."
 
 
 def add_comment(actor, task, body, files=()):
@@ -35,30 +38,15 @@ def add_comment(actor, task, body, files=()):
     if not body.strip() and not files:
         raise ValidationError("A comment cannot be empty or contain only spaces.")
     mime_types = [validate_upload(file) for file in files]
-
-    keys = []
-    try:
-        for file in files:
-            keys.append(_store(task, file))
-        return _create_comment(actor, task, body, files, mime_types, keys)
-    except Exception:
-        delete_files(keys)
-        raise
+    return _store_then_write(
+        task, files, lambda keys: _create_comment(actor, task, body, files, mime_types, keys)
+    )
 
 
 @transaction.atomic
 def _create_comment(actor, task, body, files, mime_types, keys):
-    # Lock order: the project, then the task. The project lock queues the comment with
-    # project closing and member removal; the task lock, with a transition to Closed.
-    project = Project.objects.select_for_update().get(pk=task.project_id)
-    task = lock_task(task)
-    task.project = project
-    if get_active_membership(actor, project) is None:
-        raise PermissionDenied
-    ensure_project_writable(project)
-    if not can_comment(task):
-        raise ValidationError("A closed task is read-only until it is reopened.")
-
+    task = _lock_for_member_write(actor, task)
+    project = task.project
     comment = Comment.objects.create(task=task, author=actor, body=body)
     CommentAttachment.objects.bulk_create(
         CommentAttachment(
@@ -80,6 +68,131 @@ def _create_comment(actor, task, body, files, mime_types, keys):
         changes={"attachments": [file.name for file in files]},
     )
     return comment
+
+
+def add_task_attachments(actor, task, files):
+    """Attach 1 to 5 files directly to a task; records attachment.added for each file.
+
+    Follows the order of add_comment: validate, store, write, and delete the stored files
+    when the write fails. Raises PermissionDenied for a non-member, and ValidationError for
+    a closed project, a Closed task, an invalid file, no files or more than 5, or a file
+    that storage did not accept.
+    """
+    files = list(files)
+    if not 0 < len(files) <= MAX_FILES:
+        raise ValidationError(f"Choose 1 to {MAX_FILES} files.")
+    mime_types = [validate_upload(file) for file in files]
+    return _store_then_write(
+        task, files, lambda keys: _create_task_attachments(actor, task, files, mime_types, keys)
+    )
+
+
+@transaction.atomic
+def _create_task_attachments(actor, task, files, mime_types, keys):
+    task = _lock_for_member_write(actor, task)
+    attachments = TaskAttachment.objects.bulk_create(
+        TaskAttachment(
+            task=task,
+            uploaded_by=actor,
+            storage_key=key,
+            original_filename=file.name,
+            mime_type=mime_type,
+            size=file.size,
+        )
+        for file, mime_type, key in zip(files, mime_types, keys, strict=True)
+    )
+    for attachment in attachments:
+        record_event(
+            AuditEvent.EventType.ATTACHMENT_ADDED,
+            project=task.project,
+            actor=actor,
+            target=attachment,
+            task=task,
+            changes=_file_changes(attachment),
+        )
+    return attachments
+
+
+@transaction.atomic
+def remove_attachment(actor, attachment):
+    """Remove a comment or task attachment by a project administrator; records
+    attachment.removed.
+
+    The row stays with removed_at and removed_by; the file is deleted from storage after
+    the commit, so a rollback cannot lose it, and a failed deletion is only logged.
+    Raises PermissionDenied without attachment.remove, and ValidationError for a closed
+    project, a Closed task, or a file that is already removed.
+    """
+    model = type(attachment)
+    task = attachment.task if model is TaskAttachment else attachment.comment.task
+    # Lock order: the project, the task (queues removal with a transition to Closed),
+    # then the attachment (queues two removals of the same file).
+    project = Project.objects.select_for_update().get(pk=task.project_id)
+    task = lock_task(task)
+    task.project = project
+    attachment = model.objects.select_for_update().get(pk=attachment.pk)
+    require_permission(actor, project, "attachment.remove")
+    ensure_project_writable(project)
+    if not can_comment(task):
+        raise ValidationError(CLOSED_TASK)
+    if attachment.is_removed:
+        raise ValidationError("This file has already been removed.")
+
+    attachment.removed_at = timezone.now()
+    attachment.removed_by = actor
+    attachment.save(update_fields=["removed_at", "removed_by"])
+    changes = _file_changes(attachment)
+    if model is CommentAttachment:
+        changes["comment_id"] = attachment.comment_id
+    record_event(
+        AuditEvent.EventType.ATTACHMENT_REMOVED,
+        project=project,
+        actor=actor,
+        target=attachment,
+        task=task,
+        affected_user=attachment.uploader,
+        changes=changes,
+    )
+    key = attachment.storage_key
+    transaction.on_commit(lambda: delete_files([key]))
+
+
+def _lock_for_member_write(actor, task):
+    """Lock the project, then the task, and check that the actor may add to the task.
+
+    The project lock queues the write with project closing and member removal; the task
+    lock, with a transition to Closed. Returns the locked task with its locked project.
+    """
+    project = Project.objects.select_for_update().get(pk=task.project_id)
+    task = lock_task(task)
+    task.project = project
+    if get_active_membership(actor, project) is None:
+        raise PermissionDenied
+    ensure_project_writable(project)
+    if not can_comment(task):
+        raise ValidationError(CLOSED_TASK)
+    return task
+
+
+def _file_changes(attachment):
+    """What the audit log keeps about a file; never its content."""
+    return {
+        "filename": attachment.original_filename,
+        "size": attachment.size,
+        "mime_type": attachment.mime_type,
+    }
+
+
+def _store_then_write(task, files, write):
+    """Store the files, then call write(keys); delete the stored files if anything fails."""
+    keys = []
+    try:
+        for file in files:
+            keys.append(_store(task, file))
+        return write(keys)
+    except Exception:
+        delete_files(keys)
+        raise
 
 
 def _store(task, file):

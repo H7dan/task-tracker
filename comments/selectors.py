@@ -2,10 +2,11 @@
 
 from django.db.models import Prefetch
 from django.http import Http404
+from django.shortcuts import get_object_or_404
 
 from tasks.selectors import project_tasks
 
-from .models import Comment, CommentAttachment
+from .models import Comment, CommentAttachment, TaskAttachment
 
 
 def task_comments(task):
@@ -19,18 +20,23 @@ def task_comments(task):
     )
 
 
-def project_attachment(user, project, kind, attachment_id):
-    """A file of a task the user can see in this project, unless removed; otherwise 404.
+def task_attachments(task):
+    """The task's own files with their uploaders, in upload order."""
+    return TaskAttachment.objects.filter(task=task).select_related("uploaded_by", "removed_by")
 
-    kind "task" gets its model in step 2.4.
+
+def project_attachment(user, project, kind, attachment_id, include_removed=False):
+    """A file of a task the user can see in this project; otherwise 404.
+
+    A removed file is a 404 too, unless include_removed: removal reports it as an error.
     """
-    if kind != CommentAttachment.kind:
+    tasks = project_tasks(user, project)
+    if kind == CommentAttachment.kind:
+        attachments = CommentAttachment.objects.filter(comment__task__in=tasks)
+    elif kind == TaskAttachment.kind:
+        attachments = TaskAttachment.objects.filter(task__in=tasks)
+    else:
         raise Http404
-    try:
-        return CommentAttachment.objects.get(
-            pk=attachment_id,
-            removed_at__isnull=True,
-            comment__task__in=project_tasks(user, project),
-        )
-    except CommentAttachment.DoesNotExist:
-        raise Http404 from None
+    if not include_removed:
+        attachments = attachments.filter(removed_at__isnull=True)
+    return get_object_or_404(attachments, pk=attachment_id)

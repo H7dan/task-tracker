@@ -1,4 +1,4 @@
-{# One file row in a comment (and, from step 2.4, in the Attachments section). #}
+{# One file row in a comment or in the Attachments section. #}
 {% load members %}
 <li>
   {% if attachment.is_removed %}
@@ -7,5 +7,10 @@
     {# The file URL checks membership on every click, so an open page never holds an expired link. #}
     <a href="{% url 'attachment_open' project.pk attachment.kind attachment.pk %}">{{ attachment.original_filename }}</a>
     <span class="muted">· {{ attachment.size|filesizeformat }} · {% member attachment.uploader %} · {{ attachment.uploaded_at|date:"Y-m-d H:i" }}</span>
+    {% if can_remove_attachments %}
+      <form method="post" action="{% url 'attachment_remove' project.pk attachment.kind attachment.pk %}" data-confirm="Remove «{{ attachment.original_filename }}»? The file will be deleted for good.">
+        {% csrf_token %}<button type="submit">Remove</button>
+      </form>
+    {% endif %}
   {% endif %}
 </li>

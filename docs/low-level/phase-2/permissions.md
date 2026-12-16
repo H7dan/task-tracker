@@ -27,4 +27,4 @@ Every write below also requires an open project (`ensure_project_writable`) and 
 
 Opening a file is a read, so it works in a closed project and on a `Closed` task.
 
-`comments/access.py` holds `can_comment(task)`, true while the project is open and the task is not `Closed` (it covers attachments too), and `can_remove_attachment(attachment, permissions)`, shared by services and the task page so a hidden button and a rejected request follow the same rule.
+`comments/access.py` holds `can_comment(task)`, true while the project is open and the task is not `Closed` (it covers attachments too), and `can_remove_attachments(task, permissions)`, true with `attachment.remove` while `can_comment(task)` is true; it is shared by services and the task page so a hidden button and a rejected request follow the same rule.

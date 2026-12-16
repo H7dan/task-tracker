@@ -241,6 +241,9 @@ h1 .status { font-size: .9rem; }
 /* File rows under a comment: the name first, the details in muted text. */
 .attachments { margin: .3rem 0 0; padding-left: 1.2rem; font-size: .9rem; }
 .attachments a { overflow-wrap: anywhere; }
+/* Remove sits at the end of its file row, smaller than page actions. */
+.attachments form { display: inline; margin-left: .4rem; }
+.attachments button { font-size: .8rem; padding: .1rem .5rem; }
 /* The link back to the parent page, above the title. */
 .back { margin: 1rem 0 0; font-size: .9rem; }
 

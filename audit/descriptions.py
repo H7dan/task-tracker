@@ -34,6 +34,8 @@ EVENT_LABELS = {
     EventType.TASK_ASSIGNED: "Assignment",
     EventType.TASK_STATUS_CHANGED: "Status change",
     EventType.COMMENT_CREATED: "Comment",
+    EventType.ATTACHMENT_ADDED: "File added",
+    EventType.ATTACHMENT_REMOVED: "File removed",
 }
 
 
@@ -135,4 +137,9 @@ def describe(event, members):
             count = len(changes.get("attachments", []))
             files = f" with {count} file{'s' if count > 1 else ''}" if count else ""
             return format_html("commented on {}{}", task, files)
+        case EventType.ATTACHMENT_ADDED:
+            return format_html("attached «{}» to {}", changes["filename"], task)
+        case EventType.ATTACHMENT_REMOVED:
+            # Like the task page, the sentence leaves out the name of the removed file.
+            return format_html("removed a file uploaded by {} from {}", user, task)
     return event.event_type

@@ -8,9 +8,9 @@ from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
 
 from audit.models import AuditEvent
-from comments.access import can_comment
-from comments.forms import CommentForm
-from comments.selectors import task_comments
+from comments.access import can_comment, can_remove_attachments
+from comments.forms import CommentForm, TaskAttachmentForm
+from comments.selectors import task_attachments, task_comments
 from projects.access import member_permissions, require_permission
 from projects.selectors import member_directory, member_projects
 
@@ -211,8 +211,12 @@ def task_detail(request, project_id, task_id):
         "release": release_marker(task),
         "members": member_directory(project),
         "comments": task_comments(task),
+        "attachments": task_attachments(task),
         "can_comment": can_comment(task),
+        "can_remove_attachments": can_remove_attachments(task, permissions),
         "form": CommentForm(),
+        # Its own ids: the comment form on the same page also has a "files" input.
+        "attachment_form": TaskAttachmentForm(auto_id="id_attachment_%s"),
     }
     return render(request, "tasks/task_detail.html", context)
 

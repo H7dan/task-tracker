@@ -154,6 +154,21 @@ def test_every_event_type_has_a_label():
             True,
             "commented on Login with 2 files",
         ),
+        (
+            EventType.ATTACHMENT_ADDED,
+            {"filename": "spec.pdf", "size": 10, "mime_type": "application/pdf"},
+            False,
+            True,
+            "attached «spec.pdf» to Login",
+        ),
+        (
+            # The name stays in changes only, as on the task page.
+            EventType.ATTACHMENT_REMOVED,
+            {"filename": "spec.pdf", "size": 10, "mime_type": "application/pdf"},
+            True,
+            True,
+            "removed a file uploaded by Bob from Login",
+        ),
     ],
 )
 def test_event_sentence(scene, event_type, changes, affected, task, expected):

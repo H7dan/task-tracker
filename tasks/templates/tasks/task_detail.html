@@ -44,6 +44,16 @@
   {# linebreaks escapes the text first, then turns line breaks into <p> and <br>. #}
   {% if task.description %}{{ task.description|linebreaks }}{% else %}<p class="muted">No description.</p>{% endif %}
 
+  <h2 id="attachments">Attachments</h2>
+  {% if attachments %}
+    <ul class="attachments">
+      {% for attachment in attachments %}{% include "comments/_attachment.html" %}{% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">No attachments.</p>
+  {% endif %}
+  {% if can_comment %}{% include "comments/_attachment_form.html" %}{% endif %}
+
   <h2>Status history</h2>
   {% if history %}
     <table>
@@ -80,6 +90,7 @@
 
 {% block scripts %}
   <script src="{% static 'js/dialogs.js' %}"></script>
+  <script src="{% static 'js/file-limit.js' %}"></script>
   <script src="{% static 'js/transition-comment.js' %}"></script>
   <script src="{% static 'js/comment-form.js' %}"></script>
 {% endblock %}

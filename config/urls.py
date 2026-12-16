@@ -21,7 +21,7 @@ from django.urls import include, path
 from django.views.generic import RedirectView
 
 from accounts.urls import invitation_urlpatterns
-from comments.urls import file_urlpatterns
+from comments.urls import file_urlpatterns, task_attachment_urlpatterns
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -30,6 +30,10 @@ urlpatterns = [
     path("projects/", include("projects.urls")),
     path("projects/<int:project_id>/tasks/", include("tasks.urls")),
     path("projects/<int:project_id>/tasks/<int:task_id>/comments/", include("comments.urls")),
+    path(
+        "projects/<int:project_id>/tasks/<int:task_id>/attachments/",
+        include(task_attachment_urlpatterns),
+    ),
     path("projects/<int:project_id>/files/", include(file_urlpatterns)),
     path("projects/<int:project_id>/audit/", include("audit.urls")),
     path("", RedirectView.as_view(pattern_name="project_list")),

@@ -23,13 +23,21 @@ def test_every_role_has_a_mapping():
     assert set(ROLE_PERMISSIONS) == set(Role.values)
 
 
+def doc_section(path, heading):
+    doc = Path(__file__).resolve().parents[2] / "docs/low-level" / path
+    return doc.read_text(encoding="utf-8").split(f"## {heading}")[1].split("\n## ")[0]
+
+
 def documented_role_permissions():
-    """The "Role mapping" table of docs/low-level/phase-1/permissions.md as a dict."""
-    doc = Path(__file__).resolve().parents[2] / "docs/low-level/phase-1/permissions.md"
-    section = doc.read_text(encoding="utf-8").split("## Role mapping")[1].split("\n## ")[0]
+    """Role -> codes: the Phase 1 "Role mapping" table plus the "Roles" column of later phases."""
     mapping = {}
+    section = doc_section("phase-1/permissions.md", "Role mapping")
     for role, codes in re.findall(r"^\| `(\w+)` \| (.+) \|$", section, re.MULTILINE):
         mapping[role] = set(re.findall(r"`([\w.]+)`", codes))
+    section = doc_section("phase-2/permissions.md", "Permission codes")
+    for code, roles in re.findall(r"^\| `([\w.]+)` \| .+ \| (.+) \|$", section, re.MULTILINE):
+        for role in re.findall(r"`(\w+)`", roles):
+            mapping[role].add(code)
     return mapping
 
 

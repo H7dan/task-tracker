@@ -12,11 +12,11 @@ Implemented in step 2.3: [comments/models.py](../../../comments/models.py). The 
 
 ## comments.TaskAttachment
 
-Step 2.4. `Attachment` plus `task = ForeignKey("tasks.Task", PROTECT, related_name="attachments")` and `uploaded_by = ForeignKey(User, PROTECT, related_name="+")`; `kind = "task"`, and `uploader` returns `uploaded_by`. `Meta.ordering = ["uploaded_at", "pk"]`. Index: `(task, uploaded_at)`.
+Implemented in step 2.4: [comments/models.py](../../../comments/models.py). `Attachment` plus `task` (`related_name="attachments"`) and `uploaded_by`, `kind = "task"`, and `uploader`; upload order, indexed by `(task, uploaded_at)`.
 
 ## audit.AuditEvent
 
-`EventType` gets three values: `comment.created` in step 2.2 (implemented), `attachment.added` and `attachment.removed` in step 2.4. Changing choices creates a migration.
+`EventType` got `comment.created` in step 2.2 and `attachment.added` and `attachment.removed` in step 2.4: [audit/models.py](../../../audit/models.py).
 
 ### Phase 2 event types
 

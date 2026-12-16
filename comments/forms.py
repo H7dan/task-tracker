@@ -20,19 +20,11 @@ class MultipleFileField(forms.FileField):
         return [super(MultipleFileField, self).clean(file, initial) for file in files]
 
 
-class CommentForm(forms.Form):
-    max_files = MAX_FILES  # For the browser-side note in _comment_form.html
-
-    # Optional here: add_comment decides when an empty body is allowed.
-    body = forms.CharField(
-        widget=forms.Textarea(attrs={"rows": 4}),
-        max_length=Comment._meta.get_field("body").max_length,
-        required=False,
-        label="Comment",
-    )
-    # The limits and formats are checked by add_comment; the browser only filters the picker.
-    files = MultipleFileField(
-        required=False,
+def files_field(required):
+    """The file input of both forms; the limits and formats are checked by the services,
+    the browser only filters the picker and stops more than 5 files."""
+    return MultipleFileField(
+        required=required,
         label="Files",
         help_text=f"Up to {MAX_FILES} files, 10 MB each: "
         + ", ".join(extension.upper() for extension in ALLOWED_TYPES),
@@ -43,3 +35,22 @@ class CommentForm(forms.Form):
             }
         ),
     )
+
+
+class CommentForm(forms.Form):
+    max_files = MAX_FILES  # For the browser-side note in _comment_form.html
+
+    # Optional here: add_comment decides when an empty body is allowed.
+    body = forms.CharField(
+        widget=forms.Textarea(attrs={"rows": 4}),
+        max_length=Comment._meta.get_field("body").max_length,
+        required=False,
+        label="Comment",
+    )
+    files = files_field(required=False)
+
+
+class TaskAttachmentForm(forms.Form):
+    max_files = MAX_FILES  # For the browser-side note in _attachment_form.html
+
+    files = files_field(required=True)

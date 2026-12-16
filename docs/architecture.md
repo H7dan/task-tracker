@@ -134,14 +134,14 @@ Each service runs this sequence inside `transaction.atomic()`:
 
 A failed check rolls back everything.
 
-Every write inside a project first locks the project row, then the coordination rows listed below. Writes to one project therefore run one at a time, and no write can slip past project closing or a member's removal, which lock the same row; writes to different projects do not wait for each other. Comments follow this rule from Phase 2; Phase 1 services adopt it in [step 2.5](phases.md#phase-2-steps).
+Every write inside a project first locks the project row, then the coordination rows listed below. Writes to one project therefore run one at a time, and no write can slip past project closing or a member's removal, which lock the same row; writes to different projects do not wait for each other. Comments follow this rule from Phase 2; Phase 1 services adopt it in [step 2.6](phases.md#phase-2-steps).
 
 Coordination rows:
 
 - the memberships of the users who may join the task, then the task, for claiming, assignment, and status changes; a user joining a task is not yet among the member's tasks that a release locks, so only the shared membership lock keeps a removal or role revocation from missing that task;
 - the invitation, the invitee, and then the project for invitation acceptance; the project lock gives a new member the next free [member number](data-model.md#projectmembership);
 - the project or company for ownership transfer, closing, and reopening;
-- the task, after the project, for adding comments and attachments, so a concurrent transition to `Closed` cannot slip between the check and the write (Phase 2); the attachment, after the project, for its removal (Phase 2);
+- the task, after the project, for adding comments and attachments, so a concurrent transition to `Closed` cannot slip between the check and the write (Phase 2); the task and then the attachment, after the project, for its removal, which also queues it with a transition to `Closed` and with a second removal of the same file (Phase 2);
 - the membership together with its project, then the member's active tasks, for removal, leaving, and role revocation; the fixed order prevents deadlocks with concurrent status changes, and the project lock keeps ownership transfer from choosing a member who is losing `project_admin` at the same moment.
 
 ## Services

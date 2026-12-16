@@ -38,6 +38,8 @@ class AuditEvent(models.Model):
         TASK_ASSIGNED = "task.assigned"
         TASK_STATUS_CHANGED = "task.status_changed"
         COMMENT_CREATED = "comment.created"
+        ATTACHMENT_ADDED = "attachment.added"
+        ATTACHMENT_REMOVED = "attachment.removed"
 
     event_type = models.CharField(max_length=50, choices=EventType)
     project = models.ForeignKey("projects.Project", models.PROTECT, related_name="audit_events")

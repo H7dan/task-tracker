@@ -6,4 +6,7 @@
   <h1>Add comment</h1>
   {% include "comments/_comment_form.html" %}
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/comment-form.js' %}"></script>{% endblock %}
+{% block scripts %}
+  <script src="{% static 'js/file-limit.js' %}"></script>
+  <script src="{% static 'js/comment-form.js' %}"></script>
+{% endblock %}

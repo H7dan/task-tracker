@@ -15,6 +15,7 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         "project.manage_members",
         "project.manage_roles",
         "project.view_full_audit",
+        "attachment.remove",
     },
     Role.MANAGER: {
         "task.edit_any",

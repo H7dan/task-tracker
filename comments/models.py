@@ -67,3 +67,20 @@ class CommentAttachment(Attachment):
     @property
     def uploader(self):
         return self.comment.author
+
+
+class TaskAttachment(Attachment):
+    """A file attached directly to a task, created only by add_task_attachments."""
+
+    kind = "task"  # The <kind> part of the file URL
+
+    task = models.ForeignKey("tasks.Task", models.PROTECT, related_name="attachments")
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, models.PROTECT, related_name="+")
+
+    class Meta(Attachment.Meta):
+        ordering = ["uploaded_at", "pk"]
+        indexes = [models.Index(fields=["task", "uploaded_at"])]
+
+    @property
+    def uploader(self):
+        return self.uploaded_by

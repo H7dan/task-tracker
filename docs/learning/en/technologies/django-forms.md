@@ -89,6 +89,16 @@ class MemberChoiceField(forms.ModelChoiceField):
 
 The submitted value is still the primary key, so validation and `cleaned_data` do not change; only the visible text does. In [projects/forms.py](../../../../projects/forms.py) the label is the member name from the project, such as `Member 2`.
 
+## Two forms on one page
+
+A form gives each input the id `id_<field name>`, and its `<label for="...">` points to that id. When two forms on one page have a field with the same name, both inputs get the same id, and a click on either label opens the first one on the page. `auto_id` changes the pattern for one form:
+
+```python
+TaskAttachmentForm(auto_id="id_attachment_%s")  # renders id="id_attachment_files"
+```
+
+`%s` is replaced with the field name. The field name, and so `request.POST` and `request.FILES`, stay the same. The task page in [tasks/views.py](../../../../tasks/views.py) does this for its upload form, because the comment form below it also has a `files` field.
+
 ## Further reading
 
 - https://docs.djangoproject.com/en/6.1/topics/forms/
