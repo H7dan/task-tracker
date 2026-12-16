@@ -54,6 +54,8 @@ Task.objects.select_for_update().select_related("project").get(pk=task.pk)
 
 locks the task **and its project**, so every task change in the project would wait for the others. `select_for_update(of=("self",))` locks only the rows of the queried model, while `select_related` still loads the project in the same query. The task services in [tasks/services.py](../../../../tasks/services.py) use it.
 
+Sometimes the joined lock is exactly what is needed. `_locked_memberships()` in [projects/services.py](../../../../projects/services.py) locks a membership **with** its project on purpose: ownership transfer locks the project too, so a transfer and the removal of the new owner can never both pass their checks. Such a lock is invisible in the code, so it has a docstring that explains it and a race test that fails when someone adds `of=` (step 1.11).
+
 ### Lock order
 
 `accept_invitation()` locks two rows: the invitation, then the invitee. When two transactions lock the same rows in different orders, each can hold one row and wait for the other forever: a **deadlock**. PostgreSQL detects it and aborts one of them. A fixed order, written down in [Architecture](../../../architecture.md#transactions-and-locking), prevents it.

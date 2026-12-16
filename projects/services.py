@@ -92,14 +92,20 @@ def update_project(actor, project, name, description):
     return project
 
 
+def _locked_memberships():
+    """Memberships locked together with their project row, for role changes and membership end.
+
+    Without of=, FOR UPDATE also locks the joined project row. That is deliberate: it makes
+    ownership transfer, which locks the project, wait for a member losing project_admin, and
+    the other way round, so the owner is never a removed member or a non-administrator.
+    """
+    return ProjectMembership.objects.select_for_update().select_related("project", "user")
+
+
 def _lock_membership_for_role_change(actor, membership, role):
     """Shared start of assign_role and revoke_role: lock, permission, and state checks."""
-    # Lock the row so concurrent role changes and removal of this member run one at a time.
-    membership = (
-        ProjectMembership.objects.select_for_update()
-        .select_related("project", "user")
-        .get(pk=membership.pk)
-    )
+    # Concurrent role changes, removal, and ownership transfer run one at a time.
+    membership = _locked_memberships().get(pk=membership.pk)
     project = membership.project
     require_permission(actor, project, "project.manage_roles")
     ensure_project_writable(project)
@@ -328,7 +334,10 @@ def close_project(actor, project):
 
 @transaction.atomic
 def reopen_project(actor, project):
-    """Reopen a closed project; owner only. The only write a closed project allows."""
+    """Reopen a closed project; owner only. The only write a closed project allows.
+
+    Raises ValidationError when the project is not closed.
+    """
     project = _lock_project_as_owner(actor, project)
     if not project.is_closed:
         raise ValidationError("The project is not closed.")
@@ -392,11 +401,7 @@ def remove_member(actor, membership):
     Returns the released tasks. Raises ValidationError for the owner, an inactive
     membership, or a closed project.
     """
-    membership = (
-        ProjectMembership.objects.select_for_update()
-        .select_related("project", "user")
-        .get(pk=membership.pk)
-    )
+    membership = _locked_memberships().get(pk=membership.pk)
     require_permission(actor, membership.project, "project.manage_members")
     ensure_project_writable(membership.project)
     return _end_membership(actor, membership, EventType.MEMBERSHIP_REMOVED, "removed")
@@ -410,8 +415,7 @@ def leave_project(actor, project):
     ValidationError for the owner or a closed project.
     """
     membership = (
-        ProjectMembership.objects.select_for_update()
-        .select_related("project", "user")
+        _locked_memberships()
         .filter(project=project, user=actor, status=ProjectMembership.Status.ACTIVE)
         .first()
     )

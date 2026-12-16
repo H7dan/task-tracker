@@ -179,7 +179,7 @@ A task has three participant fields:
 | Ready for testing, Testing in progress | Equals `tester`; empty means testing pool |
 | Production, Closed | Empty |
 
-`In progress` and `Testing in progress` always require an assignee. Every assigned user must be an active member of the same project with the role the phase requires: `task_creator` or `manager` for `Draft`, `developer` for development phases, and `tester` for testing phases.
+`In progress` and `Testing in progress` always require an assignee. Every assigned user must be an active member of the same project with the role the phase requires: `task_creator` or `manager` for `Draft`, `developer` for development phases, and `tester` for testing phases. A user holding both roles may be the `developer` and the `tester` of the same task, so a small team can test its own work.
 
 `assigned_at` records when `assignee` last changed, including entering a pool. Task lists are sorted by it by default and show it as the time the task has been in its current place.
 

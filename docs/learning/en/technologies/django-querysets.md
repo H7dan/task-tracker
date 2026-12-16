@@ -74,6 +74,20 @@ An empty title is the empty string `""`, not `NULL`, so it would come first. `Nu
 
 The last sort key is always `pk`. Without a unique last key, rows with equal values may come back in any order, and a task could appear on two pages or on none (see [Pagination](django-pagination.md)).
 
+## A value from another table per row: `Subquery` and `OuterRef`
+
+Sorting tasks by assignee needs the assignee's member number, which lives in `ProjectMembership`, not in `Task` or `User`. A subquery reads it for each task row:
+
+```python
+Subquery(
+    ProjectMembership.objects.filter(project=OuterRef("project"), user=OuterRef("assignee")).values(
+        "number"
+    )
+)
+```
+
+`OuterRef("project")` means "the `project` column of the outer row", here the task being sorted. `.values("number")` makes the subquery return one column; it must also return at most one row, which the unique `(project, user)` pair guarantees. The expression can be used in `order_by`, `annotate`, or `filter` like any field. See `SORTS` in [tasks/selectors.py](../../../../tasks/selectors.py).
+
 ## One related row per object: `Prefetch` with a slice
 
 The release marker needs only the **latest** matching audit event of each task. `prefetch_related("audit_events")` would load all events of every task. A `Prefetch` object with a filtered, ordered, and sliced queryset loads one per task:

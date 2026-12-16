@@ -444,6 +444,19 @@ def test_tester_claims_from_testing_pool(team, task_in):
     )
 
 
+def test_developer_may_test_their_own_task(team, task_in):
+    # Allowed by Assignment rules: small teams have one person for both roles.
+    team.dev_membership.roles.create(role=Role.TESTER)
+    task = task_in(Status.READY_FOR_TESTING, developer=team.dev)
+
+    services.claim_task(actor=team.dev, task=task)
+    transition(task, team.dev, Status.TESTING)
+    transition(task, team.dev, Status.PRODUCTION)
+
+    task.refresh_from_db()
+    assert (task.status, task.developer, task.tester) == (Status.PRODUCTION, team.dev, team.dev)
+
+
 @pytest.mark.parametrize(
     ("status", "actor_name"),
     [

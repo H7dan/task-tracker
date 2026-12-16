@@ -24,6 +24,7 @@
 | 1.8 | [Список задач и журнал аудита](steps/1.8-task-list-and-audit-log.md) |
 | 1.9 | [Имена участников](steps/1.9-member-names.md) |
 | 1.10 | [Внешний вид](steps/1.10-visual-design.md) |
+| 1.11 | [Приёмка Phase 1](steps/1.11-phase-1-acceptance.md) |
 
 ## Технологии
 
@@ -48,8 +49,8 @@
 - [Аутентификация](technologies/django-auth.md) — хеширование паролей, сессии, встроенные представления, ссылки сброса
 - [Подписанные токены](technologies/django-signing.md) — `django.core.signing` для подтверждения email
 - [Отправка писем](technologies/django-email.md) — бэкенды, `transaction.on_commit`, письма в тестах
-- [Транзакции и блокировки строк](technologies/django-transactions.md) — `atomic`, savepoint, `IntegrityError`, `select_for_update` и `of`, порядок блокировок, строка, которую запрос пока не находит, тест гонки
+- [Транзакции и блокировки строк](technologies/django-transactions.md) — `atomic`, savepoint, `IntegrityError`, `select_for_update` и `of`, намеренная блокировка присоединённой строки, порядок блокировок, строка, которую запрос пока не находит, тест гонки
 - [Модели и связи](technologies/django-models.md) — `ForeignKey`, `on_delete`, `TextChoices`, ограничения на несколько столбцов и с условием, NULL в check-ограничениях, `JSONField`
-- [QuerySet](technologies/django-querysets.md) — ленивые запросы, фильтрация через связи, N+1, сортировка через `Case` и `nulls_last`, `Prefetch` со срезом, свои QuerySet
+- [QuerySet](technologies/django-querysets.md) — ленивые запросы, фильтрация через связи, N+1, сортировка через `Case` и `nulls_last`, `Subquery` и `OuterRef`, `Prefetch` со срезом, свои QuerySet
 - [Пагинация](technologies/django-pagination.md) — `Paginator`, `get_page`, устойчивый порядок
 - [Хранилище браузера](technologies/browser-storage.md) — `localStorage`, `sessionStorage` и cookies, почему сервер им не доверяет, `location.replace`, черновик комментария, ключи, общие с Django Admin

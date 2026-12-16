@@ -75,5 +75,5 @@ Documentation for a phase is ready for coding when:
 
 - no open question is marked as blocking that phase;
 - every transition, permission, and page of the phase is described in one place;
-- every model field of the phase has a type and every service has its checks and effects listed (complete error lists are tracked in [Innovations](innovations/README.md));
+- every model field of the phase has a type and every service has its checks and effects listed (complete error lists may wait for the code and then live in the service docstrings);
 - high-level and low-level documents do not contradict each other.

@@ -24,6 +24,7 @@ Russian translation: [learning/ru](../ru/README.md).
 | 1.8 | [Task list and audit log](steps/1.8-task-list-and-audit-log.md) |
 | 1.9 | [Member names](steps/1.9-member-names.md) |
 | 1.10 | [Visual design](steps/1.10-visual-design.md) |
+| 1.11 | [Phase 1 acceptance](steps/1.11-phase-1-acceptance.md) |
 
 ## Technologies
 
@@ -48,8 +49,8 @@ Detailed notes:
 - [Authentication](technologies/django-auth.md) — password hashing, sessions, built-in auth views, reset links
 - [Signed tokens](technologies/django-signing.md) — `django.core.signing` for email verification
 - [Sending email](technologies/django-email.md) — backends, `transaction.on_commit`, email in tests
-- [Transactions and row locks](technologies/django-transactions.md) — `atomic`, savepoints, `IntegrityError`, `select_for_update` and `of`, lock order, a row the query does not find yet, testing a race
+- [Transactions and row locks](technologies/django-transactions.md) — `atomic`, savepoints, `IntegrityError`, `select_for_update` and `of`, a joined row locked on purpose, lock order, a row the query does not find yet, testing a race
 - [Models and relations](technologies/django-models.md) — `ForeignKey`, `on_delete`, `TextChoices`, multi-column and conditional constraints, NULL in check constraints, `JSONField`
-- [QuerySets](technologies/django-querysets.md) — lazy queries, filtering across relations, N+1, sorting with `Case` and `nulls_last`, `Prefetch` with a slice, custom QuerySets
+- [QuerySets](technologies/django-querysets.md) — lazy queries, filtering across relations, N+1, sorting with `Case` and `nulls_last`, `Subquery` and `OuterRef`, `Prefetch` with a slice, custom QuerySets
 - [Pagination](technologies/django-pagination.md) — `Paginator`, `get_page`, stable order
 - [Browser storage](technologies/browser-storage.md) — `localStorage`, `sessionStorage`, and cookies, why the server never trusts them, `location.replace`, an unsent comment draft, keys shared with Django Admin

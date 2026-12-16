@@ -12,6 +12,9 @@ from django.core.exceptions import ValidationError
 from django.db import connection
 
 from projects import services
+from projects.models import MembershipRole
+
+Role = MembershipRole.Role
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -92,3 +95,49 @@ def test_users_joining_at_once_get_different_member_numbers(make_project, make_u
     results = run_together(accept_one, 2)
 
     assert sorted(m.number for m in results) == [2, 3]
+
+
+@pytest.mark.parametrize(
+    "end_admin",
+    [
+        lambda owner, membership: services.remove_member(actor=owner, membership=membership),
+        lambda owner, membership: services.revoke_role(
+            actor=owner, membership=membership, role=Role.PROJECT_ADMIN
+        ),
+    ],
+    ids=["removal", "role_revocation"],
+)
+def test_transfer_during_admin_loss_keeps_an_owner_who_is_an_admin(
+    make_project, make_user, add_member, monkeypatch, end_admin
+):
+    project = make_project()
+    owner = project.owner
+    membership = add_member(project, make_user("bob"), Role.PROJECT_ADMIN)
+    # Widen both windows: transfer pauses after its admin check, the admin loss after its
+    # owner check. Without a shared lock each passes its check and both commit.
+    real_has_role, real_release = services.has_role, services.release_member_tasks
+
+    def slow_has_role(*args):
+        result = real_has_role(*args)
+        time.sleep(0.3)
+        return result
+
+    def slow_release(**kwargs):
+        time.sleep(0.3)
+        return real_release(**kwargs)
+
+    monkeypatch.setattr(services, "has_role", slow_has_role)
+    monkeypatch.setattr(services, "release_member_tasks", slow_release)
+    calls = iter(
+        [
+            lambda: services.transfer_ownership(
+                actor=owner, project=project, new_owner=membership.user
+            ),
+            lambda: end_admin(owner, membership),
+        ]
+    )
+
+    run_together(lambda: next(calls)(), 2)
+
+    project.refresh_from_db()
+    assert real_has_role(project.owner, project, Role.PROJECT_ADMIN)

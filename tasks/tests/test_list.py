@@ -139,6 +139,20 @@ def test_sort_by_column(sortable, sort, order):
     assert [task.pk for task in tasks] == [pks[i] for i in order]
 
 
+def test_assignees_without_a_name_sort_by_member_number(team, task_in):
+    # Shown as "Member 4" and "Member 5"; account codes in the opposite order must not matter.
+    team.dev.account_code, team.dev2.account_code = "ZZZZZZZZZZ", "AAAAAAAAAA"
+    team.dev.save()
+    team.dev2.save()
+    second = task_in(Status.TODO, team.dev2, team.dev2)
+    first = task_in(Status.TODO, team.dev, team.dev)
+
+    tasks = sort_tasks(project_tasks(team.dev, team.project), "assignee")
+
+    assert team.dev_membership.number < team.dev2_membership.number
+    assert [task.pk for task in tasks] == [first.pk, second.pk]
+
+
 def test_ties_are_broken_by_id(team, task_in):
     first, second = task_in(Status.DRAFT, team.creator), task_in(Status.DRAFT, team.creator)
 

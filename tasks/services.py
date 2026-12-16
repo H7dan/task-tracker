@@ -232,6 +232,8 @@ def set_tester(actor, task, tester):
 
     Requires task.assign; allowed in To do, In progress, and Rework. The tester must hold
     the tester role. Choosing the current tester changes nothing and records nothing.
+    Raises ValidationError for a status after development, a missing role, or a closed
+    project.
     """
     _lock_memberships(task, tester)
     task = _lock_task(task)

@@ -1,6 +1,6 @@
 """Membership-scoped task querysets: views load tasks only through them."""
 
-from django.db.models import Case, F, Prefetch, Q, Value, When
+from django.db.models import Case, F, OuterRef, Prefetch, Q, Subquery, Value, When
 from django.db.models.functions import NullIf
 
 from audit.models import AuditEvent
@@ -94,7 +94,16 @@ SORTS = {
     "title": [NullIf("title", Value(""))],
     "status": [_rank("status", Task.Status.values)],
     "priority": [_rank("priority", Task.Priority.values)],
-    "assignee": [F("assignee__first_name"), F("assignee__last_name"), F("assignee__account_code")],
+    # Members without a name are shown as "Member N", so the member number comes last.
+    "assignee": [
+        F("assignee__first_name"),
+        F("assignee__last_name"),
+        Subquery(
+            ProjectMembership.objects.filter(
+                project=OuterRef("project"), user=OuterRef("assignee")
+            ).values("number")
+        ),
+    ],
     "due_date": [F("due_date")],
     "since": [F("assigned_at")],
 }

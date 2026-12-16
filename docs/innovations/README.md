@@ -8,13 +8,13 @@ When work on an item starts, decide its questions, write its rules into the owni
 
 Needed soon after the core works.
 
-- **Service error lists.** Complete the error list of every Phase 1 service in [Phase 1 services](../low-level/phase-1/services.md) once the base implementation exists.
 - **Account deactivation.** Is deactivation performed only by a Django system administrator? What happens to the user's memberships, owned projects, and assigned tasks?
 - **Invitation emails and in-app notifications.**
   - Should invitations also be sent by email?
   - Is an in-app notification center with read and unread states needed?
   - Should users receive a reminder before an invitation expires?
   - Should project administrators see invitation delivery and viewing status?
+  - Should a user be able to decline an invitation explicitly instead of letting it expire?
 
 ## Medium
 
@@ -25,6 +25,9 @@ Needed soon after the core works.
   - Are contact groups, aliases, or favorites needed?
 - **Advanced task list filtering and sorting.** A rough idea, to be refined before work starts: pick the values to show in a column, such as only `Rework` and `Testing in progress` or only `high` priority, and sort within that selection. Is it combined with the filter tabs or a separate control? Is the selection kept in the URL and in [browser storage](../architecture.md#browser-storage)?
 - **Direct messages between users**, started from the profile card of a project member (step 1.9). Who may write to whom, and are messages limited to shared projects? Are they delivered by email, in the application, or both? Related to contacts and real-time chat.
+- **Reassignment reasons.** Should a manager's reassignment require a reason and notify the previous assignee? Depends on notifications.
+- **Per-project task numbers** such as `PRJ-12` instead of the global `Task #<id>`.
+- **Password recovery without a verified email.** Today a Django system administrator sets a new password ([Requirements](../requirements.md#users-and-accounts)); is a self-service or project-administrator process needed?
 - **Grace period for leaving** a project or company, such as 3 days, before access ends. Requires scheduled background jobs.
 - **Client notifications.** Do clients need email notifications about task progress?
 - **Subtasks and dependencies.**
@@ -34,6 +37,9 @@ Needed soon after the core works.
 
 ## Low
 
+- **Claim and start in one action** for pooled tasks; today they are separate operations ([Assignment rules](../roles-and-workflow.md#assignment-rules)).
+- **Assignment acknowledgement.** Should an assigned user explicitly accept or reject an assignment?
+- **Account code regeneration.** Can users replace their account code, for example after sharing it too widely?
 - **API integrations.**
 - **Time tracking.**
 - **Real-time chat.**

@@ -126,7 +126,7 @@ Coordination rows:
 - the memberships of the users who may join the task, then the task, for claiming, assignment, and status changes; a user joining a task is not yet among the member's tasks that a release locks, so only the shared membership lock keeps a removal or role revocation from missing that task;
 - the invitation, the invitee, and then the project for invitation acceptance; the project lock gives a new member the next free [member number](data-model.md#projectmembership);
 - the project or company for ownership transfer, closing, and reopening;
-- the membership, then the member's active tasks, for removal, leaving, and role revocation; the fixed order prevents deadlocks with concurrent status changes.
+- the membership together with its project, then the member's active tasks, for removal, leaving, and role revocation; the fixed order prevents deadlocks with concurrent status changes, and the project lock keeps ownership transfer from choosing a member who is losing `project_admin` at the same moment.
 
 ## Services
 

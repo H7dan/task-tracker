@@ -15,7 +15,7 @@ A project-based task manager for managers, developers, testers, administrators, 
 
 - A user registers with a unique login and a password and can sign in immediately.
 - The profile asks the user to add and confirm an email, and every page reminds them until it is confirmed. One email may be used by several accounts.
-- Passwords are stored only as hashes. A forgotten password is reset through a link sent to the confirmed email. An account without a confirmed email cannot recover its password by itself.
+- Passwords are stored only as hashes. A forgotten password is reset through a link sent to the confirmed email. An account without a confirmed email cannot recover its password by itself; a Django system administrator sets a new one with `manage.py changepassword`.
 - Each account receives a public account code of 10 characters, such as `K7MPX3QHRT`. Other users use it to send invitations; it is never a credential. The code is shown only in the user's own profile, because it is needed only to receive invitations.
 - Users edit their own first name, last name, and password. A new account has no name.
 - The login is used only to sign in and is shown only in the user's own profile.
