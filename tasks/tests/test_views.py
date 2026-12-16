@@ -262,7 +262,7 @@ def test_list_shows_since_column(client, task):
 
     content = client.get(reverse("task_list", args=[task.project_id])).content.decode()
 
-    assert "<th>Since</th>" in content
+    assert 'sort=since">Since</a>' in content
 
 
 def test_detail_renders_action_dialogs_with_prefilled_comment(client, task):

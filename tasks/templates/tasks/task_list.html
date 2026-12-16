@@ -1,10 +1,9 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Tasks · {{ project.name }}{% endblock %}
 {% block content %}
   <h1>{{ project.name }}{% if project.is_closed %} (closed){% endif %}</h1>
-  <p class="project-nav">
-    <a href="{% url 'project_members' project.pk %}">Members</a>
-  </p>
+  {% include "projects/_project_nav.html" with active="tasks" %}
 
   <h2>Tasks</h2>
   {% if can_create %}
@@ -13,28 +12,46 @@
       {% csrf_token %}<button type="submit">Create task</button>
     </form>
   {% endif %}
+
+  {# filter and sort are checked against fixed lists in the view, so they are safe in URLs. #}
+  <nav class="tabs" aria-label="Task filters">
+    {% for key, label in filters.items %}
+      {% if key == filter %}<span aria-current="page">{{ label }}</span>{% else %}<a href="?filter={{ key }}&sort={{ sort }}">{{ label }}</a>{% endif %}
+    {% endfor %}
+  </nav>
+
   <table>
-    <tr><th>Task</th><th>Status</th><th>Priority</th><th>Assignee</th><th>Due date</th><th>Since</th></tr>
+    <tr>
+      {% for header in headers %}
+        <th><a href="?filter={{ filter }}&sort={{ header.sort }}">{{ header.label }}</a> {{ header.arrow }}</th>
+      {% endfor %}
+    </tr>
     {% for task in page %}
       <tr>
         <td><a href="{% url 'task_detail' project.pk task.pk %}">{{ task.display_name }}</a></td>
         <td>{{ task.get_status_display }}</td>
         <td>{{ task.get_priority_display }}</td>
-        <td>{% include "tasks/_assignee.html" %}</td>
+        <td>
+          {% include "tasks/_assignee.html" %}
+          {% if is_pool and task.release %}<br><small>Released from {{ task.release.user }}: {{ task.release.cause }}</small>{% endif %}
+        </td>
         <td>{{ task.due_date|date:"Y-m-d"|default:"—" }}</td>
-        {# assigned_at: when the task got its assignee or entered its pool; the list order. #}
+        {# assigned_at: when the task got its assignee or entered its pool. #}
         <td>{{ task.assigned_at|date:"Y-m-d H:i" }}</td>
       </tr>
     {% empty %}
-      <tr><td colspan="6">No tasks yet.</td></tr>
+      <tr><td colspan="6">No tasks here.</td></tr>
     {% endfor %}
   </table>
 
   {% if page.has_other_pages %}
     <p>
-      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}
+      {% if page.has_previous %}<a href="?filter={{ filter }}&sort={{ sort }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}
       Page {{ page.number }} of {{ page.paginator.num_pages }}
-      {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Next</a>{% endif %}
+      {% if page.has_next %}<a href="?filter={{ filter }}&sort={{ sort }}&page={{ page.next_page_number }}">Next</a>{% endif %}
     </p>
   {% endif %}
+{% endblock %}
+{% block scripts %}
+  <script src="{% static 'js/task-filter.js' %}" data-project="{{ project.pk }}"></script>
 {% endblock %}

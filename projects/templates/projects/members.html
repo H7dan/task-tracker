@@ -3,12 +3,7 @@
 {% block title %}Members · {{ project.name }}{% endblock %}
 {% block content %}
   <h1>{{ project.name }}{% if project.is_closed %} (closed){% endif %}</h1>
-  <p class="project-nav">
-    <a href="{% url 'task_list' project.pk %}">Tasks</a>
-    {% if "project.edit_settings" in permissions %}
-      · <a href="{% url 'project_settings' project.pk %}">Settings</a>
-    {% endif %}
-  </p>
+  {% include "projects/_project_nav.html" with active="members" %}
 
   {% if invite_form %}
     {# Shown only with project.manage_members in an open project; the server checks it again. #}

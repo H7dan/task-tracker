@@ -21,6 +21,7 @@ Russian translation: [learning/ru](../ru/README.md).
 | 1.5 | [Tasks](steps/1.5-tasks.md) |
 | 1.6 | [Task lifecycle](steps/1.6-task-lifecycle.md) |
 | 1.7 | [Member removal and ownership](steps/1.7-member-removal-and-ownership.md) |
+| 1.8 | [Task list and audit log](steps/1.8-task-list-and-audit-log.md) |
 
 ## Technologies
 
@@ -47,5 +48,6 @@ Detailed notes:
 - [Sending email](technologies/django-email.md) — backends, `transaction.on_commit`, email in tests
 - [Transactions and row locks](technologies/django-transactions.md) — `atomic`, savepoints, `IntegrityError`, `select_for_update` and `of`, lock order, a row the query does not find yet, testing a race
 - [Models and relations](technologies/django-models.md) — `ForeignKey`, `on_delete`, `TextChoices`, multi-column and conditional constraints, NULL in check constraints, `JSONField`
-- [QuerySets](technologies/django-querysets.md) — lazy queries, filtering across relations, N+1, custom QuerySets
+- [QuerySets](technologies/django-querysets.md) — lazy queries, filtering across relations, N+1, sorting with `Case` and `nulls_last`, `Prefetch` with a slice, custom QuerySets
 - [Pagination](technologies/django-pagination.md) — `Paginator`, `get_page`, stable order
+- [Browser storage](technologies/browser-storage.md) — `localStorage`, `sessionStorage`, and cookies, why the server never trusts them, `location.replace`

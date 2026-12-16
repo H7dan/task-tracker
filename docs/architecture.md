@@ -64,8 +64,23 @@ Email is optional for users. It is used for verification, password reset, and no
 
 Interface preferences whose loss or manual editing changes only how a page looks are kept in the browser, not in the database. This needs no models, migrations, or services and works before sign-in.
 
-- `localStorage`: the theme (`theme`: `light` or `dark`; the system theme while unset) and the last task list filter of each project.
-- `sessionStorage`: the unsent comment of a status transition, kept until the transition is submitted.
+This table is the complete list of what the application keeps in the browser. A new key is added here before it is used.
+
+| Key | Storage | Value | Written by |
+|---|---|---|---|
+| `theme` | `localStorage` | `light` or `dark`; the system theme while unset | `static/js/theme.js` |
+| `taskFilter:<project id>` | `localStorage` | The last task list filter of the project, such as `testing_pool`; opened when the list URL has no `filter` | `static/js/task-filter.js` |
+| Unsent transition comment (step 1.9) | `sessionStorage` | The comment typed in a status transition form, kept until the transition is submitted | — |
+
+`localStorage` stays until the user clears it; `sessionStorage` ends with the browser tab.
+
+Django also sets cookies. They carry no preferences and are listed here so that everything kept in the browser is in one place; their security settings are part of [External hardening](#security-layers) (Phase 4).
+
+| Cookie | Value | Set by |
+|---|---|---|
+| `sessionid` | The session key of a signed-in user; `HttpOnly`, so scripts cannot read it | `django.contrib.sessions` |
+| `csrftoken` | The CSRF secret that every POST form must match | `CsrfViewMiddleware` |
+| `messages` | Signed one-time messages, such as "Task saved.", until the next page shows them | `django.contrib.messages` |
 
 Rules:
 

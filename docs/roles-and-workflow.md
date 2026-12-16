@@ -231,7 +231,7 @@ A released task is marked with the previous assignee and the reason on its page 
 - The task list opens with the `My tasks` filter: active tasks where the user is the `assignee`, `developer`, or `tester`.
 - Other filters: all tasks, draft pool, development pool, testing pool, and completed tasks.
 - The draft pool contains unassigned `Draft` tasks. The development pool contains unassigned `To do` and `Rework` tasks. The testing pool contains unassigned `Ready for testing` tasks. Pools are queries, not separate storage.
-- Every list is sorted by `assigned_at`, newest first, by default. The user can sort a list by any of its columns in either direction; priority sorts by importance, not alphabetically, and tasks without a due date come last.
+- Every list is sorted by `assigned_at`, newest first, by default. The user can sort a list by any of its columns in either direction; priority sorts by importance and status by workflow order (Draft first, Closed last), not alphabetically; tasks without a title, due date, or assignee come last in both directions.
 - Completed tasks are `Production` and `Closed`.
 - Filters change only the displayed list and never grant or restrict access.
 

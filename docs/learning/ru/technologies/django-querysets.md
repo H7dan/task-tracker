@@ -46,6 +46,48 @@ project.memberships.select_related("user").prefetch_related("roles")
 
 После этого `membership.roles.all()` берёт уже загруженные данные. Новый `.filter()` на нём снова пойдёт в базу.
 
+## Сортировка по смыслу: `Case` и `When`
+
+`order_by("priority")` сортирует сохранённые коды по алфавиту: `critical`, `high`, `low`, `medium`. Чтобы сортировать по важности, запрос назначает каждому значению число и сортирует по числу ([tasks/selectors.py](../../../../tasks/selectors.py)):
+
+```python
+def _rank(field, values):
+    return Case(*(When(**{field: value}, then=Value(i)) for i, value in enumerate(values)))
+
+
+_rank("priority", ["low", "medium", "high", "critical"])
+# SQL: CASE WHEN priority = 'low' THEN 0 WHEN priority = 'medium' THEN 1 ... END
+```
+
+`Case` — это SQL-конструкция «если … то …» внутри запроса. Тот же хелпер сортирует статусы в порядке workflow, потому что `Task.Status.values` перечисляет их от Draft до Closed.
+
+## Пустые значения при сортировке: `nulls_last`
+
+PostgreSQL ставит `NULL` **после** остальных значений при сортировке по возрастанию и **перед** ними при сортировке по убыванию. Чтобы задачи без срока были в конце в обоих направлениях, выражение говорит это явно:
+
+```python
+F("due_date").asc(nulls_last=True)
+F("due_date").desc(nulls_last=True)
+```
+
+Пустое название — это пустая строка `""`, а не `NULL`, поэтому оно оказалось бы первым. `NullIf("title", Value(""))` превращает `""` в `NULL` внутри запроса, и `nulls_last` переносит его в конец.
+
+Последний ключ сортировки — всегда `pk`. Без уникального последнего ключа строки с равными значениями могут приходить в любом порядке, и задача может попасть на две страницы или ни на одну (см. [Пагинация](django-pagination.md)).
+
+## Одна связанная строка на объект: `Prefetch` со срезом
+
+Маркеру освобождения нужно только **последнее** подходящее событие аудита каждой задачи. `prefetch_related("audit_events")` загрузил бы все события всех задач. Объект `Prefetch` с отфильтрованным, отсортированным и обрезанным queryset загружает по одному на задачу:
+
+```python
+tasks.prefetch_related(
+    Prefetch(
+        "audit_events", queryset=events.order_by("-created_at")[:1], to_attr="_assignee_events"
+    )
+)
+```
+
+Django превращает срез в оконную функцию (`ROW_NUMBER() OVER (PARTITION BY task_id …)`), поэтому это по-прежнему **один** дополнительный запрос на всю страницу. `to_attr` сохраняет результат обычным списком в каждой задаче. Тест считает запросы фикстурой `django_assert_num_queries` из pytest-django, так что изменение, которое вернёт N+1, его уронит.
+
 ## Свой QuerySet и менеджер
 
 `Model.objects` — это **менеджер** (manager): объект, который создаёт QuerySet. Модели можно дать свой класс QuerySet ([audit/models.py](../../../../audit/models.py)):
@@ -69,3 +111,5 @@ class AuditEvent(models.Model):
 - https://docs.djangoproject.com/en/6.1/topics/db/queries/
 - https://docs.djangoproject.com/en/6.1/ref/models/querysets/#select-related
 - https://docs.djangoproject.com/en/6.1/topics/db/managers/
+- https://docs.djangoproject.com/en/6.1/ref/models/conditional-expressions/
+- https://docs.djangoproject.com/en/6.1/ref/models/querysets/#prefetch-objects

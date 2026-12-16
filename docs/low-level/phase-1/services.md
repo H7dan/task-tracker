@@ -69,19 +69,21 @@ During a transition, `task.assigned` is recorded with reason `assign` when the a
 
 ## Task list querysets
 
-`project_tasks(user, project)` (step 1.5), `member_open_tasks(membership)`, and `release_marker(task)` (step 1.7) are in [tasks/selectors.py](../../../tasks/selectors.py). Step 1.8 adds on top of them:
+Implemented in steps 1.5, 1.7, and 1.8 in [tasks/selectors.py](../../../tasks/selectors.py); details are in the docstrings.
 
-- Filters: `my` (default), `all`, `draft_pool`, `development_pool`, `testing_pool`, `completed`, as defined in [Task visibility](../../roles-and-workflow.md#task-visibility).
-- Sorting: `sort` is one of `title`, `status`, `priority`, `assignee`, `due_date`, `since` (default), with a `-` prefix for descending; `priority` uses a `Case` expression for importance order, `due_date` puts empty dates last, and `pk` breaks ties so pagination stays stable.
-- `with_release_marker(queryset)` annotates each pooled task with the same event `release_marker(task)` uses on the task page: the latest `task.assigned` event without `field` and with a reason other than `tester`; when its reason is `release`, the list shows the previous assignee and the `cause`.
+| Name | Purpose |
+|---|---|
+| `project_tasks(user, project)` | The project's tasks for an active member, otherwise none; every task view starts here |
+| `member_open_tasks(membership)`, `open_tasks_by_member(project)` | Active tasks of a member, for the removal and leave dialogs |
+| `FILTERS`, `filter_tasks(tasks, user, name)` | The filter tabs from [Task visibility](../../roles-and-workflow.md#task-visibility) |
+| `SORTS`, `sort_tasks(tasks, sort)` | Sorting by a list column, `-` prefix for descending. Priority sorts by importance and status by workflow order; empty titles, due dates, and assignees come last in both directions; `pk` breaks ties |
+| `with_release_marker(tasks)`, `release_marker(task)` | The release marker of a pooled task; `with_release_marker` prefetches the needed event for a whole page in one query |
 
 ## audit
 
-Implemented in step 1.3: `record_event(event_type, project, actor, target, *, affected_user=None, changes=None) -> AuditEvent` in [audit/services.py](../../../audit/services.py); step 1.5 added the `task` keyword argument.
+Implemented in steps 1.3, 1.5, and 1.8; details are in the docstrings.
 
-### `project_events_visible_to(user, project) -> QuerySet[AuditEvent]`
-
-- Returns every event for members with `project.view_full_audit`.
-- Returns events with a task or with `affected_user=user` for other active members.
-- Returns an empty queryset for non-members.
-- Ordered by `-created_at`.
+| Function | Purpose |
+|---|---|
+| `record_event(event_type, project, actor, target, *, affected_user=None, changes=None, task=None) -> AuditEvent` | The only way to write an event, inside the service transaction ([audit/services.py](../../../audit/services.py)) |
+| `project_events_visible_to(user, project)` | The project events the user may see per [Audit log access](../../data-model.md#audit-log-access), newest first ([audit/selectors.py](../../../audit/selectors.py)) |

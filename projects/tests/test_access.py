@@ -1,3 +1,6 @@
+import re
+from pathlib import Path
+
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.utils import timezone
@@ -18,6 +21,21 @@ pytestmark = pytest.mark.django_db
 
 def test_every_role_has_a_mapping():
     assert set(ROLE_PERMISSIONS) == set(Role.values)
+
+
+def documented_role_permissions():
+    """The "Role mapping" table of docs/low-level/phase-1/permissions.md as a dict."""
+    doc = Path(__file__).resolve().parents[2] / "docs/low-level/phase-1/permissions.md"
+    section = doc.read_text(encoding="utf-8").split("## Role mapping")[1].split("\n## ")[0]
+    mapping = {}
+    for role, codes in re.findall(r"^\| `(\w+)` \| (.+) \|$", section, re.MULTILINE):
+        mapping[role] = set(re.findall(r"`([\w.]+)`", codes))
+    return mapping
+
+
+def test_role_permissions_match_the_documentation():
+    # Roles are rules from the documents; this catches the code and the table drifting apart.
+    assert ROLE_PERMISSIONS == documented_role_permissions()
 
 
 def test_project_admin_has_no_task_permissions():

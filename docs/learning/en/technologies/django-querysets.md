@@ -46,6 +46,48 @@ project.memberships.select_related("user").prefetch_related("roles")
 
 After that, `membership.roles.all()` uses the loaded data. A new `.filter()` on it would query again.
 
+## Sorting by meaning: `Case` and `When`
+
+`order_by("priority")` sorts the stored codes alphabetically: `critical`, `high`, `low`, `medium`. To sort by importance, the query gives each value a number and sorts by the number ([tasks/selectors.py](../../../../tasks/selectors.py)):
+
+```python
+def _rank(field, values):
+    return Case(*(When(**{field: value}, then=Value(i)) for i, value in enumerate(values)))
+
+
+_rank("priority", ["low", "medium", "high", "critical"])
+# SQL: CASE WHEN priority = 'low' THEN 0 WHEN priority = 'medium' THEN 1 ... END
+```
+
+`Case` is SQL's "if … then …" inside a query. The same helper sorts statuses in workflow order, because `Task.Status.values` lists them from Draft to Closed.
+
+## Empty values in ordering: `nulls_last`
+
+PostgreSQL puts `NULL` **after** other values in ascending order and **before** them in descending order. To keep tasks without a due date at the end in both directions, the expression says so explicitly:
+
+```python
+F("due_date").asc(nulls_last=True)
+F("due_date").desc(nulls_last=True)
+```
+
+An empty title is the empty string `""`, not `NULL`, so it would come first. `NullIf("title", Value(""))` turns `""` into `NULL` inside the query, and `nulls_last` moves it to the end.
+
+The last sort key is always `pk`. Without a unique last key, rows with equal values may come back in any order, and a task could appear on two pages or on none (see [Pagination](django-pagination.md)).
+
+## One related row per object: `Prefetch` with a slice
+
+The release marker needs only the **latest** matching audit event of each task. `prefetch_related("audit_events")` would load all events of every task. A `Prefetch` object with a filtered, ordered, and sliced queryset loads one per task:
+
+```python
+tasks.prefetch_related(
+    Prefetch(
+        "audit_events", queryset=events.order_by("-created_at")[:1], to_attr="_assignee_events"
+    )
+)
+```
+
+Django turns the slice into a window function (`ROW_NUMBER() OVER (PARTITION BY task_id …)`), so it is still **one** extra query for the whole page. `to_attr` stores the result as a plain list on each task. A test counts the queries with pytest-django's `django_assert_num_queries` fixture, so a change that brings back N+1 fails.
+
 ## Custom QuerySet and manager
 
 `Model.objects` is a **manager**: the object that creates QuerySets. You can give a model your own QuerySet class ([audit/models.py](../../../../audit/models.py)):
@@ -69,3 +111,5 @@ This protects only against mistakes in Python code. A direct SQL statement can s
 - https://docs.djangoproject.com/en/6.1/topics/db/queries/
 - https://docs.djangoproject.com/en/6.1/ref/models/querysets/#select-related
 - https://docs.djangoproject.com/en/6.1/topics/db/managers/
+- https://docs.djangoproject.com/en/6.1/ref/models/conditional-expressions/
+- https://docs.djangoproject.com/en/6.1/ref/models/querysets/#prefetch-objects

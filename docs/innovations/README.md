@@ -23,6 +23,8 @@ Needed soon after the core works.
   - Can invitations be restricted to accepted contacts?
   - What profile information is visible before and after becoming contacts?
   - Are contact groups, aliases, or favorites needed?
+- **Advanced task list filtering and sorting.** A rough idea, to be refined before work starts: pick the values to show in a column, such as only `Rework` and `Testing in progress` or only `high` priority, and sort within that selection. Is it combined with the filter tabs or a separate control? Is the selection kept in the URL and in [browser storage](../architecture.md#browser-storage)?
+- **Direct messages between users**, started from the profile card of a project member (step 1.9). Who may write to whom, and are messages limited to shared projects? Are they delivered by email, in the application, or both? Related to contacts and real-time chat.
 - **Grace period for leaving** a project or company, such as 3 days, before access ends. Requires scheduled background jobs.
 - **Client notifications.** Do clients need email notifications about task progress?
 - **Subtasks and dependencies.**

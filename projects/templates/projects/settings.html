@@ -2,7 +2,7 @@
 {% block title %}Settings · {{ project.name }}{% endblock %}
 {% block content %}
   <h1>{{ project.name }}{% if project.is_closed %} (closed){% endif %}</h1>
-  <p class="project-nav"><a href="{% url 'project_members' project.pk %}">← Members</a></p>
+  {% include "projects/_project_nav.html" with active="settings" %}
 
   {% if project.is_closed %}
     <p class="muted">The project is closed and read-only.</p>

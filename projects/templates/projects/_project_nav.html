@@ -1,0 +1,7 @@
+{# Sections of a project as tabs; the including page passes active. Settings only for those who may edit them. #}
+<nav class="project-nav" aria-label="Project sections">
+  {% if active == "tasks" %}<span aria-current="page">Tasks</span>{% else %}<a href="{% url 'task_list' project.pk %}">Tasks</a>{% endif %}
+  {% if active == "members" %}<span aria-current="page">Members</span>{% else %}<a href="{% url 'project_members' project.pk %}">Members</a>{% endif %}
+  {% if active == "audit" %}<span aria-current="page">Audit log</span>{% else %}<a href="{% url 'audit_log' project.pk %}">Audit log</a>{% endif %}
+  {% if active == "settings" %}<span aria-current="page">Settings</span>{% elif "project.edit_settings" in permissions %}<a href="{% url 'project_settings' project.pk %}">Settings</a>{% endif %}
+</nav>

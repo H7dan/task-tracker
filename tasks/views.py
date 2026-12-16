@@ -23,9 +23,29 @@ from .access import (
 )
 from .forms import AssignForm, TaskForm, TesterForm, TransitionForm, default_comment
 from .models import Task
-from .selectors import project_tasks, release_marker
+from .selectors import (
+    DEFAULT_FILTER,
+    DEFAULT_SORT,
+    FILTERS,
+    SORTS,
+    filter_tasks,
+    project_tasks,
+    release_marker,
+    sort_tasks,
+    with_release_marker,
+)
 
 PAGE_SIZE = 50
+
+# Task list columns: sort key and header label.
+COLUMNS = [
+    ("title", "Task"),
+    ("status", "Status"),
+    ("priority", "Priority"),
+    ("assignee", "Assignee"),
+    ("due_date", "Due date"),
+    ("since", "Since"),
+]
 
 
 def _get_project(request, project_id):
@@ -40,14 +60,48 @@ def _get_task(request, project_id, task_id):
     return project, task
 
 
+def _sort_headers(sort):
+    """Column headers: a click sorts by the column, a second click reverses the order."""
+    headers = []
+    for key, label in COLUMNS:
+        arrow = {key: "▲", f"-{key}": "▼"}.get(sort, "")
+        headers.append({"label": label, "sort": f"-{key}" if sort == key else key, "arrow": arrow})
+    return headers
+
+
 @login_required
 def task_list(request, project_id):
     project = _get_project(request, project_id)
-    tasks = project_tasks(request.user, project).select_related("assignee")
+    # Unknown values fall back to the defaults: the URL may come from an old bookmark.
+    current_filter = request.GET.get("filter")
+    if current_filter not in FILTERS:
+        current_filter = DEFAULT_FILTER
+    sort = request.GET.get("sort", "")
+    if sort.removeprefix("-") not in SORTS:
+        sort = DEFAULT_SORT
+    tasks = filter_tasks(
+        project_tasks(request.user, project).select_related("assignee"),
+        request.user,
+        current_filter,
+    )
+    tasks = sort_tasks(tasks, sort)
+    is_pool = current_filter.endswith("_pool")
+    if is_pool:
+        tasks = with_release_marker(tasks)
+    page = Paginator(tasks, PAGE_SIZE).get_page(request.GET.get("page"))
+    if is_pool:
+        for task in page:
+            task.release = release_marker(task)  # read from the prefetched event, no query
     permissions = member_permissions(request.user, project)
     context = {
         "project": project,
-        "page": Paginator(tasks, PAGE_SIZE).get_page(request.GET.get("page")),
+        "page": page,
+        "filter": current_filter,
+        "filters": FILTERS,
+        "sort": sort,
+        "headers": _sort_headers(sort),
+        "is_pool": is_pool,
+        "permissions": permissions,
         "can_create": "task.create" in permissions and not project.is_closed,
     }
     return render(request, "tasks/task_list.html", context)

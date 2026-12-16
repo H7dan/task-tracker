@@ -21,6 +21,7 @@
 | 1.5 | [Задачи](steps/1.5-tasks.md) |
 | 1.6 | [Жизненный цикл задачи](steps/1.6-task-lifecycle.md) |
 | 1.7 | [Удаление участников и владение проектом](steps/1.7-member-removal-and-ownership.md) |
+| 1.8 | [Список задач и журнал аудита](steps/1.8-task-list-and-audit-log.md) |
 
 ## Технологии
 
@@ -47,5 +48,6 @@
 - [Отправка писем](technologies/django-email.md) — бэкенды, `transaction.on_commit`, письма в тестах
 - [Транзакции и блокировки строк](technologies/django-transactions.md) — `atomic`, savepoint, `IntegrityError`, `select_for_update` и `of`, порядок блокировок, строка, которую запрос пока не находит, тест гонки
 - [Модели и связи](technologies/django-models.md) — `ForeignKey`, `on_delete`, `TextChoices`, ограничения на несколько столбцов и с условием, NULL в check-ограничениях, `JSONField`
-- [QuerySet](technologies/django-querysets.md) — ленивые запросы, фильтрация через связи, N+1, свои QuerySet
+- [QuerySet](technologies/django-querysets.md) — ленивые запросы, фильтрация через связи, N+1, сортировка через `Case` и `nulls_last`, `Prefetch` со срезом, свои QuerySet
 - [Пагинация](technologies/django-pagination.md) — `Paginator`, `get_page`, устойчивый порядок
+- [Хранилище браузера](technologies/browser-storage.md) — `localStorage`, `sessionStorage` и cookies, почему сервер им не доверяет, `location.replace`

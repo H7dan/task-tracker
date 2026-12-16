@@ -41,7 +41,8 @@ a {
   font-weight: 600;
   text-decoration: none;
 }
-a:hover { text-decoration: underline; }
+/* Hover shifts the color only: an underline made emphasized text look like a plain link. */
+a:hover { color: var(--text); }
 
 small, label, .helptext, .muted { color: var(--text-muted); }
 /* Checkbox labels are content (for example role names), not field captions. */
@@ -79,6 +80,31 @@ button:hover, .button:hover { filter: brightness(.95); text-decoration: none; }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0; }
 .actions form { margin: 0; }
 .actions .button { font-size: 1rem; padding: .5rem 1.2rem; }
+
+/* Filter tabs switch the view of one list, so they are one joined group, unlike separate
+   nav buttons and accent action buttons; the current tab is filled and underlined. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  gap: 0; /* overrides the page nav rule above */
+  padding: 0;
+  margin: 1rem 0;
+  border: 2px solid var(--surface);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.tabs a, .tabs [aria-current] {
+  padding: .4rem .9rem;
+  font-size: .9rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.tabs a + a, .tabs a + [aria-current], .tabs [aria-current] + a {
+  border-left: 2px solid var(--surface);
+}
+.tabs a:hover { background: color-mix(in srgb, var(--surface) 50%, transparent); }
+.tabs [aria-current] { background: var(--surface); box-shadow: inset 0 -3px 0 var(--accent); }
 
 /* Modal forms (static/js/dialogs.js). No padding on <dialog> itself: a click that lands
    on the dialog element, not on .dialog-body, is a click on the backdrop. */
@@ -131,8 +157,34 @@ form div { margin-bottom: .75rem; }
 table { border-collapse: collapse; width: 100%; }
 th, td { padding: .5rem; text-align: left; vertical-align: top; }
 th { background: var(--surface); }
-/* Links between the pages of a project, under its title: larger so they stand out. */
-.project-nav { font-size: 1.15rem; font-weight: 600; }
+/* Sections of a project, under its title: large text tabs on one line, the current one
+   underlined with the accent. They differ from the joined filter tabs of one list. */
+.project-nav {
+  gap: 0; /* overrides the page nav rule above */
+  padding: 0;
+  margin-bottom: 1rem;
+  border-bottom: 2px solid var(--surface);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.project-nav a, .project-nav [aria-current] {
+  padding: .5rem 1rem;
+  margin-bottom: -2px; /* the tab's line covers the row's line */
+  border-bottom: 3px solid transparent;
+}
+.project-nav a { color: var(--text-muted); }
+.project-nav a:hover { color: var(--text); }
+.project-nav [aria-current] { color: var(--text); border-bottom-color: var(--accent); }
+/* A wide table leaves the centered column and spans the window, 2rem from each edge
+   (more than a scrollbar, so the page never scrolls sideways). On a narrow screen it keeps
+   the column width. If it is still too wide, only the table scrolls. */
+.full-width {
+  width: max(100%, calc(100vw - 4rem));
+  margin-left: min(0px, calc(50% - 50vw + 2rem));
+  overflow-x: auto;
+}
+/* Audit log: short columns stay on one line; only the details wrap. */
+.audit td:not(:last-child) { white-space: nowrap; }
 /* Members page: a compact row of name and buttons; roles open in a dialog. */
 .members td { vertical-align: middle; }
 .members .actions { margin: 0; justify-content: flex-end; }

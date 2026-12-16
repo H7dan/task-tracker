@@ -273,3 +273,31 @@ def test_other_users_never_see_logins(client, make_project, make_user, add_membe
         assert login not in members_page
         assert login not in invitations_page
     assert "Anonymous" in members_page
+
+
+@pytest.mark.parametrize(
+    ("url_name", "current"),
+    [
+        ("task_list", "Tasks"),
+        ("project_members", "Members"),
+        ("audit_log", "Audit log"),
+        ("project_settings", "Settings"),
+    ],
+)
+def test_project_pages_mark_their_section_tab(client, make_project, url_name, current):
+    project = make_project()
+    client.force_login(project.owner)
+
+    content = client.get(reverse(url_name, args=[project.pk])).content.decode()
+
+    assert f'<span aria-current="page">{current}</span>' in content
+
+
+def test_settings_tab_only_with_edit_settings(client, make_project, make_user, add_member):
+    project = make_project()
+    settings_url = reverse("project_settings", args=[project.pk])
+    client.force_login(add_member(project, make_user("bob"), "developer").user)
+
+    assert settings_url not in client.get(reverse("task_list", args=[project.pk])).content.decode()
+    client.force_login(project.owner)
+    assert settings_url in client.get(reverse("task_list", args=[project.pk])).content.decode()
