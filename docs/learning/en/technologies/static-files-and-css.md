@@ -70,9 +70,9 @@ A design rule of thumb for color proportions:
 |---|---|---|
 | 60% | Dominant color | Page background `--bg` |
 | 30% | Secondary color | Surfaces `--surface` (navigation buttons, fields, table headers, banner) and text |
-| 10% | Accent | `--accent`: submit buttons, the theme toggle, field underlines, the banner mark |
+| 10% | Accent | `--accent`: main actions (`.button.primary`), the theme toggle, field underlines, the banner mark |
 
-The accent draws the eye only while it is rare. That is why navigation buttons use the surface color and only the action that submits a form gets the accent.
+The accent draws the eye only while it is rare. That is why every button is quiet by default and only the main action of a page or dialog gets the class `primary`. A rule like "every submit button is accented" would make Log out, Close project, and Save look equally important.
 
 ## Contrast
 
@@ -117,8 +117,54 @@ dialog.showModal();
 
 One click listener on `document` handles every name link, including links added later; this is called **event delegation**. `event.preventDefault()` stops the normal navigation. When `fetch` fails, the script falls back to `location.href = link.href`, and Ctrl+click is left alone so it still opens a new tab. Without JavaScript the link is a normal link. Building the page first and improving it with a script is called **progressive enhancement**.
 
+## Status badges
+
+A task status is a small rounded label, a **badge**, rendered by [tasks/_status.html](../../../../tasks/templates/tasks/_status.html):
+
+```django
+<span class="status status-{{ status }}">{{ label }}</span>
+```
+
+The status code becomes part of the class name (`status-rework`), so the CSS colors statuses without any logic in the template. Eight statuses fall into four groups that share a color: draft, development, testing, and completed. Fewer colors are easier to remember than eight. Colors are mixed from the palette with `color-mix()`, so the badges follow the theme by themselves.
+
+Text inside a small badge often looks lower than the middle. A font keeps empty space above capital letters for accents (`É`), and that space is part of the line box. The new CSS property `text-box` cuts it off:
+
+```css
+text-box: trim-both cap alphabetic;
+```
+
+The box then runs from the top of the capitals (`cap`) to the baseline (`alphabetic`), and equal padding puts the text in the middle. A browser that does not know the property ignores it and shows the badge as before. Ignoring unknown properties is how CSS stays compatible, so new features can be added without breaking old browsers.
+
+## Narrow screens
+
+A **media query** applies rules only when a condition is true, for example a narrow window:
+
+```css
+@media (max-width: 40rem) {
+  table { display: block; overflow-x: auto; }
+}
+```
+
+The `<meta name="viewport" content="width=device-width">` tag in `base.html` makes a phone report its real width; without it, the phone would pretend to be a 980-pixel desktop and shrink the page. On a narrow screen the header wraps, project tabs scroll sideways, and a wide table scrolls inside itself instead of the whole page. To try it, open the developer tools (F12) and switch on the device toolbar (Ctrl+Shift+M).
+
+## A countdown before confirming
+
+[static/js/countdown.js](../../../../static/js/countdown.js) keeps a confirmation button disabled for a few seconds:
+
+```js
+button.dataset.label ??= button.textContent;   // remember "Remove" once
+button.disabled = true;
+button.textContent = `${button.dataset.label} (${left})`;
+```
+
+`setInterval(tick, 1000)` calls `tick` every second until the time is up; `clearInterval` stops it. The timer is stored on the button, so reopening the dialog stops the old timer before starting a new one. `??=` assigns only when the left side is empty, so the original label survives every restart.
+
+The shared question dialog of [confirm.js](../../../../static/js/confirm.js) takes the delay from the form's `data-confirm-delay`; the removal and leave dialogs mark their button with `data-countdown`. This is only a pause for the user: the server checks every action as before and never waits.
+
 ## Further reading
 
 - https://docs.djangoproject.com/en/6.1/howto/static-files/
 - https://developer.mozilla.org/en-US/docs/Web/CSS/Using_CSS_custom_properties
 - https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-color-scheme
+- https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_media_queries/Using_media_queries
+- https://developer.mozilla.org/en-US/docs/Web/CSS/text-box

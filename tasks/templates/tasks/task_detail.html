@@ -2,7 +2,7 @@
 {% load members static %}
 {% block title %}{{ task.display_name }} · {{ project.name }}{% endblock %}
 {% block content %}
-  <p><a href="{% url 'task_list' project.pk %}">← Tasks of {{ project.name }}</a></p>
+  <p class="back"><a href="{% url 'task_list' project.pk %}">← Tasks of {{ project.name }}</a></p>
   <h1>{{ task.display_name }}</h1>
 
   {# Shown only when allowed; the server checks every action again. #}
@@ -23,9 +23,9 @@
   {# Dialogs post to the action URLs; with a form error those URLs show the form as a page. #}
   {% for dialog in dialogs %}{% include "tasks/_dialog.html" %}{% endfor %}
 
-  <table>
-    <tr><th>Status</th><td>{{ task.get_status_display }}</td></tr>
-    <tr><th>Priority</th><td>{{ task.get_priority_display }}</td></tr>
+  <table class="fields">
+    <tr><th>Status</th><td>{% include "tasks/_status.html" with status=task.status label=task.get_status_display %}</td></tr>
+    <tr><th>Priority</th><td>{% include "tasks/_priority.html" %}</td></tr>
     <tr><th>Due date</th><td>{{ task.due_date|date:"Y-m-d"|default:"—" }}</td></tr>
     <tr><th>Assignee</th><td>{% include "tasks/_assignee.html" %}</td></tr>
     {% if release %}
@@ -52,7 +52,7 @@
         <tr>
           <td>{{ item.event.created_at|date:"Y-m-d H:i" }}</td>
           <td>{% member item.event.actor %}</td>
-          <td>{{ item.from }} → {{ item.to }}</td>
+          <td class="nowrap">{% include "tasks/_status.html" with status=item.from_status label=item.from %} → {% include "tasks/_status.html" with status=item.to_status label=item.to %}</td>
           <td>{{ item.event.changes.comment|linebreaksbr }}</td>
         </tr>
       {% endfor %}
@@ -62,4 +62,7 @@
   {% endif %}
 {% endblock %}
 
-{% block scripts %}<script src="{% static 'js/dialogs.js' %}"></script>{% endblock %}
+{% block scripts %}
+  <script src="{% static 'js/dialogs.js' %}"></script>
+  <script src="{% static 'js/transition-comment.js' %}"></script>
+{% endblock %}

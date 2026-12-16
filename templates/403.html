@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{# Rendered for PermissionDenied when DEBUG is False. #}
+{% block title %}Access denied{% endblock %}
+{% block content %}
+  <h1>Access denied</h1>
+  <p>You do not have permission to open this page or perform this action.</p>
+  <div class="actions"><a class="button primary" href="{% url 'project_list' %}">Go to projects</a></div>
+{% endblock %}

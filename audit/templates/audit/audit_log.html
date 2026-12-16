@@ -2,8 +2,7 @@
 {% load members %}
 {% block title %}Audit log · {{ project.name }}{% endblock %}
 {% block content %}
-  <h1>{{ project.name }}{% if project.is_closed %} (closed){% endif %}</h1>
-  {% include "projects/_project_nav.html" with active="audit" %}
+  {% include "projects/_project_header.html" with active="audit" %}
 
   <h2>Audit log</h2>
   {# Only the table leaves the reading column; the header, title, and tabs stay in place. #}

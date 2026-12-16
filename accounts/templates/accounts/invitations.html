@@ -11,7 +11,7 @@
         <td>{{ invitation.expires_at|date:"Y-m-d H:i" }}</td>
         <td>
           <form method="post" action="{% url 'invitation_accept' invitation.pk %}">
-            {% csrf_token %}<button type="submit">Accept</button>
+            {% csrf_token %}<button type="submit" class="button primary">Accept</button>
           </form>
         </td>
       </tr>

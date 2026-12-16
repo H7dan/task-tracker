@@ -276,3 +276,19 @@ def test_detail_renders_action_dialogs_with_prefilled_comment(client, task):
     content = response.content.decode()
     assert '<dialog id="dialog-todo"' in content
     assert "Task is ready for work" in content and "Task cancelled" in content
+
+
+# --- step 1.10: unsent transition comments ---
+
+
+def test_transition_forms_carry_one_draft_key_per_transition(client, task):
+    """The dialog and the page share a key, so a draft survives either way of sending it."""
+    client.force_login(task.project.owner)
+    key = f'data-comment-key="transitionComment:{task.pk}:todo"'
+
+    detail = client.get(task_url("task_detail", task)).content.decode()
+    page = client.get(transition_url(task, "todo")).content.decode()
+
+    assert key in detail and key in page
+    # Each transition keeps its own draft.
+    assert f'data-comment-key="transitionComment:{task.pk}:closed"' in detail

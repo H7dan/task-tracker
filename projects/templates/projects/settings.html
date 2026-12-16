@@ -1,8 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Settings · {{ project.name }}{% endblock %}
 {% block content %}
-  <h1>{{ project.name }}{% if project.is_closed %} (closed){% endif %}</h1>
-  {% include "projects/_project_nav.html" with active="settings" %}
+  {% include "projects/_project_header.html" with active="settings" %}
 
   {% if project.is_closed %}
     <p class="muted">The project is closed and read-only.</p>
@@ -11,7 +10,7 @@
     <form method="post">
       {% csrf_token %}
       {{ form.as_div }}
-      <button type="submit" class="button primary">Save</button>
+      <div class="actions"><button type="submit" class="button primary">Save</button></div>
     </form>
   {% endif %}
 
@@ -20,23 +19,24 @@
     <h2>Owner</h2>
     {% if project.is_closed %}
       <form method="post" action="{% url 'project_reopen' project.pk %}" data-confirm="Reopen the project?">
-        {% csrf_token %}<button type="submit">Reopen project</button>
+        {% csrf_token %}<div class="actions"><button type="submit" class="button primary">Reopen project</button></div>
       </form>
     {% else %}
       <h3>Transfer ownership</h3>
       {% if transfer_form.fields.new_owner.queryset.exists %}
-        <form method="post" action="{% url 'project_transfer' project.pk %}" data-confirm="Transfer ownership? Only the new owner can give it back.">
+        {# data-confirm-delay: the OK button of the question waits 5 seconds (static/js/confirm.js). #}
+        <form method="post" action="{% url 'project_transfer' project.pk %}" data-confirm="Transfer ownership? Only the new owner can give it back." data-confirm-delay="5">
           {% csrf_token %}
           {{ transfer_form.as_div }}
-          <button type="submit">Transfer ownership</button>
+          <div class="actions"><button type="submit" class="button">Transfer ownership</button></div>
         </form>
       {% else %}
         <p class="muted">Give another member the project administrator role first.</p>
       {% endif %}
       <h3>Close project</h3>
       <p>A closed project is read-only for everyone until you reopen it.</p>
-      <form method="post" action="{% url 'project_close' project.pk %}" data-confirm="Close the project? It becomes read-only.">
-        {% csrf_token %}<button type="submit">Close project</button>
+      <form method="post" action="{% url 'project_close' project.pk %}" data-confirm="Close the project? It becomes read-only." data-confirm-delay="5">
+        {% csrf_token %}<div class="actions"><button type="submit" class="button">Close project</button></div>
       </form>
     {% endif %}
   {% endif %}

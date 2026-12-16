@@ -1,11 +1,13 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{{ to_label }} · {{ task.display_name }}{% endblock %}
 {% block content %}
-  <p><a href="{% url 'task_detail' project.pk task.pk %}">← {{ task.display_name }}</a></p>
+  <p class="back"><a href="{% url 'task_detail' project.pk task.pk %}">← {{ task.display_name }}</a></p>
   <h1>{{ task.get_status_display }} → {{ to_label }}</h1>
-  <form method="post">
+  <form method="post" data-comment-key="{{ comment_key }}">
     {% csrf_token %}
     {{ form.as_div }}
-    <button type="submit">Move to {{ to_label }}</button>
+    <div class="actions"><button type="submit" class="button primary">Move to {{ to_label }}</button></div>
   </form>
 {% endblock %}
+{% block scripts %}<script src="{% static 'js/transition-comment.js' %}"></script>{% endblock %}

@@ -68,9 +68,9 @@ This table is the complete list of what the application keeps in the browser. A 
 
 | Key | Storage | Value | Written by |
 |---|---|---|---|
-| `theme` | `localStorage` | `light` or `dark`; the system theme while unset | `static/js/theme.js` |
+| `theme` | `localStorage` | `light` or `dark`; the system theme while unset. Django Admin shares the key and writes `auto`, `light`, or `dark`; the site reads any value other than `light` or `dark` as unset, so both follow one choice | `static/js/theme.js` |
 | `taskFilter:<project id>` | `localStorage` | The last task list filter of the project, such as `testing_pool`; opened when the list URL has no `filter` | `static/js/task-filter.js` |
-| Unsent transition comment (step 1.10) | `sessionStorage` | The comment typed in a status transition form, kept until the transition is submitted | — |
+| `transitionComment:<task id>:<to status>` | `sessionStorage` | The comment typed in a status transition form, one per transition, kept until the transition is submitted | `static/js/transition-comment.js` |
 
 `localStorage` stays until the user clears it; `sessionStorage` ends with the browser tab.
 

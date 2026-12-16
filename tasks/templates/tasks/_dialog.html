@@ -3,7 +3,7 @@
   {# The padding lives on this inner block, so a click on the dialog element itself is a click outside. #}
   <div class="dialog-body">
     <h2>{{ dialog.title }}</h2>
-    <form method="post" action="{{ dialog.action }}">
+    <form method="post" action="{{ dialog.action }}"{% if dialog.comment_key %} data-comment-key="{{ dialog.comment_key }}"{% endif %}>
       {% csrf_token %}
       {{ dialog.form.as_div }}
       <div class="actions">

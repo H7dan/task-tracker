@@ -11,7 +11,7 @@
         {% for row in dialog.rows %}
           <tr>
             <td><a href="{% url 'task_detail' project.pk row.task.pk %}">{{ row.task.display_name }}</a></td>
-            <td>{{ row.task.get_status_display }}</td>
+            <td>{% include "tasks/_status.html" with status=row.task.status label=row.task.get_status_display %}</td>
             <td>{{ row.result }}</td>
           </tr>
         {% endfor %}
@@ -22,7 +22,8 @@
     <form method="post" action="{{ dialog.action }}">
       {% csrf_token %}
       <div class="actions">
-        <button type="submit" class="button primary">{{ dialog.button }}</button>
+        {# static/js/dialogs.js keeps it disabled for 5 seconds after the dialog opens. #}
+        <button type="submit" class="button primary" data-countdown="5">{{ dialog.button }}</button>
         <button type="button" class="button" data-close>Cancel</button>
       </div>
     </form>

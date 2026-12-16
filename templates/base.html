@@ -7,22 +7,27 @@
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
   {# No defer: the theme must be set before the first paint. #}
   <script src="{% static 'js/theme.js' %}"></script>
+  {# Deferred scripts run in this order, so startCountdown exists before confirm.js needs it. #}
+  <script src="{% static 'js/countdown.js' %}" defer></script>
   <script src="{% static 'js/confirm.js' %}" defer></script>
   <script src="{% static 'js/member-card.js' %}" defer></script>
 </head>
 <body>
   <nav>
     <strong>Task Manager</strong>
+    {# 500 and CSRF error pages render without the user, so they replace these links. #}
+    {% block nav_links %}
     {% if user.is_authenticated %}
       <a class="button" href="{% url 'project_list' %}">Projects</a>
       <a class="button" href="{% url 'profile' %}">Profile</a>
       <form method="post" action="{% url 'logout' %}" data-confirm="Log out?">
-        {% csrf_token %}<button type="submit">Log out</button>
+        {% csrf_token %}<button type="submit" class="button">Log out</button>
       </form>
     {% else %}
       <a href="{% url 'login' %}">Log in</a>
       <a href="{% url 'register' %}">Register</a>
     {% endif %}
+    {% endblock %}
     <button type="button" class="theme-toggle" aria-label="Switch theme" title="Switch theme">
       {# Icons on a 24x24 grid. Sun: circle r=4 and 8 rays every 45 degrees from 6.8 to 9. #}
       <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">

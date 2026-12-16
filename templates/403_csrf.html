@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{# Django's CSRF failure view renders it without the user when a form token is missing or wrong. #}
+{% block title %}The form has expired{% endblock %}
+{% block nav_links %}<a class="button" href="{% url 'project_list' %}">Projects</a>{% endblock %}
+{% block content %}
+  <h1>The form has expired</h1>
+  <p>The page was open too long or cookies are blocked. Go back, reload the page, and send the form again.</p>
+  <div class="actions"><a class="button primary" href="{% url 'project_list' %}">Go to projects</a></div>
+{% endblock %}

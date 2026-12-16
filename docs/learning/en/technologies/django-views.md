@@ -79,6 +79,19 @@ The project uses them for different situations ([projects/views.py](../../../../
 
 A transaction around the call is still rolled back, because the exception passes through `transaction.atomic()` before Django turns it into a response.
 
+## Custom error pages
+
+With `DEBUG = True`, Django shows detailed debug pages. With `DEBUG = False`, it looks for templates named after the status code in the template folders: `404.html`, `403.html`, `400.html`, and `500.html`. The project keeps them in [templates/](../../../../templates/), extending `base.html`, so errors look like the rest of the site. No view code is needed.
+
+Two of them are special:
+
+- `500.html` is rendered **without a request context**: no `user`, no messages. The server error may have come from the database or from the context itself, so Django renders the page with as little as possible.
+- `403_csrf.html` is shown when a POST form has no valid CSRF token, for example after the page stayed open for a long time. Django's CSRF failure view also renders it without the user.
+
+`base.html` puts the user links into `{% block nav_links %}`, and these two pages replace the block with a single Projects link. Otherwise a signed-in user would see "Log in" there.
+
+Tests run with `DEBUG = False`, so they see these templates. A test of the 500 page needs `Client(raise_request_exception=False)`: by default the test client re-raises the view's exception to show it in the test output instead of returning the page. See [config/tests.py](../../../../config/tests.py).
+
 ## Built-in class-based views
 
 Django ships views for login, logout, password change, and password reset. They are classes; `as_view()` turns a class into a view function, and its arguments replace class attributes:

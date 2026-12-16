@@ -7,7 +7,7 @@
 
   <p>
     Account code: <code id="account-code">{{ user.account_code }}</code>
-    <button type="button"
+    <button type="button" class="button"
             onclick="navigator.clipboard.writeText(document.getElementById('account-code').textContent)">
       Copy
     </button>
@@ -18,7 +18,7 @@
   <form method="post" action="{% url 'profile' %}">
     {% csrf_token %}
     {{ profile_form.as_div }}
-    <button type="submit">Save</button>
+    <div class="actions"><button type="submit" class="button primary">Save</button></div>
   </form>
 
   <h2>Email</h2>
@@ -29,7 +29,7 @@
     </p>
     {% if not user.email_verified_at %}
       <form method="post" action="{% url 'profile_email_resend' %}">
-        {% csrf_token %}<button type="submit">Resend confirmation link</button>
+        {% csrf_token %}<div class="actions"><button type="submit" class="button">Resend confirmation link</button></div>
       </form>
     {% endif %}
   {% else %}
@@ -38,7 +38,7 @@
   <form method="post" action="{% url 'profile_email' %}">
     {% csrf_token %}
     {{ email_form.as_div }}
-    <button type="submit">Save email</button>
+    <div class="actions"><button type="submit" class="button primary">Save email</button></div>
   </form>
 
   <h2>Password</h2>

@@ -7,7 +7,7 @@ How the application keeps small interface preferences in the browser. The rule o
 | Place | Lives until | Sent to the server | Used for |
 |---|---|---|---|
 | `localStorage` | The user clears it | Never | The theme, the last task list filter of each project |
-| `sessionStorage` | The browser tab closes | Never | An unsent transition comment (step 1.10) |
+| `sessionStorage` | The browser tab closes | Never | An unsent transition comment |
 | Cookies | Their expiry | With every request | The session, the CSRF secret, one-time messages |
 
 `localStorage` and `sessionStorage` are key-value stores per site: both keys and values are strings. Only JavaScript on the page reads them. Cookies travel to the server with every request, which is why Django uses them for the session.
@@ -39,8 +39,27 @@ if (saved && saved !== "my") { params.set("filter", saved); location.replace("?"
 
 Every storage call is in `try … catch`: some private browsing modes and strict settings block storage and throw an error. The page then still works, it just does not remember the tab.
 
+## The unsent comment script
+
+[transition-comment.js](../../../../static/js/transition-comment.js) protects a comment the user is typing in a status transition form. The template gives the form a key:
+
+```html
+<form method="post" data-comment-key="transitionComment:12:rework">
+```
+
+- On every `input` event the comment is written to `sessionStorage` under that key.
+- When the page loads, a saved comment replaces the default text in the field.
+- On `submit` the key is removed: the comment now goes to the server and is stored in the status history.
+
+`sessionStorage` fits here better than `localStorage`. A draft matters only while the user works on it in this tab; a forgotten draft must not appear days later. Each transition has its own key, so a draft typed for Rework never replaces the default text of the Production form. The dialog on the task page and the separate transition page use the same key, so the draft survives either way of sending it.
+
+## Shared keys
+
+Every page of one site shares one storage. Django Admin runs on the same site and keeps its own theme under the key `theme`, with the values `auto`, `light`, and `dark`. Our [theme.js](../../../../static/js/theme.js) accepts only `light` and `dark` and treats anything else as "not chosen", so `auto` from the admin means the system theme. A value from storage is input that another script or the user may have written, and a script should check it the way a view checks request parameters.
+
 ## Further reading
 
 - https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage
 - https://developer.mozilla.org/en-US/docs/Web/API/Document/currentScript
 - https://developer.mozilla.org/en-US/docs/Web/API/Location/replace
+- https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage

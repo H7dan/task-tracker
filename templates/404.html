@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{# Rendered for Http404 when DEBUG is False; also hides records of other projects. #}
+{% block title %}Page not found{% endblock %}
+{% block content %}
+  <h1>Page not found</h1>
+  <p>This page does not exist, or you do not have access to it.</p>
+  <div class="actions"><a class="button primary" href="{% url 'project_list' %}">Go to projects</a></div>
+{% endblock %}

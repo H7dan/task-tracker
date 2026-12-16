@@ -1,4 +1,5 @@
-{# Sections of a project as tabs; the including page passes active. Settings only for those who may edit them. #}
+{# Project title and its sections as tabs; the including page passes active. Settings only for those who may edit them. #}
+<h1>{{ project.name }}{% if project.is_closed %} <span class="status status-closed">Closed</span>{% endif %}</h1>
 <nav class="project-nav" aria-label="Project sections">
   {% if active == "tasks" %}<span aria-current="page">Tasks</span>{% else %}<a href="{% url 'task_list' project.pk %}">Tasks</a>{% endif %}
   {% if active == "members" %}<span aria-current="page">Members</span>{% else %}<a href="{% url 'project_members' project.pk %}">Members</a>{% endif %}

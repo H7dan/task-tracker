@@ -11,7 +11,7 @@ Access legend:
 - **Member** — active member of the project; non-members get 404;
 - a permission code or **Owner** — required in addition to membership, otherwise the action is hidden and the server returns 403.
 
-All state-changing actions use POST with CSRF protection. Lists are paginated by 50 items. Actions that are hard to undo ask for confirmation in a modal dialog of the page before they are sent; removal and leaving use their own dialog with the open tasks, the others share one question dialog: log out, revoke an invitation, remove a member, leave a project, transfer ownership, close and reopen a project.
+All state-changing actions use POST with CSRF protection. Lists are paginated by 50 items. Actions that are hard to undo ask for confirmation in a modal dialog of the page before they are sent; removal and leaving use their own dialog with the open tasks, the others share one question dialog: log out, revoke an invitation, remove a member, leave a project, transfer ownership, close and reopen a project. For removing a member, leaving, transferring ownership, and closing a project, the confirming button stays disabled for 5 seconds after the dialog opens and shows the seconds left, so a reflex click cannot confirm them.
 
 ## Accounts
 
@@ -65,3 +65,7 @@ All state-changing actions use POST with CSRF protection. Lists are paginated by
 Task URLs always include the project ID. The view loads the task through `project_tasks(user, project)`, so a task ID from another project returns 404.
 
 The task page shows only the actions the user can perform. Default comment texts come from [Allowed transitions](../../roles-and-workflow.md#allowed-transitions).
+
+## Error pages
+
+With `DEBUG` off, errors are shown on site pages with the shared layout, a short explanation, and a link to the project list: 400 bad request, 403 access denied, 404 not found, 500 server error, and a failed CSRF check, shown as an expired form. The 500 and CSRF pages are rendered without the signed-in user, so their navigation has only the Projects link.

@@ -129,11 +129,18 @@ def _status_history(task):
     return [
         {
             "event": event,
+            "from_status": event.changes["from_status"],
+            "to_status": event.changes["to_status"],
             "from": label[event.changes["from_status"]],
             "to": label[event.changes["to_status"]],
         }
         for event in events.order_by("created_at", "pk")
     ]
+
+
+def _comment_key(task, to_status):
+    """Key of the unsent comment in sessionStorage, one per transition (transition-comment.js)."""
+    return f"transitionComment:{task.pk}:{to_status}"
 
 
 def _action_dialogs(request, project, task, permissions):
@@ -161,6 +168,7 @@ def _action_dialogs(request, project, task, permissions):
                 "submit": f"Move to {label[to_status]}",
                 "action": reverse("task_transition", args=[project.pk, task.pk, to_status]),
                 "form": form,
+                "comment_key": _comment_key(task, to_status),
             }
         )
     if "task.assign" in permissions:
@@ -280,6 +288,7 @@ def task_transition(request, project_id, task_id, to_status):
         "task": task,
         "form": form,
         "to_label": Task.Status(to_status).label,
+        "comment_key": _comment_key(task, to_status),
     }
     return render(request, "tasks/task_transition.html", context)
 

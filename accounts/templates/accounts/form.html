@@ -6,7 +6,7 @@
     <form method="post">
       {% csrf_token %}
       {{ form.as_div }}
-      <button type="submit">{{ title }}</button>
+      <div class="actions"><button type="submit" class="button primary">{{ title }}</button></div>
     </form>
   {% else %}
     {# Only the password reset confirm view renders without a form: its link is invalid. #}

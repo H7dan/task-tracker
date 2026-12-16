@@ -2,8 +2,7 @@
 {% load members static %}
 {% block title %}Members · {{ project.name }}{% endblock %}
 {% block content %}
-  <h1>{{ project.name }}{% if project.is_closed %} (closed){% endif %}</h1>
-  {% include "projects/_project_nav.html" with active="members" %}
+  {% include "projects/_project_header.html" with active="members" %}
 
   {% if invite_form %}
     {# Shown only with project.manage_members in an open project; the server checks it again. #}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{# Rendered without a request context: no user, no messages. #}
+{% block title %}Something went wrong{% endblock %}
+{% block nav_links %}<a class="button" href="{% url 'project_list' %}">Projects</a>{% endblock %}
+{% block content %}
+  <h1>Something went wrong</h1>
+  <p>An unexpected error happened on the server. Please try again later.</p>
+  <div class="actions"><a class="button primary" href="{% url 'project_list' %}">Go to projects</a></div>
+{% endblock %}

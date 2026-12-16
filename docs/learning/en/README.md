@@ -23,6 +23,7 @@ Russian translation: [learning/ru](../ru/README.md).
 | 1.7 | [Member removal and ownership](steps/1.7-member-removal-and-ownership.md) |
 | 1.8 | [Task list and audit log](steps/1.8-task-list-and-audit-log.md) |
 | 1.9 | [Member names](steps/1.9-member-names.md) |
+| 1.10 | [Visual design](steps/1.10-visual-design.md) |
 
 ## Technologies
 
@@ -40,9 +41,9 @@ Detailed notes:
 - [Migrations](technologies/migrations.md) — how model changes reach the database, data migrations with `RunPython`
 - [pytest and pytest-django](technologies/pytest-django.md) — tests, the test database, fixtures, a fast password hasher
 - [Ruff](technologies/ruff.md) — linting and formatting
-- [Views](technologies/django-views.md) — URLs, views, decorators, Post/Redirect/Get, messages, 404 and 403
+- [Views](technologies/django-views.md) — URLs, views, decorators, Post/Redirect/Get, messages, 404 and 403, custom error pages
 - [Templates](technologies/django-templates.md) — inheritance, template lookup, includes, autoescaping, CSRF, values for JavaScript, custom template tags, `format_html`
-- [Static files and the theme](technologies/static-files-and-css.md) — `STATICFILES_DIRS`, CSS variables, light and dark theme with a toggle, 60/30/10, contrast, modal dialogs, loading a page into a dialog with `fetch`
+- [Static files and the theme](technologies/static-files-and-css.md) — `STATICFILES_DIRS`, CSS variables, light and dark theme with a toggle, 60/30/10, contrast, modal dialogs, loading a page into a dialog with `fetch`, status badges and `text-box`, media queries for narrow screens, a countdown before confirming
 - [Forms](technologies/django-forms.md) — validation, service errors in forms, fields that depend on data, labels of model choices
 - [Authentication](technologies/django-auth.md) — password hashing, sessions, built-in auth views, reset links
 - [Signed tokens](technologies/django-signing.md) — `django.core.signing` for email verification
@@ -51,4 +52,4 @@ Detailed notes:
 - [Models and relations](technologies/django-models.md) — `ForeignKey`, `on_delete`, `TextChoices`, multi-column and conditional constraints, NULL in check constraints, `JSONField`
 - [QuerySets](technologies/django-querysets.md) — lazy queries, filtering across relations, N+1, sorting with `Case` and `nulls_last`, `Prefetch` with a slice, custom QuerySets
 - [Pagination](technologies/django-pagination.md) — `Paginator`, `get_page`, stable order
-- [Browser storage](technologies/browser-storage.md) — `localStorage`, `sessionStorage`, and cookies, why the server never trusts them, `location.replace`
+- [Browser storage](technologies/browser-storage.md) — `localStorage`, `sessionStorage`, and cookies, why the server never trusts them, `location.replace`, an unsent comment draft, keys shared with Django Admin

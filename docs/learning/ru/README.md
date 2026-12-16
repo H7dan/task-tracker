@@ -23,6 +23,7 @@
 | 1.7 | [Удаление участников и владение проектом](steps/1.7-member-removal-and-ownership.md) |
 | 1.8 | [Список задач и журнал аудита](steps/1.8-task-list-and-audit-log.md) |
 | 1.9 | [Имена участников](steps/1.9-member-names.md) |
+| 1.10 | [Внешний вид](steps/1.10-visual-design.md) |
 
 ## Технологии
 
@@ -40,9 +41,9 @@
 - [Миграции](technologies/migrations.md) — как изменения моделей попадают в базу, миграции данных через `RunPython`
 - [pytest и pytest-django](technologies/pytest-django.md) — тесты, тестовая база, фикстуры, быстрый хешер паролей
 - [Ruff](technologies/ruff.md) — линтер и форматтер
-- [Представления](technologies/django-views.md) — URL, представления, декораторы, Post/Redirect/Get, сообщения, 404 и 403
+- [Представления](technologies/django-views.md) — URL, представления, декораторы, Post/Redirect/Get, сообщения, 404 и 403, свои страницы ошибок
 - [Шаблоны](technologies/django-templates.md) — наследование, поиск шаблонов, подключение частей, автоэкранирование, CSRF, значения для JavaScript, собственные шаблонные теги, `format_html`
-- [Статические файлы и тема](technologies/static-files-and-css.md) — `STATICFILES_DIRS`, CSS-переменные, светлая и тёмная тема с переключателем, 60/30/10, контраст, модальные окна, загрузка страницы в диалог через `fetch`
+- [Статические файлы и тема](technologies/static-files-and-css.md) — `STATICFILES_DIRS`, CSS-переменные, светлая и тёмная тема с переключателем, 60/30/10, контраст, модальные окна, загрузка страницы в диалог через `fetch`, метки статуса и `text-box`, медиазапросы для узких экранов, отсчёт перед подтверждением
 - [Формы](technologies/django-forms.md) — проверка ввода, ошибки сервисов в формах, поля, зависящие от данных, подписи вариантов из модели
 - [Аутентификация](technologies/django-auth.md) — хеширование паролей, сессии, встроенные представления, ссылки сброса
 - [Подписанные токены](technologies/django-signing.md) — `django.core.signing` для подтверждения email
@@ -51,4 +52,4 @@
 - [Модели и связи](technologies/django-models.md) — `ForeignKey`, `on_delete`, `TextChoices`, ограничения на несколько столбцов и с условием, NULL в check-ограничениях, `JSONField`
 - [QuerySet](technologies/django-querysets.md) — ленивые запросы, фильтрация через связи, N+1, сортировка через `Case` и `nulls_last`, `Prefetch` со срезом, свои QuerySet
 - [Пагинация](technologies/django-pagination.md) — `Paginator`, `get_page`, устойчивый порядок
-- [Хранилище браузера](technologies/browser-storage.md) — `localStorage`, `sessionStorage` и cookies, почему сервер им не доверяет, `location.replace`
+- [Хранилище браузера](technologies/browser-storage.md) — `localStorage`, `sessionStorage` и cookies, почему сервер им не доверяет, `location.replace`, черновик комментария, ключи, общие с Django Admin

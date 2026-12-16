@@ -9,6 +9,7 @@
   --accent: #C8963E;
   --on-accent: #2B1F10;
   --error: #A3261B;
+  --testing: #5E8466; /* a second hue for testing statuses only */
   /* Pure accent is too pale for text on the background, so links mix it with the text color. */
   --link: color-mix(in srgb, var(--accent) 45%, var(--text));
   --radius: 8px;
@@ -24,6 +25,7 @@
   --accent: #B5654A;
   --on-accent: #FFFFFF;
   --error: #F28B82;
+  --testing: #7FA68A;
 }
 
 body {
@@ -57,8 +59,8 @@ nav {
 }
 nav form { margin: 0; }
 
-/* Buttons: submit buttons carry the accent; navigation and helper buttons stay quiet,
-   so the accent keeps its 10% share. */
+/* Buttons are quiet by default; only the main action of a page or dialog gets .primary and
+   the accent, so the accent keeps its 10% share and the next step is easy to spot. */
 button, .button {
   font: inherit;
   font-size: .9rem;
@@ -67,15 +69,13 @@ button, .button {
   border: none;
   border-radius: var(--radius);
   cursor: pointer;
-}
-button[type="submit"] { background: var(--accent); color: var(--on-accent); }
-button[type="button"], nav button[type="submit"], .button {
   background: var(--surface);
   color: var(--text);
 }
 button:hover, .button:hover { filter: brightness(.95); text-decoration: none; }
-/* Main actions carry the accent; secondary ones keep the quiet .button look. */
 .button.primary { background: var(--accent); color: var(--on-accent); }
+/* A confirmation button during its countdown (static/js/countdown.js). */
+button:disabled { opacity: .55; cursor: not-allowed; filter: none; }
 /* An action row: every button the same size, whether it is a link, a button, or a form. */
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0; }
 .actions form { margin: 0; }
@@ -137,7 +137,7 @@ button.theme-toggle {
 :root[data-theme="dark"] .icon-sun { display: none; }
 
 /* Fields: surface background with an accent underline. */
-input:not([type="checkbox"]), textarea {
+input:not([type="checkbox"]), textarea, select {
   font: inherit;
   padding: .35rem .5rem;
   background: var(--surface);
@@ -153,6 +153,14 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 input[type="checkbox"] { accent-color: var(--accent); }
 
 form div { margin-bottom: .75rem; }
+/* A form field fills the column under its label; checkboxes stay inline with theirs. */
+form div > input:not([type="checkbox"]), form div > textarea, form div > select {
+  display: block;
+  width: 100%;
+  max-width: 32rem;
+  box-sizing: border-box;
+  margin-top: .25rem;
+}
 
 table { border-collapse: collapse; width: 100%; }
 th, td { padding: .5rem; text-align: left; vertical-align: top; }
@@ -190,6 +198,44 @@ th { background: var(--surface); }
 .members .actions { margin: 0; justify-content: flex-end; }
 tr + tr td { border-top: 1px solid var(--surface); }
 
+/* Task status badges in four groups: draft, development, testing, completed. Rework is in
+   development but returned from testing, so it gets an error-colored border. */
+.status {
+  display: inline-block;
+  padding: .3rem .6rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: middle;
+  /* Trims the empty space a font keeps above capitals, so the text sits in the middle.
+     Browsers without text-box show the badge as before, slightly lower. */
+  text-box: trim-both cap alphabetic;
+}
+.status-draft { color: var(--text-muted); border: 1px dashed var(--text-muted); }
+.status-todo, .status-in_progress, .status-rework {
+  background: color-mix(in srgb, var(--accent) 35%, var(--bg));
+}
+.status-rework { border-color: var(--error); }
+.status-ready_for_testing, .status-testing {
+  background: color-mix(in srgb, var(--testing) 35%, var(--bg));
+}
+.status-production, .status-closed { background: var(--surface); color: var(--text-muted); }
+h1 .status { font-size: .9rem; }
+
+/* Priority as text: low is quiet but bold enough to read, high and critical stand out. */
+.priority-low { color: var(--text-muted); font-weight: 600; }
+.priority-high { color: var(--link); font-weight: 600; }
+.priority-critical { color: var(--error); font-weight: 700; }
+
+/* Field table of the task page: a narrow caption column. */
+.fields th { width: 9rem; }
+.nowrap { white-space: nowrap; }
+/* The link back to the parent page, above the title. */
+.back { margin: 1rem 0 0; font-size: .9rem; }
+
 code {
   background: var(--surface);
   padding: .1rem .3rem;
@@ -205,3 +251,15 @@ code {
 }
 
 .messages li.error, .errorlist { color: var(--error); }
+
+/* Narrow screens (phones): the header and tabs wrap, wide tables scroll inside themselves,
+   and dialog buttons share the width so they are easy to tap. */
+@media (max-width: 40rem) {
+  nav { flex-wrap: wrap; gap: .5rem; }
+  .project-nav { font-size: 1rem; flex-wrap: nowrap; overflow-x: auto; }
+  .project-nav a, .project-nav [aria-current] { padding: .5rem .75rem; white-space: nowrap; }
+  table { display: block; overflow-x: auto; }
+  .fields th { width: auto; }
+  .dialog-body .actions .button { flex: 1; }
+  dialog { width: 95vw; }
+}
