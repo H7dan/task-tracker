@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ membership.label }} · {{ project.name }}{% endblock %}
+{% block content %}
+  <p><a href="{% url 'project_members' project.pk %}">← {{ project.name }}</a></p>
+  {# static/js/member-card.js shows only this block in a dialog of the page with the name. #}
+  <section class="member-card">
+    <h2>{{ membership.label }}</h2>
+    {% if membership.status == "active" %}
+      <p>Roles: {{ role_names|join:", "|default:"No roles" }}</p>
+      <p>Joined: {{ membership.activated_at|date:"Y-m-d" }}</p>
+      <p>Open tasks: {{ open_task_count }}</p>
+    {% else %}
+      <p class="muted">No longer a member</p>
+    {% endif %}
+  </section>
+{% endblock %}

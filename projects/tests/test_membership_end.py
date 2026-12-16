@@ -129,6 +129,9 @@ def test_leave_project_emails_admins_with_verified_email(
         "v@example.com",
     ]
     assert project.name in mailoutbox[0].body
+    # The developer has no name, so the mail uses the member name from the project pages.
+    assert mailoutbox[0].subject == f"Member 2 left {project.name}"
+    assert mailoutbox[0].body.startswith("Member 2 left")
 
 
 def test_owner_cannot_leave(project):

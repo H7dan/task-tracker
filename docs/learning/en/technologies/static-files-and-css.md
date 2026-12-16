@@ -100,6 +100,23 @@ A **modal dialog** is a window over the page that blocks the page until it is cl
 
 A button opens its dialog through a data attribute, `data-dialog="dialog-assign"`, so the script needs no list of dialogs. The form inside still posts to a normal URL, which also works as a separate page when JavaScript is off.
 
+## Loading a page into a dialog
+
+The member card is a normal page. [static/js/member-card.js](../../../../static/js/member-card.js) shows it in a dialog instead of leaving the current page:
+
+```js
+const response = await fetch(link.href);
+const page = new DOMParser().parseFromString(await response.text(), "text/html");
+dialog.querySelector("[data-card]").replaceChildren(page.querySelector(".member-card"));
+dialog.showModal();
+```
+
+- `fetch(url)` downloads a page in the background. The browser sends the session cookie for the same site, so Django sees the signed-in user and checks access as usual.
+- `DOMParser` turns the HTML text into a document without showing it, so the script can pick one block with `querySelector`.
+- `replaceChildren()` puts that block into the dialog in place of the previous card.
+
+One click listener on `document` handles every name link, including links added later; this is called **event delegation**. `event.preventDefault()` stops the normal navigation. When `fetch` fails, the script falls back to `location.href = link.href`, and Ctrl+click is left alone so it still opens a new tab. Without JavaScript the link is a normal link. Building the page first and improving it with a script is called **progressive enhancement**.
+
 ## Further reading
 
 - https://docs.djangoproject.com/en/6.1/howto/static-files/

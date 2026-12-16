@@ -7,7 +7,7 @@ How the application keeps small interface preferences in the browser. The rule o
 | Place | Lives until | Sent to the server | Used for |
 |---|---|---|---|
 | `localStorage` | The user clears it | Never | The theme, the last task list filter of each project |
-| `sessionStorage` | The browser tab closes | Never | An unsent transition comment (step 1.9) |
+| `sessionStorage` | The browser tab closes | Never | An unsent transition comment (step 1.10) |
 | Cookies | Their expiry | With every request | The session, the CSRF secret, one-time messages |
 
 `localStorage` and `sessionStorage` are key-value stores per site: both keys and values are strings. Only JavaScript on the page reads them. Cookies travel to the server with every request, which is why Django uses them for the session.

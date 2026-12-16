@@ -1,28 +1,25 @@
 {% extends "base.html" %}
+{% load members %}
 {% block title %}Audit log · {{ project.name }}{% endblock %}
 {% block content %}
   <h1>{{ project.name }}{% if project.is_closed %} (closed){% endif %}</h1>
   {% include "projects/_project_nav.html" with active="audit" %}
 
   <h2>Audit log</h2>
-  {# Raw event codes and changes; readable sentences come with the visual design step. #}
   {# Only the table leaves the reading column; the header, title, and tabs stay in place. #}
   <div class="full-width">
   <table class="audit">
-    <tr><th>Time</th><th>Actor</th><th>Event</th><th>Object</th><th>Affected user</th><th>Details</th></tr>
+    <tr><th>Time</th><th>Event</th><th>Done by</th><th>Details</th></tr>
     {% for event in page %}
       <tr>
         <td>{{ event.created_at|date:"Y-m-d H:i" }}</td>
-        <td>{{ event.actor|default:"System" }}</td>
-        <td><code>{{ event.event_type }}</code></td>
-        <td>
-          {% if event.task %}<a href="{% url 'task_detail' project.pk event.task_id %}">{{ event.task.display_name }}</a>{% else %}{{ event.target_type }} #{{ event.target_id }}{% endif %}
-        </td>
-        <td>{{ event.affected_user|default:"—" }}</td>
-        <td>{% for key, value in event.changes.items %}{{ key }}: {{ value }}{% if not forloop.last %}<br>{% endif %}{% empty %}—{% endfor %}</td>
+        <td>{{ event.label }}</td>
+        <td>{% if event.actor %}{% member event.actor %}{% else %}System{% endif %}</td>
+        {# audit.descriptions builds the sentence with format_html, so values are escaped. #}
+        <td>{{ event.sentence }}</td>
       </tr>
     {% empty %}
-      <tr><td colspan="6">No events.</td></tr>
+      <tr><td colspan="4">No events.</td></tr>
     {% endfor %}
   </table>
   </div>

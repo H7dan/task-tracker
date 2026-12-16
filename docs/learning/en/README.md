@@ -22,6 +22,7 @@ Russian translation: [learning/ru](../ru/README.md).
 | 1.6 | [Task lifecycle](steps/1.6-task-lifecycle.md) |
 | 1.7 | [Member removal and ownership](steps/1.7-member-removal-and-ownership.md) |
 | 1.8 | [Task list and audit log](steps/1.8-task-list-and-audit-log.md) |
+| 1.9 | [Member names](steps/1.9-member-names.md) |
 
 ## Technologies
 
@@ -36,13 +37,13 @@ Detailed notes:
 - [Django project structure](technologies/django-project.md) — project, apps, settings, URLs, `manage.py`
 - [Settings from environment variables](technologies/env-settings.md) — `.env` and `python-dotenv`
 - [Custom user model](technologies/custom-user-model.md) — `AbstractUser`, constraints, Django Admin
-- [Migrations](technologies/migrations.md) — how model changes reach the database
+- [Migrations](technologies/migrations.md) — how model changes reach the database, data migrations with `RunPython`
 - [pytest and pytest-django](technologies/pytest-django.md) — tests, the test database, fixtures, a fast password hasher
 - [Ruff](technologies/ruff.md) — linting and formatting
 - [Views](technologies/django-views.md) — URLs, views, decorators, Post/Redirect/Get, messages, 404 and 403
-- [Templates](technologies/django-templates.md) — inheritance, template lookup, includes, autoescaping, CSRF, values for JavaScript
-- [Static files and the theme](technologies/static-files-and-css.md) — `STATICFILES_DIRS`, CSS variables, light and dark theme with a toggle, 60/30/10, contrast, modal dialogs
-- [Forms](technologies/django-forms.md) — validation, service errors in forms, fields that depend on data
+- [Templates](technologies/django-templates.md) — inheritance, template lookup, includes, autoescaping, CSRF, values for JavaScript, custom template tags, `format_html`
+- [Static files and the theme](technologies/static-files-and-css.md) — `STATICFILES_DIRS`, CSS variables, light and dark theme with a toggle, 60/30/10, contrast, modal dialogs, loading a page into a dialog with `fetch`
+- [Forms](technologies/django-forms.md) — validation, service errors in forms, fields that depend on data, labels of model choices
 - [Authentication](technologies/django-auth.md) — password hashing, sessions, built-in auth views, reset links
 - [Signed tokens](technologies/django-signing.md) — `django.core.signing` for email verification
 - [Sending email](technologies/django-email.md) — backends, `transaction.on_commit`, email in tests

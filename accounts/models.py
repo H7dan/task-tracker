@@ -10,8 +10,7 @@ class User(AbstractUser):
     # Not unique: several accounts may share one address. Stored lowercase by accounts.services.
     email = models.EmailField(blank=True)
     email_verified_at = models.DateTimeField(null=True, blank=True)
-    # Defaults (not registration-only steps) so createsuperuser gets them too.
-    first_name = models.CharField("first name", max_length=150, blank=True, default="Anonymous")
+    # A default (not a registration-only step) so createsuperuser gets a code too.
     account_code = models.CharField(
         max_length=10, unique=True, editable=False, default=generate_account_code
     )
@@ -36,10 +35,7 @@ class User(AbstractUser):
             models.Index(fields=["email"]),
         ]
 
-    # The login is used only to sign in; other users see the name and the account code.
+    # The login is used only to sign in, and the account code only to receive invitations,
+    # so neither is shown. Project pages show "Member N" for a user without a name.
     def __str__(self):
-        return f"{self.display_name} ({self.account_code})"
-
-    @property
-    def display_name(self):
-        return self.get_full_name() or "Anonymous"
+        return self.get_full_name() or "Unnamed user"

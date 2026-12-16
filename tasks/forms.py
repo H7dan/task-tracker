@@ -1,5 +1,6 @@
 from django import forms
 
+from projects.forms import MemberChoiceField
 from projects.models import MembershipRole
 from projects.selectors import role_holders
 
@@ -48,13 +49,15 @@ class TransitionForm(forms.Form):
         project = task.project
         if to_status == Status.TODO:
             # An empty choice means the pool, so the fields are optional.
-            self.fields["developer"] = forms.ModelChoiceField(
+            self.fields["developer"] = MemberChoiceField(
                 role_holders(project, Role.DEVELOPER),
+                project=project,
                 required=False,
                 empty_label="Development pool",
             )
-            self.fields["tester"] = forms.ModelChoiceField(
+            self.fields["tester"] = MemberChoiceField(
                 role_holders(project, Role.TESTER),
+                project=project,
                 required=False,
                 empty_label="Not selected yet",
                 label="Tester in advance",
@@ -70,8 +73,9 @@ class AssignForm(forms.Form):
         super().__init__(*args, **kwargs)
         testing = task.status in Task.TESTING_STATUSES
         pool_allowed = task.status in POOL_STATUSES
-        self.fields["user"] = forms.ModelChoiceField(
+        self.fields["user"] = MemberChoiceField(
             role_holders(task.project, Role.TESTER if testing else Role.DEVELOPER),
+            project=task.project,
             required=not pool_allowed,
             # None removes the empty option: tasks in work cannot go to a pool.
             empty_label=("Testing pool" if testing else "Development pool")
@@ -84,6 +88,9 @@ class AssignForm(forms.Form):
 class TesterForm(forms.Form):
     def __init__(self, *args, task, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["tester"] = forms.ModelChoiceField(
-            role_holders(task.project, Role.TESTER), required=False, empty_label="No tester"
+        self.fields["tester"] = MemberChoiceField(
+            role_holders(task.project, Role.TESTER),
+            project=task.project,
+            required=False,
+            empty_label="No tester",
         )

@@ -208,15 +208,15 @@ def test_task_page_shows_release_marker(client, project, dev):
 
     content = client.get(url("task_detail", project, dev.task.pk)).content.decode()
 
-    assert "Released from Dana" in content
-    assert "member removed" in content
+    assert "Released from <a" in content
+    assert "Dana</a>: member removed" in content
 
 
 # --- members page layout ---
 
 
 def test_own_account_comes_first(client, project, make_user, add_member):
-    # "Aaron" sorts before the owner's "Anonymous", but the viewer is always first.
+    # Aaron joined earlier and has the smaller number, but the viewer is always first.
     add_member(project, make_user("aaron", first_name="Aaron"))
     me = add_member(project, make_user("zed", first_name="Zed")).user
     client.force_login(me)

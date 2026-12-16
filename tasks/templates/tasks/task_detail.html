@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load members static %}
 {% block title %}{{ task.display_name }} · {{ project.name }}{% endblock %}
 {% block content %}
   <p><a href="{% url 'task_list' project.pk %}">← Tasks of {{ project.name }}</a></p>
@@ -29,15 +29,15 @@
     <tr><th>Due date</th><td>{{ task.due_date|date:"Y-m-d"|default:"—" }}</td></tr>
     <tr><th>Assignee</th><td>{% include "tasks/_assignee.html" %}</td></tr>
     {% if release %}
-      <tr><th>Released</th><td>Released from {{ release.user }}: {{ release.cause }}</td></tr>
+      <tr><th>Released</th><td>Released from {% member release.user %}: {{ release.cause }}</td></tr>
     {% endif %}
     <tr>
       <th>{% if task.assignee %}Assigned since{% elif task.status == "production" or task.status == "closed" %}Completed since{% else %}In pool since{% endif %}</th>
       <td>{{ task.assigned_at|date:"Y-m-d H:i" }}</td>
     </tr>
-    <tr><th>Developer</th><td>{{ task.developer|default:"—" }}</td></tr>
-    <tr><th>Tester</th><td>{{ task.tester|default:"—" }}</td></tr>
-    <tr><th>Created by</th><td>{{ task.created_by }}, {{ task.created_at|date:"Y-m-d H:i" }}</td></tr>
+    <tr><th>Developer</th><td>{% member task.developer %}</td></tr>
+    <tr><th>Tester</th><td>{% member task.tester %}</td></tr>
+    <tr><th>Created by</th><td>{% member task.created_by %}, {{ task.created_at|date:"Y-m-d H:i" }}</td></tr>
   </table>
 
   <h2>Description</h2>
@@ -51,7 +51,7 @@
       {% for item in history %}
         <tr>
           <td>{{ item.event.created_at|date:"Y-m-d H:i" }}</td>
-          <td>{{ item.event.actor }}</td>
+          <td>{% member item.event.actor %}</td>
           <td>{{ item.from }} → {{ item.to }}</td>
           <td>{{ item.event.changes.comment|linebreaksbr }}</td>
         </tr>

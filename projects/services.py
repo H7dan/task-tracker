@@ -10,6 +10,7 @@ from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
+from django.db.models import Max
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
@@ -22,7 +23,7 @@ from tasks.services import release_member_tasks
 
 from .access import ensure_project_writable, has_role, require_permission
 from .models import MembershipRole, Project, ProjectInvitation, ProjectMembership
-from .selectors import role_holders
+from .selectors import member_directory, role_holders
 
 Role = MembershipRole.Role
 EventType = AuditEvent.EventType
@@ -45,6 +46,7 @@ def create_project(actor, name, description=""):
     membership = ProjectMembership.objects.create(
         project=project,
         user=actor,
+        number=1,
         status=ProjectMembership.Status.ACTIVE,
         activated_at=timezone.now(),
     )
@@ -251,24 +253,23 @@ def accept_invitation(actor, invitation):
     """
     # Lock order: invitation, then invitee. A second acceptance of the same
     # invitation waits here and then sees accepted_at already set.
-    invitation = (
-        ProjectInvitation.objects.select_for_update()
-        .select_related("project")
-        .get(pk=invitation.pk)
-    )
+    invitation = ProjectInvitation.objects.select_for_update().get(pk=invitation.pk)
     actor = User.objects.select_for_update().get(pk=actor.pk)
     if invitation.user_id != actor.pk:
         raise PermissionDenied
     if not invitation.is_pending:
         raise ValidationError("This invitation is no longer valid.")
-    project = invitation.project
+    # The project lock makes concurrent joins take member numbers one at a time.
+    project = Project.objects.select_for_update().get(pk=invitation.project_id)
     ensure_project_writable(project)
 
     now = timezone.now()
     membership = project.memberships.filter(user=actor).first()
     reactivated = membership is not None
     if membership is None:
-        membership = ProjectMembership(project=project, user=actor)
+        membership = ProjectMembership(
+            project=project, user=actor, number=next_member_number(project)
+        )
     elif membership.status == ProjectMembership.Status.ACTIVE:
         raise ValidationError("You are already a member of this project.")
     membership.status = ProjectMembership.Status.ACTIVE
@@ -294,6 +295,16 @@ def accept_invitation(actor, invitation):
         changes={"reactivated": reactivated},
     )
     return membership
+
+
+def next_member_number(project):
+    """The number for a new member: one more than the largest ever given in the project.
+
+    Removed memberships keep their rows, so their numbers are never given again. Call it
+    while holding the project lock, or two joins can get the same number.
+    """
+    last = project.memberships.aggregate(last=Max("number"))["last"]
+    return (last or 0) + 1
 
 
 def _lock_project_as_owner(actor, project):
@@ -413,12 +424,13 @@ def leave_project(actor, project):
     # Only verified emails receive notifications (docs/data-model.md, User).
     admins = role_holders(project, Role.PROJECT_ADMIN).filter(email_verified_at__isnull=False)
     url = settings.SITE_URL + reverse("project_members", args=[project.pk])
+    member = member_directory(project)[actor.pk].label
     body = render_to_string(
-        "projects/emails/member_left.txt", {"member": actor, "project": project, "url": url}
+        "projects/emails/member_left.txt", {"member": member, "project": project, "url": url}
     )
     for admin in admins:
         # Bind the address now: the lambda runs after commit, when the loop has moved on.
         transaction.on_commit(
-            lambda to=admin.email: send_mail(f"{actor} left {project.name}", body, None, [to])
+            lambda to=admin.email: send_mail(f"{member} left {project.name}", body, None, [to])
         )
     return released

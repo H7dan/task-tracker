@@ -27,22 +27,21 @@ def test_new_user_gets_account_code():
 
 
 @pytest.mark.django_db
-def test_new_user_first_name_is_anonymous():
-    assert User.objects.create_user(username="alice", password="x").first_name == "Anonymous"
+def test_new_user_has_no_name():
+    assert User.objects.create_user(username="alice", password="x").first_name == ""
 
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(
     ("first", "last", "name"),
-    [("Ivan", "Petrov", "Ivan Petrov"), ("Ivan", "", "Ivan"), ("", "", "Anonymous")],
+    [("Ivan", "Petrov", "Ivan Petrov"), ("Ivan", "", "Ivan"), ("", "", "Unnamed user")],
 )
-def test_user_is_shown_by_name_and_code_never_by_login(first, last, name):
+def test_user_is_shown_by_name_never_by_login_or_code(first, last, name):
     user = User.objects.create_user(
         username="secretlogin", password="x", first_name=first, last_name=last
     )
 
-    assert user.display_name == name
-    assert str(user) == f"{name} ({user.account_code})"
+    assert str(user) == name
 
 
 @pytest.mark.django_db

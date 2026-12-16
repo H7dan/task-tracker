@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load members static %}
 {% block title %}Members · {{ project.name }}{% endblock %}
 {% block content %}
   <h1>{{ project.name }}{% if project.is_closed %} (closed){% endif %}</h1>
@@ -19,7 +19,7 @@
     {% for membership in memberships %}
       <tr>
         <td>
-          {{ membership.user }}
+          {% member membership.user %}
           {% if membership.user_id == user.pk %}<span class="muted">(you)</span>{% endif %}
           {% if membership.user_id == project.owner_id %}<span class="muted">(owner)</span>{% endif %}
         </td>
@@ -44,8 +44,9 @@
       <tr><th>User</th><th>Invited by</th><th>Expires</th><th></th></tr>
       {% for invitation in invitations %}
         <tr>
-          <td>{{ invitation.user }}</td>
-          <td>{{ invitation.invited_by }}</td>
+          {# The invitee is not a member yet: no number, and the account code is never shown. #}
+          <td>{{ invitation.user.get_full_name|default:"Invited user" }}</td>
+          <td>{% member invitation.invited_by %}</td>
           <td>{{ invitation.expires_at|date:"Y-m-d H:i" }}</td>
           <td>
             <form method="post" action="{% url 'project_invitation_revoke' project.pk invitation.pk %}" data-confirm="Revoke the invitation?">

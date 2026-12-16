@@ -9,7 +9,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from audit.models import AuditEvent
 from projects.access import member_permissions, require_permission
-from projects.selectors import member_projects
+from projects.selectors import member_directory, member_projects
 
 from . import services
 from .access import (
@@ -101,6 +101,7 @@ def task_list(request, project_id):
         "sort": sort,
         "headers": _sort_headers(sort),
         "is_pool": is_pool,
+        "members": member_directory(project),
         "permissions": permissions,
         "can_create": "task.create" in permissions and not project.is_closed,
     }
@@ -197,6 +198,7 @@ def task_detail(request, project_id, task_id):
         "dialogs": _action_dialogs(request, project, task, permissions),
         "history": _status_history(task),
         "release": release_marker(task),
+        "members": member_directory(project),
     }
     return render(request, "tasks/task_detail.html", context)
 

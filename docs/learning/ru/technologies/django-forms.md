@@ -73,6 +73,22 @@ class VerifiedEmailPasswordResetForm(PasswordResetForm):
 
 `PasswordResetForm.get_users()` находит активных пользователей с указанным email. Подкласс сохраняет эту логику (`super()`) и отбрасывает пользователей с неподтверждённым email. Переопределить один метод безопаснее, чем переписать всю форму.
 
+## Подписи вариантов из модели
+
+`ModelChoiceField` показывает каждый объект как `str(obj)`. Чтобы показать другое, наследуйте поле и переопределите `label_from_instance()`:
+
+```python
+class MemberChoiceField(forms.ModelChoiceField):
+    def __init__(self, queryset, *, project, **kwargs):
+        super().__init__(queryset, **kwargs)
+        self.members = member_directory(project)
+
+    def label_from_instance(self, user):
+        return self.members[user.pk].label
+```
+
+Отправляемое значение — по-прежнему первичный ключ, поэтому проверка и `cleaned_data` не меняются; меняется только видимый текст. В [projects/forms.py](../../../../projects/forms.py) подпись — имя участника в проекте, например `Member 2`.
+
 ## Что почитать
 
 - https://docs.djangoproject.com/en/6.1/topics/forms/

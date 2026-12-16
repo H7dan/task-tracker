@@ -19,9 +19,23 @@ def test_membership_status_must_match_removed_at(make_project, make_user, status
         ProjectMembership.objects.create(
             project=make_project(),
             user=make_user("bob"),
+            number=2,
             status=status,
             activated_at=timezone.now(),
             removed_at=removed_at,
+        )
+
+
+def test_member_number_is_unique_in_project(make_project, make_user):
+    project = make_project()  # the owner has number 1
+
+    with pytest.raises(IntegrityError):
+        ProjectMembership.objects.create(
+            project=project,
+            user=make_user("bob"),
+            number=1,
+            status="active",
+            activated_at=timezone.now(),
         )
 
 

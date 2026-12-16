@@ -38,10 +38,15 @@ def add_member(db):
     from django.utils import timezone
 
     from projects.models import ProjectMembership
+    from projects.services import next_member_number
 
     def add(project, user, *roles):
         membership = ProjectMembership.objects.create(
-            project=project, user=user, status="active", activated_at=timezone.now()
+            project=project,
+            user=user,
+            number=next_member_number(project),
+            status="active",
+            activated_at=timezone.now(),
         )
         for role in roles:
             membership.roles.create(role=role)

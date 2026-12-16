@@ -60,6 +60,37 @@ Pages add their own scripts through `{% block scripts %}` at the end of [templat
 
 A browser check gives instant feedback, but anyone can switch JavaScript off or send a request without the page, so the server always repeats the checks.
 
+## Custom template tags
+
+A template cannot call a Python function with arguments, so repeated display logic goes into a **template tag**. A tag lives in `<app>/templatetags/<library>.py` (the folder needs an `__init__.py`), and a template loads the library by file name:
+
+```python
+# projects/templatetags/members.py
+register = template.Library()
+
+
+@register.simple_tag(takes_context=True)
+def member(context, user):
+    return member_link(context["members"], user)
+```
+
+```django
+{% load members %}
+{% member task.assignee %}
+```
+
+`takes_context=True` passes the template context as the first argument, so the tag can read `members`, which the view put there. `{% load %}` works per file: an included template such as `_assignee.html` loads the library itself.
+
+## Safe HTML from Python: format_html
+
+Autoescaping protects values printed with `{{ }}`. A Python function that returns HTML must escape values itself. `format_html()` works like `str.format()`, but escapes every argument and marks the result as safe, so the template prints it without escaping it again:
+
+```python
+format_html('<a href="{}">{}</a>', url, membership.label)
+```
+
+A name like `<script>` becomes `&lt;script&gt;`. Never build HTML with f-strings and `mark_safe()`: one forgotten escape is an XSS hole. `format_html_join(separator, format, rows)` does the same for a list.
+
 ## Further reading
 
 - https://docs.djangoproject.com/en/6.1/topics/templates/

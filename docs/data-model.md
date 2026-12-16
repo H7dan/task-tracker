@@ -15,7 +15,7 @@ Fields:
 - `email`, optional and not unique; several accounts may share one address;
 - `email_verified_at`, optional; set when the current `email` is confirmed;
 - `account_code`, unique and non-sequential;
-- `first_name`, optional; `Anonymous` for a new account;
+- `first_name`, optional; empty for a new account;
 - `last_name`, optional;
 - `is_active`, `is_staff`, `is_superuser`;
 - `date_joined`, `last_login`;
@@ -96,12 +96,15 @@ Fields:
 - `id`;
 - `project`;
 - `user`;
+- `number`, the member number in the project;
 - `status`: `active`, `removed`, or `frozen` (Phase 3);
 - `activated_at`, the most recent activation;
 - `removed_at`, optional;
 - `frozen_at`, optional (Phase 3).
 
 The pair of `project` and `user` is unique. Accepting an invitation creates a membership or reactivates a `removed` one without roles; a `frozen` membership can be reactivated only by a project administrator.
+
+Member numbers are given in order of joining, starting from 1 for the creator. A reactivated membership keeps its number, and a number is never reused, because memberships are never deleted. The pair of `project` and `number` is unique. The number is used to [show members](requirements.md#users-and-accounts) without a name.
 
 Timestamp lifecycle:
 
@@ -225,7 +228,7 @@ Files are stored outside PostgreSQL; the database stores metadata and the storag
 
 - Unique `username` ignoring letter case; unique `account_code`.
 - Unique `(company, user)` company membership; at most one active company membership per user.
-- Unique `(project, user)` project membership; unique `(membership, role)`.
+- Unique `(project, user)` and `(project, number)` project membership; unique `(membership, role)`.
 - Membership status matches its timestamps: active has neither `removed_at` nor `frozen_at`, removed has only `removed_at`, frozen has only `frozen_at`.
 - Active company memberships have no `left_at`; inactive ones have it.
 - At most one open invitation per `(project, user)` and per `(company, user)`; an invitation is never both accepted and revoked.

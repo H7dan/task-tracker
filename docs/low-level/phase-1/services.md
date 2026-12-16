@@ -30,7 +30,7 @@ Code: [accounts/services.py](../../../accounts/services.py). Account codes are g
 
 ## projects
 
-Implemented in steps 1.3, 1.4, and 1.7. Checks, effects, and errors are in the docstrings.
+Implemented in steps 1.3, 1.4, 1.7, and 1.9. Checks, effects, and errors are in the docstrings.
 
 | Function | Purpose |
 |---|---|
@@ -45,8 +45,9 @@ Implemented in steps 1.3, 1.4, and 1.7. Checks, effects, and errors are in the d
 | `transfer_ownership(actor, project, new_owner)` | Owner hands the project to another active `project_admin` |
 | `remove_member(actor, membership) -> list[Task]` | Remove an active member other than the owner and release their tasks |
 | `leave_project(actor, project) -> list[Task]` | End one's own membership, release the tasks, and email the project administrators |
+| `next_member_number(project) -> int` | The member number for a new membership; called under the project lock |
 
-Code: [projects/services.py](../../../projects/services.py). Permission helpers are in [projects/access.py](../../../projects/access.py), and `member_projects(user)`, the membership-scoped project queryset, `pending_invitations(user=None, project=None)`, and `role_holders(project, role)` are in [projects/selectors.py](../../../projects/selectors.py).
+Code: [projects/services.py](../../../projects/services.py). Permission helpers are in [projects/access.py](../../../projects/access.py), and `member_projects(user)`, the membership-scoped project queryset, `pending_invitations(user=None, project=None)`, `role_holders(project, role)`, and `member_directory(project)`, the member names of a page in one query, are in [projects/selectors.py](../../../projects/selectors.py). The `{% member user %}` template tag and `member_link()` that show a name linked to the profile card are in [projects/templatetags/members.py](../../../projects/templatetags/members.py); `MemberChoiceField` in [projects/forms.py](../../../projects/forms.py) labels member choices the same way.
 
 ## tasks
 
@@ -81,9 +82,10 @@ Implemented in steps 1.5, 1.7, and 1.8 in [tasks/selectors.py](../../../tasks/se
 
 ## audit
 
-Implemented in steps 1.3, 1.5, and 1.8; details are in the docstrings.
+Implemented in steps 1.3, 1.5, 1.8, and 1.9; details are in the docstrings.
 
 | Function | Purpose |
 |---|---|
 | `record_event(event_type, project, actor, target, *, affected_user=None, changes=None, task=None) -> AuditEvent` | The only way to write an event, inside the service transaction ([audit/services.py](../../../audit/services.py)) |
 | `project_events_visible_to(user, project)` | The project events the user may see per [Audit log access](../../data-model.md#audit-log-access), newest first ([audit/selectors.py](../../../audit/selectors.py)) |
+| `EVENT_LABELS`, `describe(event, members)` | The short label and the sentence of an audit log row ([audit/descriptions.py](../../../audit/descriptions.py)) |

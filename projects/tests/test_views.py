@@ -94,7 +94,7 @@ def test_members_page_shows_role_checkboxes_only_with_manage_roles(
     )
     client.force_login(developer)
     page = client.get(reverse("project_members", args=[project.pk])).content.decode()
-    assert developer.account_code in page
+    assert "Member 2" in page
     assert 'name="roles"' not in page
 
 
@@ -272,7 +272,7 @@ def test_other_users_never_see_logins(client, make_project, make_user, add_membe
     for login in ["ownerlogin", "memberlogin", "inviteelogin"]:
         assert login not in members_page
         assert login not in invitations_page
-    assert "Anonymous" in members_page
+    assert "Member 2" in members_page
 
 
 @pytest.mark.parametrize(

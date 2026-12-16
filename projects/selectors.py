@@ -1,5 +1,7 @@
 """Membership-scoped querysets: views load projects only through them."""
 
+from collections import Counter
+
 from django.utils import timezone
 
 from accounts.models import User
@@ -33,3 +35,23 @@ def role_holders(project, role):
         project_memberships__status=ProjectMembership.Status.ACTIVE,
         project_memberships__roles__role=role,
     ).order_by("username")
+
+
+def member_directory(project):
+    """Every membership of the project, active or former, by user id, with a label.
+
+    One query for the names of a whole page. The label follows the display rule in
+    docs/requirements.md: the name, "Member N" without one, and "Name (#N)" when
+    several members share the name. Former members stay, because history shows them.
+    """
+    memberships = list(project.memberships.select_related("user"))
+    name_counts = Counter(m.user.get_full_name() for m in memberships)
+    for membership in memberships:
+        name = membership.user.get_full_name()
+        if not name:
+            membership.label = f"Member {membership.number}"
+        elif name_counts[name] > 1:
+            membership.label = f"{name} (#{membership.number})"
+        else:
+            membership.label = name
+    return {m.user_id: m for m in memberships}

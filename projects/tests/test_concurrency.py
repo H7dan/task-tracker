@@ -67,3 +67,28 @@ def test_invitation_accepted_twice_at_once_creates_one_membership(
     # unique constraint with an IntegrityError.
     assert isinstance(errors[0], ValidationError)
     assert project.memberships.filter(user=bob).count() == 1
+
+
+def test_users_joining_at_once_get_different_member_numbers(make_project, make_user, monkeypatch):
+    project = make_project()
+    # Widen the race window between reading the largest number and saving the new one.
+    real_next = services.next_member_number
+
+    def slow_next(project):
+        number = real_next(project)
+        time.sleep(0.3)
+        return number
+
+    monkeypatch.setattr(services, "next_member_number", slow_next)
+    pending = [
+        services.invite_member(actor=project.owner, project=project, account_code=u.account_code)
+        for u in (make_user("bob"), make_user("carol"))
+    ]
+
+    def accept_one():
+        invitation = pending.pop()  # list.pop() is atomic, so each thread gets its own
+        return services.accept_invitation(actor=invitation.user, invitation=invitation)
+
+    results = run_together(accept_one, 2)
+
+    assert sorted(m.number for m in results) == [2, 3]

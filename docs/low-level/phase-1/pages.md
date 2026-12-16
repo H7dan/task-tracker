@@ -2,6 +2,8 @@
 
 Server-rendered pages for Phase 1. Every page except the public account pages requires a signed-in user. The verified-email reminder from [Requirements](../../requirements.md#users-and-accounts) is a banner in the base template. The navigation of every page has a light and dark theme toggle; the choice is kept in [browser storage](../../architecture.md#browser-storage).
 
+Users are shown as described in [Requirements](../../requirements.md#users-and-accounts). On project pages every member name, including names inside the audit log and the task history, is a link to the member's profile card; the card opens in a dialog of the current page and is a page of its own without JavaScript.
+
 Access legend:
 
 - **Public** — anyone;
@@ -24,7 +26,7 @@ All state-changing actions use POST with CSRF protection. Lists are paginated by
 | `/accounts/profile/` | User | Shows the account code with a copy button; edits first and last name; email block with the verification state and a Resend button |
 | `/accounts/profile/email/` | User | POST; sets or removes the email and sends the verification link |
 | `/accounts/profile/email/resend/` | User | POST; resends the verification link for the current unverified email |
-| `/invitations/` | User | Pending invitations with project name, inviter, and expiry; Accept button |
+| `/invitations/` | User | Pending invitations with project name, the inviter's name when they have one, and expiry; Accept button |
 | `/invitations/<id>/accept/` | Invitee | POST; redirects to the project |
 
 ## Projects
@@ -38,13 +40,14 @@ All state-changing actions use POST with CSRF protection. Lists are paginated by
 | `/projects/<id>/settings/` | `project.edit_settings` or Owner | Edit name and description while the project is open; owner block: transfer ownership and close while open, reopen while closed |
 | `/projects/<id>/close/`, `/projects/<id>/reopen/` | Owner | POST from the settings page; closes or reopens the project |
 | `/projects/<id>/transfer/` | Owner | POST from the settings page; the new owner is chosen among the other active project administrators |
-| `/projects/<id>/members/` | Member | Active members, the user's own row first, then by name; each row has the name and action buttons. With `project.manage_members`: the invite-by-account-code field above the list, pending invitations with Revoke below it, and a Remove button for each member other than the owner and the user. A Roles button per member opens a dialog: role checkboxes with `project.manage_roles`, where revoking a role releases tasks per [Task release](../../roles-and-workflow.md#task-release), and a read-only role list otherwise. Leave button in the user's own row for non-owners. Remove and Leave open a dialog with the member's open tasks and the release result; the dialog is the confirmation. Membership actions are hidden in a closed project |
+| `/projects/<id>/members/` | Member | Active members, the user's own row first, then by member number; each row has the name and action buttons. Pending invitations show the invitee's name or `Invited user`, without the account code. With `project.manage_members`: the invite-by-account-code field above the list, pending invitations with Revoke below it, and a Remove button for each member other than the owner and the user. A Roles button per member opens a dialog: role checkboxes with `project.manage_roles`, where revoking a role releases tasks per [Task release](../../roles-and-workflow.md#task-release), and a read-only role list otherwise. Leave button in the user's own row for non-owners. Remove and Leave open a dialog with the member's open tasks and the release result; the dialog is the confirmation. Membership actions are hidden in a closed project |
 | `/projects/<id>/invitations/` | `project.manage_members` | POST; invites the user with the entered account code and redirects to the members page |
 | `/projects/<id>/invitations/<invitation_id>/revoke/` | `project.manage_members` | POST; revokes a pending invitation of this project |
+| `/projects/<id>/members/<number>/` | Member | Profile card of the member with this [member number](../../data-model.md#projectmembership), active or former: name, project roles, joining date (`activated_at`), and open task count; a former member's card shows only the name and "No longer a member" |
 | `/projects/<id>/members/<membership_id>/roles/` | `project.manage_roles` | POST; applies the member's checked roles through `assign_role` and `revoke_role` in one transaction, so either every change is saved or none |
 | `/projects/<id>/members/<membership_id>/remove/` | `project.manage_members` | POST only, from the members page dialog; removes and redirects to the members page |
 | `/projects/<id>/leave/` | Member, not Owner | POST only, from the members page dialog; leaves and redirects to the project list |
-| `/projects/<id>/audit/` | Member | Events visible to the user, newest first |
+| `/projects/<id>/audit/` | Member | Events visible to the user, newest first. Columns: Time; Event, a short label such as `Status change` instead of the event code; Done by, the actor or `System`; Details, a sentence such as "moved Task #3 from Testing to Rework: «comment»" with links to the members and the task |
 
 ## Tasks
 

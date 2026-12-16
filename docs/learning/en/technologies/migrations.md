@@ -33,8 +33,24 @@ Table names are `<app>_<model>` in lowercase: `accounts_user`.
 
 - Never edit a migration that has already been applied somewhere else (another machine, production). Write a new one instead.
 - Migrations are generated code, so Ruff skips them (`extend-exclude` in [pyproject.toml](../../../../pyproject.toml)).
-- Data changes (filling a new column for existing rows) use `migrations.RunPython`, which appears in later phases if needed.
+- Data changes (filling a new column for existing rows) use `migrations.RunPython`; see [Data migrations](#data-migrations).
 - To start over locally with an empty database: `docker compose down -v`, `docker compose up -d --wait`, `migrate`.
+
+## Data migrations
+
+Most migrations change the **schema**: tables, columns, constraints. A **data migration** changes the **rows**. Django runs ordinary Python for it with `migrations.RunPython(forward, backward)`.
+
+Adding a required column to a table with rows is the typical case. `ALTER TABLE … ADD COLUMN number integer NOT NULL` fails, because the existing rows would have no value. [projects/migrations/0003_membership_number.py](../../../../projects/migrations/0003_membership_number.py) does it in three stages:
+
+1. `AddField(..., null=True)` — the column appears, empty in every row;
+2. `RunPython(number_memberships)` — Python fills it;
+3. `AlterField(...)` without `null=True`, then `AddConstraint` — now every row has a value, so `NOT NULL` and the unique constraint apply.
+
+Inside the function, models come from `apps.get_model("projects", "ProjectMembership")`, not from an import. The migration must see the model **as it was at this point of the history**: a later step may add fields that do not exist yet in this migration's database.
+
+The second argument is the reverse operation for `migrate projects 0002`. `RunPython.noop` means "nothing to undo": the column is dropped by reversing `AddField` anyway.
+
+`makemigrations` cannot write data steps, so these migrations are written by hand. [accounts/migrations/0003_first_name_without_default.py](../../../../accounts/migrations/0003_first_name_without_default.py) is a smaller example: it changes the field default and clears the old `Anonymous` names with one `update()`.
 
 ## Further reading
 

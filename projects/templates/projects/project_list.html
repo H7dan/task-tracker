@@ -2,18 +2,20 @@
 {% block title %}Projects{% endblock %}
 {% block content %}
   <h1>Projects</h1>
-  <p>
-    <a href="{% url 'project_create' %}">Create project</a>
-    · <a href="{% url 'invitation_list' %}">Invitations ({{ invitation_count }})</a>
-  </p>
-  <ul>
+  <div class="actions">
+    <a class="button primary" href="{% url 'project_create' %}">Create project</a>
+    <a class="button" href="{% url 'invitation_list' %}">Invitations ({{ invitation_count }})</a>
+  </div>
+
+  <table>
+    <tr><th>Project</th><th>Status</th></tr>
     {% for project in projects %}
-      <li>
-        <a href="{% url 'project_detail' project.pk %}">{{ project.name }}</a>
-        {% if project.is_closed %}<span class="muted">(closed)</span>{% endif %}
-      </li>
+      <tr>
+        <td><a href="{% url 'project_detail' project.pk %}">{{ project.name }}</a></td>
+        <td>{% if project.is_closed %}<span class="muted">Closed</span>{% else %}Open{% endif %}</td>
+      </tr>
     {% empty %}
-      <li>You are not a member of any project yet.</li>
+      <tr><td colspan="2">You are not a member of any project yet.</td></tr>
     {% endfor %}
-  </ul>
+  </table>
 {% endblock %}

@@ -10,11 +10,11 @@ Conventions:
 
 ## accounts.User
 
-Implemented in steps 1.1 and 1.2: extends `AbstractUser` with `email` (not unique), `email_verified_at`, and `account_code`, plus the case-insensitive username and verified-email constraints. Field types, constraints, and indexes are in [accounts/models.py](../../../accounts/models.py); the account-code format and normalization are in [accounts/account_codes.py](../../../accounts/account_codes.py).
+Implemented in steps 1.1, 1.2, and 1.9: extends `AbstractUser` with `email` (not unique), `email_verified_at`, and `account_code`, plus the case-insensitive username and verified-email constraints. Since step 1.9 `first_name` has no default and `__str__` shows the name without the account code; migration `0003` cleared the old `Anonymous` default. Field types, constraints, and indexes are in [accounts/models.py](../../../accounts/models.py); the account-code format and normalization are in [accounts/account_codes.py](../../../accounts/account_codes.py).
 
 ## projects.Project, ProjectMembership, MembershipRole
 
-Implemented in step 1.3: `Project` with the `is_closed` property, `ProjectMembership` with the `active` and `removed` statuses, the unique `(project, user)` pair, the status and `removed_at` check constraint, and the `(project, status)` index, and `MembershipRole` with the six roles and the unique `(membership, role)` pair. Field types and constraints are in [projects/models.py](../../../projects/models.py).
+Implemented in steps 1.3 and 1.9: `Project` with the `is_closed` property, `ProjectMembership` with the `active` and `removed` statuses and the member `number` (migration `0003` numbered existing memberships in `id` order), the unique `(project, user)` and `(project, number)` pairs, the status and `removed_at` check constraint, and the `(project, status)` index, and `MembershipRole` with the six roles and the unique `(membership, role)` pair. Field types and constraints are in [projects/models.py](../../../projects/models.py).
 
 The `company` field (Phase 3) and the `frozen` status with `frozen_at` (Phase 3) are added later.
 

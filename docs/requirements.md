@@ -16,9 +16,12 @@ A project-based task manager for managers, developers, testers, administrators, 
 - A user registers with a unique login and a password and can sign in immediately.
 - The profile asks the user to add and confirm an email, and every page reminds them until it is confirmed. One email may be used by several accounts.
 - Passwords are stored only as hashes. A forgotten password is reset through a link sent to the confirmed email. An account without a confirmed email cannot recover its password by itself.
-- Each account receives a public account code of 10 characters, such as `K7MPX3QHRT`. Other users use it to send invitations; it is never a credential.
-- Users edit their own first name, last name, and password. A new account's first name is `Anonymous`.
-- The login is used only to sign in and is shown only in the user's own profile. Other users see the first and last name, or `Anonymous` when both are empty, together with the account code.
+- Each account receives a public account code of 10 characters, such as `K7MPX3QHRT`. Other users use it to send invitations; it is never a credential. The code is shown only in the user's own profile, because it is needed only to receive invitations.
+- Users edit their own first name, last name, and password. A new account has no name.
+- The login is used only to sign in and is shown only in the user's own profile.
+- Inside a project, every member has a [member number](data-model.md#projectmembership). A member is shown by first and last name, or as `Member N` when both are empty. When two members of the project have the same name, the number is added: `Bob (#4)`.
+- A click on a member's name opens a profile card with the name, project roles, joining date, and open task count. A former member's card shows the name and that they are no longer a member.
+- Outside a member list, a user without a project number is shown by name: pending invitations show the project name and the inviter's name when they have one, and the project's pending invitations show the invitee's name or `Invited user`.
 
 ## Projects and membership
 

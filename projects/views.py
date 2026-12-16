@@ -2,19 +2,20 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
 
 from tasks.models import Task
-from tasks.selectors import open_tasks_by_member
+from tasks.selectors import member_open_tasks, open_tasks_by_member
 from tasks.services import release_plan
 
 from . import services
 from .access import get_active_membership, get_permissions, require_permission
 from .forms import InviteForm, ProjectForm, RolesForm, TransferForm
 from .models import ProjectMembership
-from .selectors import member_projects, pending_invitations
+from .selectors import member_directory, member_projects, pending_invitations
 
 POOL_NAMES = {
     Task.Status.DRAFT: "draft pool",
@@ -170,7 +171,8 @@ def project_member_remove(request, project_id, membership_id):
     except ValidationError as e:
         messages.error(request, e.messages[0])
     else:
-        messages.success(request, f"{membership.user} has been removed.")
+        label = member_directory(project)[membership.user_id].label
+        messages.success(request, f"{label} has been removed.")
     return redirect("project_members", project.pk)
 
 
@@ -197,13 +199,15 @@ def project_members(request, project_id):
         project.memberships.filter(status=ProjectMembership.Status.ACTIVE)
         .select_related("user")
         .prefetch_related("roles")
-        .order_by("user__first_name", "user__last_name", "user__account_code")
+        .order_by("number")
     )
     can_remove = "project.manage_members" in permissions and not project.is_closed
+    members = member_directory(project)
     tasks_by_member = open_tasks_by_member(project)
-    # The viewer's own row comes first; sorted() is stable, so the others keep the name order.
+    # The viewer's own row comes first; sorted() is stable, so the others keep the number order.
     memberships = sorted(memberships, key=lambda m: m.user_id != request.user.pk)
     for membership in memberships:
+        membership.label = members[membership.user_id].label
         membership.role_names = [r.get_role_display() for r in membership.roles.all()]
         if can_manage_roles:
             # auto_id keeps checkbox ids unique when one page has a form per member.
@@ -229,7 +233,7 @@ def project_members(request, project_id):
             membership.remove_dialog = _release_dialog(
                 f"dialog-remove-{membership.pk}",
                 "Remove",
-                f"Remove {user}",
+                f"Remove {membership.label}",
                 reverse("project_member_remove", args=[project.pk, membership.pk]),
                 tasks,
                 user,
@@ -237,6 +241,7 @@ def project_members(request, project_id):
     context = {
         "project": project,
         "memberships": memberships,
+        "members": members,
         "permissions": permissions,
     }
     if "project.manage_members" in permissions and not project.is_closed:
@@ -245,6 +250,21 @@ def project_members(request, project_id):
             "user", "invited_by"
         )
     return render(request, "projects/members.html", context)
+
+
+@login_required
+def member_card(request, project_id, number):
+    """Profile card of a member, active or former; member-card.js shows it in a dialog."""
+    project = _get_project(request, project_id)
+    members = member_directory(project)
+    membership = next((m for m in members.values() if m.number == number), None)
+    if membership is None:
+        raise Http404
+    context = {"project": project, "membership": membership, "members": members}
+    if membership.status == ProjectMembership.Status.ACTIVE:
+        context["role_names"] = [r.get_role_display() for r in membership.roles.all()]
+        context["open_task_count"] = member_open_tasks(membership).count()
+    return render(request, "projects/member_card.html", context)
 
 
 @login_required
@@ -269,7 +289,8 @@ def project_member_roles(request, project_id, membership_id):
     except ValidationError as e:
         messages.error(request, e.messages[0])
     else:
-        messages.success(request, f"Roles of {membership.user} saved.")
+        label = member_directory(project)[membership.user_id].label
+        messages.success(request, f"Roles of {label} saved.")
     return redirect("project_members", project.pk)
 
 
@@ -282,13 +303,14 @@ def project_invite(request, project_id):
         messages.error(request, "Enter an account code.")
         return redirect("project_members", project.pk)
     try:
-        invitation = services.invite_member(
+        services.invite_member(
             actor=request.user, project=project, account_code=form.cleaned_data["account_code"]
         )
     except ValidationError as e:
         messages.error(request, e.messages[0])
     else:
-        messages.success(request, f"{invitation.user} has been invited.")
+        # The invitee is not a member yet, so there is no member name to show.
+        messages.success(request, "The invitation has been sent.")
     return redirect("project_members", project.pk)
 
 
@@ -302,5 +324,5 @@ def project_invitation_revoke(request, project_id, invitation_id):
     except ValidationError as e:
         messages.error(request, e.messages[0])
     else:
-        messages.success(request, f"The invitation of {invitation.user} has been revoked.")
+        messages.success(request, "The invitation has been revoked.")
     return redirect("project_members", project.pk)

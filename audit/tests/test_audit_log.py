@@ -110,8 +110,8 @@ def test_page_shows_visible_events_with_task_link(client, log):
     assert len(response.context["page"].object_list) == 2
     content = response.content.decode()
     assert reverse("task_detail", args=[project.pk, task.pk]) in content
-    assert "role: developer" in content
-    assert "role: tester" not in content  # carol's role event is not bob's business
+    assert "the Developer role" in content
+    assert "the Tester role" not in content  # carol's role event is not bob's business
 
 
 def test_non_member_gets_404(client, log, make_user):

@@ -73,6 +73,22 @@ class VerifiedEmailPasswordResetForm(PasswordResetForm):
 
 `PasswordResetForm.get_users()` finds the active users with the given email. The subclass keeps that logic (`super()`) and drops users whose email is not verified. Overriding one method is safer than rewriting the whole form.
 
+## Labels of model choices
+
+`ModelChoiceField` shows each object as `str(obj)`. To show something else, subclass the field and override `label_from_instance()`:
+
+```python
+class MemberChoiceField(forms.ModelChoiceField):
+    def __init__(self, queryset, *, project, **kwargs):
+        super().__init__(queryset, **kwargs)
+        self.members = member_directory(project)
+
+    def label_from_instance(self, user):
+        return self.members[user.pk].label
+```
+
+The submitted value is still the primary key, so validation and `cleaned_data` do not change; only the visible text does. In [projects/forms.py](../../../../projects/forms.py) the label is the member name from the project, such as `Member 2`.
+
 ## Further reading
 
 - https://docs.djangoproject.com/en/6.1/topics/forms/

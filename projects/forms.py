@@ -1,7 +1,18 @@
 from django import forms
 
 from .models import MembershipRole, Project
-from .selectors import role_holders
+from .selectors import member_directory, role_holders
+
+
+class MemberChoiceField(forms.ModelChoiceField):
+    """A choice of project members, labeled as on every project page: name or "Member N"."""
+
+    def __init__(self, queryset, *, project, **kwargs):
+        super().__init__(queryset, **kwargs)
+        self.members = member_directory(project)
+
+    def label_from_instance(self, user):
+        return self.members[user.pk].label
 
 
 class ProjectForm(forms.Form):
@@ -27,7 +38,8 @@ class TransferForm(forms.Form):
     def __init__(self, *args, project, **kwargs):
         super().__init__(*args, **kwargs)
         # Only another active project administrator can become the owner.
-        self.fields["new_owner"] = forms.ModelChoiceField(
+        self.fields["new_owner"] = MemberChoiceField(
             role_holders(project, MembershipRole.Role.PROJECT_ADMIN).exclude(pk=project.owner_id),
+            project=project,
             label="New owner",
         )

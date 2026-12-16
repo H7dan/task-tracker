@@ -100,6 +100,23 @@ button[type="submit"] { background: var(--accent); }
 
 Кнопка открывает своё окно через data-атрибут `data-dialog="dialog-assign"`, поэтому скрипту не нужен список окон. Форма внутри по-прежнему отправляется на обычный URL, который работает и отдельной страницей, если JavaScript выключен.
 
+## Загрузка страницы в диалог
+
+Карточка участника — обычная страница. [static/js/member-card.js](../../../../static/js/member-card.js) показывает её в диалоге, не уходя с текущей страницы:
+
+```js
+const response = await fetch(link.href);
+const page = new DOMParser().parseFromString(await response.text(), "text/html");
+dialog.querySelector("[data-card]").replaceChildren(page.querySelector(".member-card"));
+dialog.showModal();
+```
+
+- `fetch(url)` загружает страницу в фоне. Для того же сайта браузер отправляет cookie сессии, поэтому Django видит вошедшего пользователя и проверяет доступ как обычно.
+- `DOMParser` превращает текст HTML в документ, не показывая его, и скрипт может выбрать один блок через `querySelector`.
+- `replaceChildren()` вставляет этот блок в диалог вместо предыдущей карточки.
+
+Один обработчик клика на `document` обслуживает все ссылки с именами, включая добавленные позже; это называется **делегированием событий**. `event.preventDefault()` отменяет обычный переход. Если `fetch` не удался, скрипт переходит по ссылке через `location.href = link.href`, а Ctrl+клик не перехватывается и по-прежнему открывает новую вкладку. Без JavaScript ссылка остаётся обычной ссылкой. Подход «сначала рабочая страница, потом улучшение скриптом» называется **прогрессивным улучшением**.
+
 ## Что почитать
 
 - https://docs.djangoproject.com/en/6.1/howto/static-files/

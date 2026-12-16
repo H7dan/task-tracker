@@ -60,6 +60,37 @@ CSRF (cross-site request forgery, подделка межсайтового за
 
 Проверка в браузере даёт мгновенную подсказку, но JavaScript можно отключить или отправить запрос без страницы, поэтому сервер всегда повторяет проверки.
 
+## Собственные шаблонные теги
+
+Шаблон не может вызвать Python-функцию с аргументами, поэтому повторяющаяся логика отображения выносится в **шаблонный тег**. Тег живёт в `<app>/templatetags/<library>.py` (в папке нужен `__init__.py`), а шаблон загружает библиотеку по имени файла:
+
+```python
+# projects/templatetags/members.py
+register = template.Library()
+
+
+@register.simple_tag(takes_context=True)
+def member(context, user):
+    return member_link(context["members"], user)
+```
+
+```django
+{% load members %}
+{% member task.assignee %}
+```
+
+`takes_context=True` передаёт контекст шаблона первым аргументом, поэтому тег может прочитать `members`, который туда положило представление. `{% load %}` действует в пределах файла: подключаемый шаблон, например `_assignee.html`, загружает библиотеку сам.
+
+## Безопасный HTML из Python: format_html
+
+Автоэкранирование защищает значения, выведенные через `{{ }}`. Python-функция, которая возвращает HTML, должна экранировать значения сама. `format_html()` работает как `str.format()`, но экранирует каждый аргумент и помечает результат как безопасный, поэтому шаблон выводит его без повторного экранирования:
+
+```python
+format_html('<a href="{}">{}</a>', url, membership.label)
+```
+
+Имя вида `<script>` превращается в `&lt;script&gt;`. Никогда не собирайте HTML через f-строки и `mark_safe()`: одно забытое экранирование — и дыра для XSS. `format_html_join(separator, format, rows)` делает то же для списка.
+
 ## Что почитать
 
 - https://docs.djangoproject.com/en/6.1/topics/templates/

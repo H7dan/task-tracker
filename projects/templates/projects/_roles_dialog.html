@@ -1,9 +1,9 @@
 {# The member's roles in a dialog: checkboxes with project.manage_roles, a plain list otherwise. #}
 <button type="button" class="button" data-dialog="dialog-roles-{{ membership.pk }}">Roles</button>
-<dialog id="dialog-roles-{{ membership.pk }}" aria-label="Roles of {{ membership.user }}">
+<dialog id="dialog-roles-{{ membership.pk }}" aria-label="Roles of {{ membership.label }}">
   {# The padding lives on this inner block, so a click on the dialog element itself is a click outside. #}
   <div class="dialog-body">
-    <h2>Roles of {{ membership.user }}</h2>
+    <h2>Roles of {{ membership.label }}</h2>
     {% if membership.roles_form %}
       {# The server checks project.manage_roles again on POST. #}
       <form method="post" action="{% url 'project_member_roles' project.pk membership.pk %}">

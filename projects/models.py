@@ -37,6 +37,8 @@ class ProjectMembership(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, models.PROTECT, related_name="project_memberships"
     )
+    # Shown as "Member N" when the user has no name; kept on rejoining, never reused.
+    number = models.PositiveIntegerField()
     status = models.CharField(max_length=10, choices=Status)
     # The most recent activation; a removed member can be reactivated.
     activated_at = models.DateTimeField()
@@ -46,6 +48,9 @@ class ProjectMembership(models.Model):
         constraints = [
             # A returning member reactivates the old row instead of getting a new one.
             models.UniqueConstraint(fields=["project", "user"], name="unique_project_member"),
+            models.UniqueConstraint(
+                fields=["project", "number"], name="unique_project_member_number"
+            ),
             models.CheckConstraint(
                 condition=Q(status="active", removed_at__isnull=True)
                 | Q(status="removed", removed_at__isnull=False),

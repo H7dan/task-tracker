@@ -37,6 +37,7 @@ def test_create_project_makes_creator_owner_and_admin(make_user):
     assert membership.user == alice
     assert membership.status == "active"
     assert roles_of(membership) == {Role.PROJECT_ADMIN, Role.MANAGER, Role.TASK_CREATOR}
+    assert membership.number == 1
 
 
 def test_create_project_records_event(make_user):
@@ -369,6 +370,44 @@ def test_accept_invitation_reactivates_removed_membership(make_project, make_use
     assert roles_of(membership) == set()
     event = AuditEvent.objects.get(event_type=EventType.MEMBERSHIP_ACTIVATED)
     assert event.changes == {"reactivated": True}
+
+
+def join(project, user):
+    invitation = services.invite_member(
+        actor=project.owner, project=project, account_code=user.account_code
+    )
+    return services.accept_invitation(actor=user, invitation=invitation)
+
+
+def test_member_numbers_follow_joining_order(make_project, make_user):
+    project = make_project()
+
+    bob = join(project, make_user("bob"))
+    carol = join(project, make_user("carol"))
+
+    assert project.memberships.get(user=project.owner).number == 1
+    assert (bob.number, carol.number) == (2, 3)
+
+
+def test_member_numbers_are_per_project(make_project, make_user):
+    alice = make_user("alice")
+    first, second = make_project(owner=alice), make_project(name="Gemini")
+
+    assert join(second, make_user("bob")).number == 2
+    assert join(first, make_user("carol")).number == 2
+
+
+def test_rejoining_keeps_number_and_numbers_are_not_reused(make_project, make_user):
+    project = make_project()
+    bob = make_user("bob")
+    membership = join(project, bob)
+    services.remove_member(actor=project.owner, membership=membership)
+
+    carol = join(project, make_user("carol"))
+    rejoined = join(project, bob)
+
+    assert carol.number == 3
+    assert rejoined.number == 2
 
 
 def test_only_invited_user_can_accept(make_project, make_user):

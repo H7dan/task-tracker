@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load members static %}
 {% block title %}Tasks · {{ project.name }}{% endblock %}
 {% block content %}
   <h1>{{ project.name }}{% if project.is_closed %} (closed){% endif %}</h1>
@@ -33,7 +33,7 @@
         <td>{{ task.get_priority_display }}</td>
         <td>
           {% include "tasks/_assignee.html" %}
-          {% if is_pool and task.release %}<br><small>Released from {{ task.release.user }}: {{ task.release.cause }}</small>{% endif %}
+          {% if is_pool and task.release %}<br><small>Released from {% member task.release.user %}: {{ task.release.cause }}</small>{% endif %}
         </td>
         <td>{{ task.due_date|date:"Y-m-d"|default:"—" }}</td>
         {# assigned_at: when the task got its assignee or entered its pool. #}

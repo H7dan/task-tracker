@@ -22,6 +22,7 @@
 | 1.6 | [Жизненный цикл задачи](steps/1.6-task-lifecycle.md) |
 | 1.7 | [Удаление участников и владение проектом](steps/1.7-member-removal-and-ownership.md) |
 | 1.8 | [Список задач и журнал аудита](steps/1.8-task-list-and-audit-log.md) |
+| 1.9 | [Имена участников](steps/1.9-member-names.md) |
 
 ## Технологии
 
@@ -36,13 +37,13 @@
 - [Структура Django-проекта](technologies/django-project.md) — проект, приложения, настройки, URL, `manage.py`
 - [Настройки из переменных окружения](technologies/env-settings.md) — `.env` и `python-dotenv`
 - [Своя модель пользователя](technologies/custom-user-model.md) — `AbstractUser`, ограничения, Django Admin
-- [Миграции](technologies/migrations.md) — как изменения моделей попадают в базу
+- [Миграции](technologies/migrations.md) — как изменения моделей попадают в базу, миграции данных через `RunPython`
 - [pytest и pytest-django](technologies/pytest-django.md) — тесты, тестовая база, фикстуры, быстрый хешер паролей
 - [Ruff](technologies/ruff.md) — линтер и форматтер
 - [Представления](technologies/django-views.md) — URL, представления, декораторы, Post/Redirect/Get, сообщения, 404 и 403
-- [Шаблоны](technologies/django-templates.md) — наследование, поиск шаблонов, подключение частей, автоэкранирование, CSRF, значения для JavaScript
-- [Статические файлы и тема](technologies/static-files-and-css.md) — `STATICFILES_DIRS`, CSS-переменные, светлая и тёмная тема с переключателем, 60/30/10, контраст, модальные окна
-- [Формы](technologies/django-forms.md) — проверка ввода, ошибки сервисов в формах, поля, зависящие от данных
+- [Шаблоны](technologies/django-templates.md) — наследование, поиск шаблонов, подключение частей, автоэкранирование, CSRF, значения для JavaScript, собственные шаблонные теги, `format_html`
+- [Статические файлы и тема](technologies/static-files-and-css.md) — `STATICFILES_DIRS`, CSS-переменные, светлая и тёмная тема с переключателем, 60/30/10, контраст, модальные окна, загрузка страницы в диалог через `fetch`
+- [Формы](technologies/django-forms.md) — проверка ввода, ошибки сервисов в формах, поля, зависящие от данных, подписи вариантов из модели
 - [Аутентификация](technologies/django-auth.md) — хеширование паролей, сессии, встроенные представления, ссылки сброса
 - [Подписанные токены](technologies/django-signing.md) — `django.core.signing` для подтверждения email
 - [Отправка писем](technologies/django-email.md) — бэкенды, `transaction.on_commit`, письма в тестах

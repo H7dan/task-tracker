@@ -12,6 +12,7 @@ urlpatterns = [
     path("<int:project_id>/transfer/", views.project_transfer, name="project_transfer"),
     path("<int:project_id>/leave/", views.project_leave, name="project_leave"),
     path("<int:project_id>/members/", views.project_members, name="project_members"),
+    path("<int:project_id>/members/<int:number>/", views.member_card, name="member_card"),
     path(
         "<int:project_id>/members/<int:membership_id>/remove/",
         views.project_member_remove,
