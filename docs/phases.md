@@ -2,6 +2,25 @@
 
 The MVP is delivered in four phases. Each phase produces a working application and builds on the previous one without redesigning it.
 
+## Steps
+
+Every phase is split into steps. Each step is small enough for one focused work session and ends with passing tests and lint checks, a [learning note](learning/en/README.md), [trimmed low-level documents](documentation-guide.md#lifecycle-of-low-level-documents) for the implemented parts, and a commit.
+
+Pages of a coding step are styled with the shared stylesheet in the same step; there is no separate design step.
+
+Changes that come up during a step, such as after reviewing its pages, are handled by size:
+
+- small presentation fixes that change no rule are made in the same step;
+- a new rule or page goes into the row of a later step of the phase;
+- a larger idea goes to [Innovations](innovations/README.md).
+
+Two kinds of steps differ:
+
+- **Documentation steps** (`N.0`) end with low-level documentation that meets the [definition of done](documentation-guide.md#definition-of-done), a refined step table for the phase, and a commit. They need no learning note.
+- **Acceptance steps** close every phase. They check the phase's **Done when** criteria in the running application, review the phase's code, and decide or move to [Innovations](innovations/README.md) every open question of the phase that could wait. They end with a learning note and a commit like other steps.
+
+Steps are started with the `/step` command in Claude Code (`.claude/commands/step.md`).
+
 ## Phase 1: Core
 
 Accounts, personal projects, and the complete task workflow.
@@ -19,15 +38,6 @@ Accounts, personal projects, and the complete task workflow.
 Low-level documentation: [Phase 1](low-level/phase-1/).
 
 ### Phase 1 steps
-
-Each step is small enough for one focused work session and ends with passing tests and lint checks, a [learning note](learning/en/README.md), [trimmed low-level documents](documentation-guide.md#lifecycle-of-low-level-documents) for the implemented parts, and a commit. Steps of later phases follow the same rule.
-
-Two kinds of steps differ:
-
-- **Documentation steps** (`N.0`) end with low-level documentation that meets the [definition of done](documentation-guide.md#definition-of-done), a refined step table for the phase, and a commit. They need no learning note.
-- **Acceptance steps** close every phase. They check the phase's **Done when** criteria in the running application, review the phase's code, and decide or move to [Innovations](innovations/README.md) every open question of the phase that could wait. They end with a learning note and a commit like other steps.
-
-Steps are started with the `/step` command in Claude Code (`.claude/commands/step.md`).
 
 | Step | Scope |
 |---|---|
@@ -52,17 +62,17 @@ Steps are started with the `/step` command in Claude Code (`.claude/commands/ste
 
 **Done when:** members can discuss tasks and share files, non-members cannot get file URLs, and upload limits are tested.
 
-### Phase 2 steps (preliminary)
+Low-level documentation: [Phase 2](low-level/phase-2/).
 
-Refined when the Phase 2 low-level documentation is written.
+### Phase 2 steps
 
 | Step | Scope |
 |---|---|
 | 2.0 | Low-level documentation for Phase 2; decide the files and storage open questions |
-| 2.1 | MinIO in Docker Compose and `django-storages` settings |
-| 2.2 | Comments: model, service, and comments on the task page |
-| 2.3 | Comment and task attachments with upload validation |
-| 2.4 | File access through presigned URLs, attachment removal, audit events, and upload limit tests |
+| 2.1 | MinIO in Docker Compose with a one-off container that creates the bucket, `django-storages` and `boto3` settings from environment variables, the empty `comments` application, and `InMemoryStorage` for tests |
+| 2.2 | Comments without files: the `Comment` model, `add_comment`, `can_comment`, the `comment.created` event and its audit log row, and the Comments section with its form on the task page |
+| 2.3 | Upload validation with `filetype` and the macro check, comment attachments with the `Attachment` base model, the file URL with presigned redirects, and upload limit tests |
+| 2.4 | Task attachments and the Attachments section, attachment removal by project administrators with the confirmation dialog, the `attachment.added` and `attachment.removed` events and their audit log rows |
 | 2.5 | Phase 2 acceptance |
 
 ## Phase 3: Companies

@@ -46,6 +46,8 @@ Every domain write goes through a service, including administrative ones. Domain
 | Settings | Environment variables, loaded locally from an uncommitted `.env` file |
 | Tests | `pytest` with `pytest-django` |
 | Lint and format | `ruff` |
+| File storage (Phase 2) | MinIO, run locally with Docker Compose; `django-storages` with `boto3` |
+| Upload content detection (Phase 2) | `filetype` |
 
 Versions are the latest stable ones at the start of Phase 1. Upgrade them deliberately, one at a time, never as a side effect of another change.
 
@@ -94,7 +96,12 @@ Rules:
 - Development uses MinIO, a local S3-compatible server, so storage behavior is identical in every environment.
 - Files are never served from a public URL. A view checks active project membership and then returns a presigned URL.
 - Presigned URLs expire after a configurable time, `AWS_QUERYSTRING_EXPIRE`, which defaults to 3600 seconds. Anyone holding the link can use it until it expires.
-- Uploads are validated by extension, declared MIME type, detected content type, and size before storage.
+- Uploads are validated by extension, declared MIME type, detected content type, and size before storage. The content type is detected from the file's first bytes with `filetype`, a pure-Python library that needs no system library on Windows. TXT has no signature, so it is accepted when it decodes as UTF-8 and contains no null bytes.
+- Office Open XML files (DOCX, XLSX, PPTX) are ZIP archives; one that contains `vbaProject.bin` carries macros and is rejected. Legacy DOC, XLS, and PPT files are accepted without a macro check; antivirus scanning is deferred ([Innovations](innovations/README.md)).
+- Storage keys have the form `projects/<project id>/tasks/<task id>/<random UUID>`. The original filename is kept only in the database, so unusual characters in it cannot affect storage paths.
+- Presigned URLs set the response content type to the stored MIME type. Images and PDF files open in the browser; other files are downloaded under their original name.
+- A service uploads the files before its transaction and deletes them again when the transaction fails, so a rejected or rolled-back write leaves no files. Files of a removed attachment are deleted after the transaction commits (`transaction.on_commit`). A failed deletion is logged and does not fail the request; files left by it or by a crash stay in storage until a cleanup exists ([Innovations](innovations/README.md)).
+- Tests use Django's `InMemoryStorage`, so they run without MinIO.
 
 ## Permission enforcement
 
@@ -126,6 +133,7 @@ Coordination rows:
 - the memberships of the users who may join the task, then the task, for claiming, assignment, and status changes; a user joining a task is not yet among the member's tasks that a release locks, so only the shared membership lock keeps a removal or role revocation from missing that task;
 - the invitation, the invitee, and then the project for invitation acceptance; the project lock gives a new member the next free [member number](data-model.md#projectmembership);
 - the project or company for ownership transfer, closing, and reopening;
+- the task for adding comments and attachments, so a concurrent transition to `Closed` cannot slip between the check and the write (Phase 2); the attachment for its removal (Phase 2);
 - the membership together with its project, then the member's active tasks, for removal, leaving, and role revocation; the fixed order prevents deadlocks with concurrent status changes, and the project lock keeps ownership transfer from choosing a member who is losing `project_admin` at the same moment.
 
 ## Services

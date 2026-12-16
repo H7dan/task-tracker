@@ -32,7 +32,9 @@ When a part of a page or service from the documentation is deferred to another s
 - Write tests first for permissions, transitions, and services (see "Testing priorities" in docs/architecture.md), then the code that makes them pass.
 - Work in small portions and run pytest after each one.
 - Business rules come only from the documents. If the code needs a rule they do not have, stop and ask; undecided questions go to docs/open-questions/README.md, deferred ideas to docs/innovations/README.md.
-- Implement nothing outside the step's scope.
+- Implement nothing outside the step's scope. Changes that come up during the step are handled by size, as described in "Steps" in docs/phases.md.
+- Style new pages with the existing stylesheet and components in the same step.
+- Before the report, run /code-review on the step's changes and fix confirmed findings, each with a test.
 
 ### Documentation step (N.0)
 
@@ -49,11 +51,11 @@ When a part of a page or service from the documentation is deferred to another s
 
 ## 5. Finish
 
-The step is done when (see "Phase 1 steps" in docs/phases.md):
+The step is done when (see "Steps" in docs/phases.md):
 
 1. The checks from "Local development" in README.md pass: ruff check, ruff format check, pytest, and makemigrations check.
 2. Implemented parts of models.md and services.md are trimmed (see "Lifecycle of low-level documents" in docs/documentation-guide.md).
-3. The learning note and its Russian translation are written, with new technology notes and both README indexes updated (documentation steps skip this).
+3. The learning note and its Russian translation are written in the short form from "Learning notes" in docs/documentation-guide.md, with new technology notes and both README indexes updated (documentation steps skip this).
 4. Other documents are checked for contradictions and stale links.
 5. "Current state" in CLAUDE.md names the next step.
 6. An entry for this step is appended to .worklog/worklog.md (local, git-ignored) in the format described at the top of that file.

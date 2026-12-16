@@ -46,8 +46,8 @@ Learning notes explain what was built and how the technologies behind it work, s
 
 - `learning/en/` is the original. `learning/ru/` is its Russian translation with the same file structure. Both are changed in the same commit.
 - `technologies/` has one file per technology. A technology is explained once; step notes link to it.
-- `steps/` has one file per implementation step, named after the step, for example `1.1-project-skeleton.md`. Each step note covers: goal, what changed, how it works, why this way, how to check it yourself, and self-check questions.
-- A coding or acceptance step is not done until its learning note is written; documentation steps need none (see [Implementation phases](phases.md#phase-1-steps)).
+- `steps/` has one file per implementation step, named after the step, for example `1.1-project-skeleton.md`. Each step note covers two things, briefly: what was done and how it works. Notes written before Phase 2 use a longer structure and are kept as they are.
+- A coding or acceptance step is not done until its learning note is written; documentation steps need none (see [Implementation phases](phases.md#steps)).
 - Python, SQL, Docker, and git basics are explained briefly; everything else in detail.
 
 ## Low-level phase contents
@@ -57,7 +57,7 @@ Each `low-level/phase-N/` directory contains:
 - `models.md` — models with Django field types, choices, constraints, and indexes;
 - `permissions.md` — permission codes and the role mapping;
 - `services.md` — service functions with inputs, checks, effects, audit events, and errors;
-- `pages.md` — URLs, access rules, and available actions for each page.
+- `pages.md` — URLs, access rules, and available actions for each page, and what the user sees: the content shown, the empty state, and the primary action.
 
 ## Lifecycle of low-level documents
 

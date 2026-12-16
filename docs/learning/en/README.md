@@ -8,7 +8,7 @@ Russian translation: [learning/ru](../ru/README.md).
 
 1. Read the step notes in order. Each one says what was built and links to the technologies it uses.
 2. Open a technology note the first time a step links to it.
-3. Run the commands from "Check it yourself" and answer the self-check questions before moving on.
+3. Notes up to step 1.11 also have "Check it yourself" commands and self-check questions; notes from Phase 2 on are short and have neither.
 
 ## Steps
 

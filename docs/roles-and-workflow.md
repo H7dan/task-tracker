@@ -18,7 +18,7 @@ Project roles:
 Every active member, including a member without roles, can:
 
 - view every task in the project, its history, comments (Phase 2), and attachments (Phase 2);
-- add comments and attach permitted files (Phase 2);
+- add comments and attach permitted files to comments and directly to tasks (Phase 2);
 - view the project member list;
 - view the project audit log within the limits defined in [Data model](data-model.md#auditevent);
 - leave the project.
@@ -125,7 +125,7 @@ A frozen member keeps roles and assignments but has no project access. Tasks whe
 | `assignee`, `developer` | Only through assignment operations below |
 | `status` | Only through transitions below |
 
-`Closed` tasks are read-only until reopened. A task without a title is displayed as `Task #<id>`; titles are never required.
+`Closed` tasks are read-only until reopened: their fields cannot be edited, and comments and attachments cannot be added or removed (Phase 2). A task without a title is displayed as `Task #<id>`; titles are never required.
 
 ## Status definitions
 

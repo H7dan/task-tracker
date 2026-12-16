@@ -214,15 +214,17 @@ Project scope:
 
 Fields: `id`, `task`, `author`, `body`, `created_at`.
 
-The author must be an active project member when the comment is created. Comments are immutable in the MVP.
+The author must be an active project member when the comment is created. The body holds at most 10,000 characters and may be empty only when the comment has at least one attachment. Comments are immutable in the MVP.
 
 ## CommentAttachment and TaskAttachment (Phase 2)
 
-`CommentAttachment` fields: `id`, `comment`, `storage_key`, `original_filename`, `mime_type`, `size`, `uploaded_at`.
+`CommentAttachment` fields: `id`, `comment`, `storage_key`, `original_filename`, `mime_type`, `size`, `uploaded_at`, `removed_at`, `removed_by`.
 
-`TaskAttachment` fields: `id`, `task`, `uploaded_by`, `storage_key`, `original_filename`, `mime_type`, `size`, `uploaded_at`.
+`TaskAttachment` fields: `id`, `task`, `uploaded_by`, `storage_key`, `original_filename`, `mime_type`, `size`, `uploaded_at`, `removed_at`, `removed_by`.
 
-Files are stored outside PostgreSQL; the database stores metadata and the storage key. A comment can have at most 5 attachments. Each file is limited to 10 MB. Allowed formats are JPEG, JPG, PNG, WebP, GIF, PDF, TXT, DOC, DOCX, XLS, XLSX, PPT, and PPTX. Executables, scripts, archives, macro-enabled Office files, and unknown formats are rejected. Only a project administrator can remove an attachment, and removal is audited.
+Files are stored outside PostgreSQL; the database stores metadata and the storage key. A comment can have at most 5 attachments. One upload adds at most 5 files to a task; a task has no total limit. Each file is limited to 10 MB. Allowed formats are JPEG, JPG, PNG, WebP, GIF, PDF, TXT, DOC, DOCX, XLS, XLSX, PPT, and PPTX. Executables, scripts, archives, macro-enabled Office files, and unknown formats are rejected. Only a project administrator can remove an attachment, and removal is audited.
+
+Files are kept as long as their task, so only removal deletes them. Removal keeps the attachment row, sets `removed_at` and `removed_by`, and deletes the file from storage; the comment or task then shows that a file was removed, without its name.
 
 ## Database constraints
 
@@ -234,6 +236,7 @@ Files are stored outside PostgreSQL; the database stores metadata and the storag
 - At most one open invitation per `(project, user)` and per `(company, user)`; an invitation is never both accepted and revoked.
 - Task participant invariants per status, as defined in [Assignment rules](roles-and-workflow.md#assignment-rules).
 - Every audit event has exactly one of `company` or `project`.
+- An attachment has both `removed_at` and `removed_by` or neither (Phase 2).
 
 Rules that span several tables, such as owner role invariants and role checks for assigned users, are enforced in application services.
 

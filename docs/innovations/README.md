@@ -33,12 +33,15 @@ Needed soon after the core works.
 - **Subtasks and dependencies.**
 - **Task boards and analytics.**
 - **Custom roles and statuses.**
-- **Antivirus scanning of uploads.**
+- **Antivirus scanning of uploads.** It would also cover macros in legacy DOC, XLS, and PPT files, which upload validation does not check ([File storage](../architecture.md#file-storage-phase-2)).
+- **Project storage quota.** Is a limit on the total size of a project's files needed, and what happens when it is reached?
 
 ## Low
 
 - **Claim and start in one action** for pooled tasks; today they are separate operations ([Assignment rules](../roles-and-workflow.md#assignment-rules)).
 - **Assignment acknowledgement.** Should an assigned user explicitly accept or reject an assignment?
+- **Image previews and automatic compression** for uploaded images.
+- **Orphaned file cleanup.** A management command that deletes files in storage that no attachment references, left by a crash between upload and commit or by a failed deletion.
 - **Account code regeneration.** Can users replace their account code, for example after sharing it too widely?
 - **API integrations.**
 - **Time tracking.**
