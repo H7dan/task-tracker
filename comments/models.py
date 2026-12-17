@@ -84,3 +84,25 @@ class TaskAttachment(Attachment):
     @property
     def uploader(self):
         return self.uploaded_by
+
+
+class TaskSubscription(models.Model):
+    """A member who follows a task's comments by email; created by follow_task and add_comment.
+
+    Rows are deleted on unfollowing and when the membership ends (docs/data-model.md).
+    """
+
+    task = models.ForeignKey("tasks.Task", models.PROTECT, related_name="subscriptions")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, models.PROTECT, related_name="task_subscriptions"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        # Its index also serves lookups by task, so no separate one is needed.
+        constraints = [
+            models.UniqueConstraint(fields=["task", "user"], name="task_subscription_unique")
+        ]
+
+    def __str__(self):
+        return f"{self.user} follows {self.task}"

@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404
 
 from tasks.selectors import project_tasks
 
-from .models import Comment, CommentAttachment, TaskAttachment
+from .models import Comment, CommentAttachment, TaskAttachment, TaskSubscription
 
 
 def task_comments(task):
@@ -23,6 +23,22 @@ def task_comments(task):
 def task_attachments(task):
     """The task's own files with their uploaders, in upload order."""
     return TaskAttachment.objects.filter(task=task).select_related("uploaded_by", "removed_by")
+
+
+def comment_recipients(task, author):
+    """Who is emailed about a new comment: the assignee and the followers, without the author.
+
+    Each user once, even when the assignee also follows the task.
+    """
+    users = [s.user for s in TaskSubscription.objects.filter(task=task).select_related("user")]
+    if task.assignee is not None:
+        users.append(task.assignee)
+    unique = {user.pk: user for user in users if user.pk != author.pk}
+    return list(unique.values())
+
+
+def is_following(user, task):
+    return TaskSubscription.objects.filter(task=task, user=user).exists()
 
 
 def project_attachment(user, project, kind, attachment_id, include_removed=False):

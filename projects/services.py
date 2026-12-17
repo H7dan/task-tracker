@@ -16,6 +16,7 @@ from django.utils import timezone
 from accounts.services import find_user_by_account_code
 from audit.models import AuditEvent
 from audit.services import record_event
+from comments.models import TaskSubscription
 from notifications.models import OutgoingEmail
 from notifications.services import queue_email
 from tasks.services import release_member_tasks
@@ -391,7 +392,8 @@ def transfer_ownership(actor, project, new_owner):
 def _end_membership(actor, membership, event_type, cause):
     """Shared end of remove_member and leave_project; the membership is already locked.
 
-    Sets the removed status, deletes the roles, releases the tasks, and records the event.
+    Sets the removed status, deletes the roles and the member's comment follows in the
+    project, releases the tasks, and records the event.
     """
     if membership.status != ProjectMembership.Status.ACTIVE:
         raise ValidationError("This person is no longer a member of the project.")
@@ -401,6 +403,9 @@ def _end_membership(actor, membership, event_type, cause):
     membership.removed_at = timezone.now()
     membership.save(update_fields=["status", "removed_at"])
     membership.roles.all().delete()
+    TaskSubscription.objects.filter(
+        user=membership.user_id, task__project=membership.project_id
+    ).delete()
     released = release_member_tasks(actor=actor, membership=membership, cause=cause)
     record_event(
         event_type,

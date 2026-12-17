@@ -98,6 +98,8 @@ CONTRACT = {
     "task_tester": (["GET", "POST"], MEMBER, task),
     # Comments, files, and the audit log
     "comment_create": (["GET", "POST"], MEMBER, task),
+    "task_follow": (["POST"], MEMBER, task),
+    "task_unfollow": (["POST"], MEMBER, task),
     "attachment_open": (["GET"], MEMBER, file),
     "attachment_remove": (["POST"], MEMBER, file),
     "audit_log": (["GET"], MEMBER, project),

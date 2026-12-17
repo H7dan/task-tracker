@@ -1,0 +1,11 @@
+{% extends "emails/notification.txt" %}
+{% block content %}{{ author }} commented on {{ task.display_name }}:
+{% if comment %}
+{{ comment }}
+{% endif %}{% if file_count %}
+{{ file_count }} file{{ file_count|pluralize }} attached
+{% endif %}
+Open the comment:
+
+{{ url }}
+{% endblock %}

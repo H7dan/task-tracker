@@ -126,6 +126,12 @@ Why this is needed: `queryset.update(...)`, `bulk_update()`, and `queryset.delet
 
 This protects only against mistakes in Python code. A direct SQL statement can still change the table; protecting against that would need database permissions.
 
+## Create once: `get_or_create`
+
+`Model.objects.get_or_create(task=task, user=user)` returns `(object, created)`: the existing row, or a new one when there is none. It is used where repeating an action must not fail, such as following a task twice or writing a second comment ([comments/services.py](../../../../comments/services.py)).
+
+Between its `SELECT` and `INSERT` another request may create the same row. Then the database's unique constraint raises `IntegrityError`, and `get_or_create` reads the row again, so without a unique constraint two rows could appear. Here the task lock also queues such requests.
+
 ## Further reading
 
 - https://docs.djangoproject.com/en/6.1/topics/db/queries/

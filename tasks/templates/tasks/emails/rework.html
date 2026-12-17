@@ -1,4 +1,4 @@
 {% extends "emails/notification.html" %}
 {% block content %}<p style="margin:0 0 12px;">{{ actor }} returned <strong>{{ task.display_name }}</strong> to rework:</p>
-{% include "tasks/emails/_comment.html" %}
+{% include "emails/_comment.html" %}
 {% include "emails/_button.html" with url=url label="Open the task" %}{% endblock %}

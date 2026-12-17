@@ -111,6 +111,11 @@ def _record_assignment(actor, task, reason, previous, new, **extra):
     )
 
 
+def task_url(task):
+    """The task page's full address, for links in emails."""
+    return settings.SITE_URL + reverse("task_detail", args=[task.project_id, task.pk])
+
+
 def _notify_assignee(actor, task, kind, comment=""):
     """Queue the kind's email to the task's assignee; none for a pool or the actor's own task.
 
@@ -129,7 +134,7 @@ def _notify_assignee(actor, task, kind, comment=""):
             "actor": member_label(task.project, actor),
             "task": task,
             "comment": comment,
-            "url": settings.SITE_URL + reverse("task_detail", args=[task.project_id, task.pk]),
+            "url": task_url(task),
         },
     )
 

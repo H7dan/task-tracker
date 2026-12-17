@@ -12,33 +12,12 @@ Implemented in steps 4.1 and 4.2: `queue_email`, `deliver`, and `send_pending_em
 
 ## projects
 
-`leave_project` queues `member_left` for every active project administrator since step 4.1, and `invite_member` queues `invitation` for the invited user since step 4.2.
-
-| Function | Change | Step |
-|---|---|---|
-| `_end_membership(...)` | Deletes the member's `TaskSubscription` rows for tasks of the project, in the same transaction | 4.3 |
+`leave_project` queues `member_left` for every active project administrator since step 4.1, and `invite_member` queues `invitation` for the invited user since step 4.2. Since step 4.3 `_end_membership` deletes the member's comment follows in the project.
 
 ## tasks
 
-Implemented in step 4.2: `set_assignee` and `transition_task_status` queue `task_assigned`, `rework`, and `testing` to the new assignee through `_notify_assignee` in [tasks/services.py](../../../tasks/services.py); `TRANSITION_EMAILS` there lists which transition sends which email.
+Implemented in step 4.2: `set_assignee` and `transition_task_status` queue `task_assigned`, `rework`, and `testing` to the new assignee through `_notify_assignee` in [tasks/services.py](../../../tasks/services.py); `TRANSITION_EMAILS` there lists which transition sends which email, and `task_url` builds the task link of task and comment emails.
 
 ## comments
 
-Step 4.3, in `comments/services.py`.
-
-### follow_task(actor, task) -> TaskSubscription and unfollow_task(actor, task)
-
-- Lock: `lock_task(task)`.
-- Checks: active membership, otherwise `PermissionDenied`; `can_comment(task)`, otherwise `ValidationError` ("The task is closed." or "The project is closed."). `unfollow_task` by the current assignee raises `ValidationError("The assignee always receives comment emails.")`.
-- Effects: `follow_task` creates the row or returns the existing one; `unfollow_task` deletes it, and does nothing when there is none. No audit event.
-
-### add_comment
-
-`_create_comment` also creates the author's `TaskSubscription` when missing, then queues `comment` for every recipient of `comment_recipients(task, author)`.
-
-### Selectors
-
-`comments/selectors.py`:
-
-- `comment_recipients(task, author)`: the assignee and the users with a `TaskSubscription` for the task, without the author and duplicates;
-- `is_following(user, task)`: for the button on the task page.
+Implemented in step 4.3 in [comments/services.py](../../../comments/services.py): `follow_task` and `unfollow_task`, which share the checks of adding a comment, and `add_comment`, which makes the author a follower and queues `comment` through `_notify_comment`. The selectors `comment_recipients` and `is_following` are in [comments/selectors.py](../../../comments/selectors.py). Checks and errors are in the docstrings.

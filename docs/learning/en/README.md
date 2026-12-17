@@ -39,6 +39,7 @@ Russian translation: [learning/ru](../ru/README.md).
 | 3.6 | [Phase 3 acceptance](steps/3.6-phase-3-acceptance.md) |
 | 4.1 | [Email outbox](steps/4.1-email-outbox.md) |
 | 4.2 | [Email preferences and task emails](steps/4.2-email-preferences.md) |
+| 4.3 | [Following a task's comments](steps/4.3-comment-following.md) |
 
 ## Technologies
 
@@ -57,7 +58,7 @@ Detailed notes:
 - [pytest and pytest-django](technologies/pytest-django.md) — tests, the test database, fixtures, a fast password hasher, test coverage
 - [Ruff](technologies/ruff.md) — linting and formatting
 - [Views](technologies/django-views.md) — URLs, views, decorators, Post/Redirect/Get, messages and a context processor, 404 and 403, custom error pages, own middleware with `process_exception` and the `Referer` header, a page that fails after the return, declared HTTP methods on built-in views, checking every URL in a test
-- [Templates](technologies/django-templates.md) — inheritance, template lookup, includes, autoescaping, CSRF, values for JavaScript, custom template tags, `format_html`, extending a block with `block.super`, dates in one format
+- [Templates](technologies/django-templates.md) — inheritance, template lookup, includes, autoescaping, CSRF, values for JavaScript, custom template tags, `format_html`, extending a block with `block.super`, dates in one format, `pluralize`
 - [Static files and the theme](technologies/static-files-and-css.md) — `STATICFILES_DIRS`, CSS variables, light and dark theme with a toggle, 60/30/10, contrast, modal dialogs, a dialog that works without a script, loading a page into a dialog with `fetch`, status badges and `text-box`, media queries for narrow screens, a countdown before confirming, two columns with grid, `<details>`, visually hidden elements and specificity, a growing text area, loading scripts with `defer`, no inline scripts for a Content-Security-Policy
 - [Forms](technologies/django-forms.md) — validation, service errors in forms, fields that depend on data, labels of model choices, two forms on one page
 - [Authentication](technologies/django-auth.md) — password hashing, sessions, built-in auth views, reset links
@@ -65,7 +66,7 @@ Detailed notes:
 - [Sending email](technologies/django-email.md) — HTML and plain-text versions, one layout with inline styles, `MAILERS` and SMTP, the Mailpit mail catcher, an outbox with `transaction.on_commit` and retries, `skip_locked`, management commands, email in tests
 - [Transactions and row locks](technologies/django-transactions.md) — `atomic`, savepoints, `IntegrityError`, `select_for_update` and `of`, a joined row locked on purpose, lock order, a row the query does not find yet, one lock for a whole project and why not a lock service, testing a race
 - [Models and relations](technologies/django-models.md) — `ForeignKey`, `on_delete`, `TextChoices`, multi-column and conditional constraints, NULL in check constraints, `JSONField`
-- [QuerySets](technologies/django-querysets.md) — lazy queries, filtering across relations, N+1 and checking a whole page, sorting with `Case` and `nulls_last`, `Subquery` and `OuterRef`, `Prefetch` with a slice, custom QuerySets
+- [QuerySets](technologies/django-querysets.md) — lazy queries, filtering across relations, N+1 and checking a whole page, sorting with `Case` and `nulls_last`, `Subquery` and `OuterRef`, `Prefetch` with a slice, custom QuerySets, `get_or_create`
 - [Pagination](technologies/django-pagination.md) — `Paginator`, `get_page`, stable order, page links with `querystring`
 - [Browser storage](technologies/browser-storage.md) — `localStorage`, `sessionStorage`, and cookies, why the server never trusts them, `location.replace`, an unsent comment draft and forgetting it on sign-in, one-time messages in the session, keys shared with Django Admin
 - [Object storage](technologies/object-storage.md) — S3, buckets and keys, presigned URLs, `django-storages` and `boto3`, `InMemoryStorage` in tests

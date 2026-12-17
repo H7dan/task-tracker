@@ -45,6 +45,35 @@ def comment_create(request, project_id, task_id):
     return render(request, "comments/comment_form.html", context)
 
 
+FOLLOWED = "You follow the comments of this task."
+UNFOLLOWED = "You no longer follow the comments of this task."
+
+
+@login_required
+@require_POST
+def task_follow(request, project_id, task_id):
+    return _change_follow(request, project_id, task_id, services.follow_task, FOLLOWED)
+
+
+@login_required
+@require_POST
+def task_unfollow(request, project_id, task_id):
+    return _change_follow(request, project_id, task_id, services.unfollow_task, UNFOLLOWED)
+
+
+def _change_follow(request, project_id, task_id, service, success):
+    """Follow or unfollow, then return to the comments of the task page."""
+    project, task = get_member_task(request.user, project_id, task_id)
+    try:
+        service(actor=request.user, task=task)
+    except ValidationError as e:
+        show_error(request, e)
+    else:
+        messages.success(request, success)
+    url = reverse("task_detail", args=[project.pk, task.pk])
+    return redirect(f"{url}#comments")
+
+
 @login_required
 @require_GET
 def attachment_open(request, project_id, kind, attachment_id):

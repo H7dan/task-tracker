@@ -9,7 +9,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from comments.access import can_change_task_files, can_comment, can_remove_attachments
 from comments.forms import CommentForm, TaskAttachmentForm
-from comments.selectors import task_attachments, task_comments
+from comments.selectors import is_following, task_attachments, task_comments
 from comments.services import add_task_attachments
 from config.errors import show_error
 from projects.access import member_permissions, require_permission
@@ -190,6 +190,7 @@ def task_detail(request, project_id, task_id):
         "comments": task_comments(task),
         "attachments": task_attachments(task),
         "can_comment": can_comment(task),
+        "is_following": is_following(request.user, task),
         "can_remove_attachments": can_remove_attachments(task, permissions),
         # Task files can also be removed by the draft's editors.
         "can_remove_task_files": can_remove_attachments(task, permissions)

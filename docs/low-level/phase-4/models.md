@@ -8,19 +8,11 @@ Implemented in step 4.2: six `notify_*` email switches in [accounts/models.py](.
 
 ## notifications.OutgoingEmail
 
-Implemented in steps 4.1 and 4.2: [notifications/models.py](../../../notifications/models.py), with `MAX_ATTEMPTS`, `MAX_AGE`, and `PREFERENCE_FIELDS`, which maps every notification kind to its switch. All kinds exist, including `comment`, which step 4.3 starts sending; `verify_email` has no switch.
+Implemented in steps 4.1 and 4.2: [notifications/models.py](../../../notifications/models.py), with `MAX_ATTEMPTS`, `MAX_AGE`, and `PREFERENCE_FIELDS`, which maps every notification kind to its switch. `verify_email` has no switch.
 
 ## comments.TaskSubscription
 
-Step 4.3.
-
-| Field | Type |
-|---|---|
-| `task` | `ForeignKey(Task, on_delete=PROTECT, related_name="subscriptions")` |
-| `user` | `ForeignKey(User, on_delete=PROTECT, related_name="task_subscriptions")` |
-| `created_at` | `DateTimeField(auto_now_add=True)` |
-
-Constraint: `UniqueConstraint(fields=["task", "user"], name="task_subscription_unique")`; its index also serves lookups by task.
+Implemented in step 4.3: [comments/models.py](../../../comments/models.py), with the unique `(task, user)` constraint `task_subscription_unique`, whose index also serves lookups by task.
 
 ## audit.AuditEvent
 

@@ -9,13 +9,17 @@ from django.utils import timezone
 
 from audit.models import AuditEvent
 from audit.services import record_event
+from notifications.models import OutgoingEmail
+from notifications.services import queue_email
 from projects.access import ensure_project_writable, get_active_membership, member_permissions
+from projects.selectors import member_label
 from tasks.access import can_edit_task
 from tasks.models import Task
-from tasks.services import lock_task, update_task
+from tasks.services import lock_task, task_url, update_task
 
 from .access import can_comment
-from .models import Comment, CommentAttachment, TaskAttachment
+from .models import Comment, CommentAttachment, TaskAttachment, TaskSubscription
+from .selectors import comment_recipients
 from .uploads import MAX_FILES, storage_key, validate_upload
 
 logger = logging.getLogger(__name__)
@@ -69,7 +73,50 @@ def _create_comment(actor, task, body, files, mime_types, keys):
         # File names only: the body may hold details that do not belong in the log.
         changes={"attachments": [file.name for file in files]},
     )
+    # Writing a comment makes the author a follower (docs/requirements.md).
+    TaskSubscription.objects.get_or_create(task=task, user=actor)
+    _notify_comment(comment, len(files))
     return comment
+
+
+def _notify_comment(comment, file_count):
+    """Queue the comment email to every recipient; called in the comment's transaction."""
+    task = comment.task
+    context = {
+        "author": member_label(task.project, comment.author),
+        "task": task,
+        "comment": comment.body,
+        "file_count": file_count,
+        "url": f"{task_url(task)}#comment-{comment.pk}",
+    }
+    subject = f"New comment on Task #{task.pk} — {task.project.name}"
+    for user in comment_recipients(task, comment.author):
+        queue_email(user, OutgoingEmail.Kind.COMMENT, subject, "comments/emails/comment", context)
+
+
+@transaction.atomic
+def follow_task(actor, task):
+    """Follow the task's comments by email; following twice keeps one row. Not audited.
+
+    Raises PermissionDenied for a non-member, and ValidationError for a closed project or
+    a Closed task.
+    """
+    task = _lock_for_member_write(actor, task)
+    subscription, _ = TaskSubscription.objects.get_or_create(task=task, user=actor)
+    return subscription
+
+
+@transaction.atomic
+def unfollow_task(actor, task):
+    """Stop following the task's comments; does nothing when the actor does not follow.
+
+    Raises PermissionDenied for a non-member, and ValidationError for a closed project,
+    a Closed task, or the task's assignee, who always receives comment emails.
+    """
+    task = _lock_for_member_write(actor, task)
+    if task.assignee_id == actor.pk:
+        raise ValidationError("The assignee always receives comment emails.")
+    TaskSubscription.objects.filter(task=task, user=actor).delete()
 
 
 def add_task_attachments(actor, task, files, **fields):

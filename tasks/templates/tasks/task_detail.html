@@ -76,7 +76,19 @@
     {% endif %}
   </details>
 
-  <h2>Comments</h2>
+  <div class="section-heading">
+    <h2 id="comments">Comments</h2>
+    {# Following follows the comment rules: nothing to change on a closed task or project. #}
+    {% if can_comment %}
+      {% if task.assignee_id == request.user.pk %}
+        <p class="muted">You receive comment emails as the assignee.</p>
+      {% elif is_following %}
+        <form method="post" action="{% url 'task_unfollow' project.pk task.pk %}">{% csrf_token %}<button type="submit" class="button">Unfollow comments</button></form>
+      {% else %}
+        <form method="post" action="{% url 'task_follow' project.pk task.pk %}">{% csrf_token %}<button type="submit" class="button">Follow comments</button></form>
+      {% endif %}
+    {% endif %}
+  </div>
   {% for comment in comments %}
     <article class="comment" id="comment-{{ comment.pk }}">
       <p class="comment-meta">{% member comment.author %} · {{ comment.created_at|date:"DATETIME_FORMAT" }}</p>

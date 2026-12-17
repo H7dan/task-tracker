@@ -120,6 +120,10 @@ DATETIME_FORMAT = "Y-m-d H:i"
 
 Django looks for `config/formats/<language>/formats.py` and takes the names it defines from there, the rest from its own `en` formats. Django Admin uses the same formats. See [config/formats/en/formats.py](../../../../config/formats/en/formats.py).
 
+## Plural endings: `pluralize`
+
+`{{ count }} file{{ count|pluralize }}` adds `s` unless the count is 1: "1 file", "3 files". Other endings are given as an argument, such as `{{ count|pluralize:"y,ies" }}`. It fits English only; a translated site uses `ngettext` instead. See [comments/templates/comments/emails/comment.txt](../../../../comments/templates/comments/emails/comment.txt).
+
 ## Further reading
 
 - https://docs.djangoproject.com/en/6.1/topics/i18n/formatting/#creating-custom-format-files

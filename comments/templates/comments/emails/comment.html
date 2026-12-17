@@ -1,0 +1,5 @@
+{% extends "emails/notification.html" %}
+{% block content %}<p style="margin:0 0 12px;">{{ author }} commented on <strong>{{ task.display_name }}</strong>:</p>
+{% if comment %}{% include "emails/_comment.html" %}
+{% endif %}{% if file_count %}<p style="margin:12px 0 0;">{{ file_count }} file{{ file_count|pluralize }} attached</p>
+{% endif %}{% include "emails/_button.html" with url=url label="Open the comment" %}{% endblock %}
