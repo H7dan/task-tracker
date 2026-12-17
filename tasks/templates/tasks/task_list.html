@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load members static %}
+{% load static %}
 {% block title %}Tasks · {{ project.name }}{% endblock %}
 {% block content %}
   {% include "projects/_project_header.html" with active="tasks" %}
@@ -32,25 +32,19 @@
         <td>{% include "tasks/_priority.html" %}</td>
         <td>
           {% include "tasks/_assignee.html" %}
-          {% if is_pool and task.release %}<br><small>Released from {% member task.release.user %}: {{ task.release.cause }}</small>{% endif %}
+          {% if is_pool and task.release %}<br><small>{% include "tasks/_release.html" with release=task.release %}</small>{% endif %}
         </td>
-        <td>{{ task.due_date|date:"Y-m-d"|default:"—" }}</td>
+        <td>{{ task.due_date|date|default:"—" }}</td>
         {# assigned_at: when the task got its assignee or entered its pool. #}
-        <td>{{ task.assigned_at|date:"Y-m-d H:i" }}</td>
+        <td>{{ task.assigned_at|date:"DATETIME_FORMAT" }}</td>
       </tr>
     {% empty %}
       <tr><td colspan="6">No tasks here.</td></tr>
     {% endfor %}
   </table>
 
-  {% if page.has_other_pages %}
-    <p>
-      {% if page.has_previous %}<a href="?filter={{ filter }}&sort={{ sort }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}
-      Page {{ page.number }} of {{ page.paginator.num_pages }}
-      {% if page.has_next %}<a href="?filter={{ filter }}&sort={{ sort }}&page={{ page.next_page_number }}">Next</a>{% endif %}
-    </p>
-  {% endif %}
+  {% include "_pagination.html" %}
 {% endblock %}
 {% block scripts %}
-  <script src="{% static 'js/task-filter.js' %}" data-project="{{ project.pk }}"></script>
+  <script src="{% static 'js/task-filter.js' %}" data-project="{{ project.pk }}" defer></script>
 {% endblock %}

@@ -18,6 +18,19 @@ page = Paginator(tasks, 50).get_page(request.GET.get("page"))
 
 `OFFSET` works only with a fixed order; without one, the database may return rows in any order, and a row could appear on two pages or on none. `Task.Meta.ordering = ["-assigned_at"]` gives every task query its order. See [tasks/views.py](../../../../tasks/views.py) and [task_list.html](../../../../tasks/templates/tasks/task_list.html).
 
+## Page links
+
+The Previous and Next links live in one partial, [templates/_pagination.html](../../../../templates/_pagination.html), included by the task list and the audit log. A link must keep the list's filter and sort and change only the page. The built-in tag `{% querystring %}` builds such a query string:
+
+```django
+<a href="{% querystring query page=page.next_page_number %}">Next</a>
+```
+
+Its first argument, `query`, is a dict from the view with the parameters that define the list, such as `{"filter": "my", "sort": "-priority"}`; `page=` is added to it. The result is escaped for HTML, so `&` appears as `&amp;` in the page source, and the browser reads it back as `&`.
+
+Without an argument the tag starts from the current URL instead. That is not enough for the task list: a list opened without `?filter=` shows the default tab, and a link `?page=2` would let [task-filter.js](../../../../static/js/task-filter.js) open the filter saved in another tab. The values the view resolved name the list exactly.
+
 ## Further reading
 
+- https://docs.djangoproject.com/en/6.1/ref/templates/builtins/#querystring
 - https://docs.djangoproject.com/en/6.1/topics/pagination/

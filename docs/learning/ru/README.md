@@ -32,6 +32,7 @@
 | 2.5 | [Компактная страница задачи](steps/2.5-compact-task-page.md) |
 | 2.6 | [Приёмка Фазы 2](steps/2.6-phase-2-acceptance.md) |
 | 3.1 | [Контракт ошибок](steps/3.1-error-contract.md) |
+| 3.2 | [Единообразие интерфейса](steps/3.2-interface-consistency.md) |
 
 ## Технологии
 
@@ -50,8 +51,8 @@
 - [pytest и pytest-django](technologies/pytest-django.md) — тесты, тестовая база, фикстуры, быстрый хешер паролей
 - [Ruff](technologies/ruff.md) — линтер и форматтер
 - [Представления](technologies/django-views.md) — URL, представления, декораторы, Post/Redirect/Get, сообщения и context processor, 404 и 403, свои страницы ошибок, своё middleware с `process_exception` и заголовок `Referer`
-- [Шаблоны](technologies/django-templates.md) — наследование, поиск шаблонов, подключение частей, автоэкранирование, CSRF, значения для JavaScript, собственные шаблонные теги, `format_html`
-- [Статические файлы и тема](technologies/static-files-and-css.md) — `STATICFILES_DIRS`, CSS-переменные, светлая и тёмная тема с переключателем, 60/30/10, контраст, модальные окна, диалог без скрипта, загрузка страницы в диалог через `fetch`, метки статуса и `text-box`, медиазапросы для узких экранов, отсчёт перед подтверждением, две колонки на grid, `<details>`, визуально скрытые элементы и специфичность, растущее текстовое поле
+- [Шаблоны](technologies/django-templates.md) — наследование, поиск шаблонов, подключение частей, автоэкранирование, CSRF, значения для JavaScript, собственные шаблонные теги, `format_html`, дополнение блока через `block.super`, даты в одном формате
+- [Статические файлы и тема](technologies/static-files-and-css.md) — `STATICFILES_DIRS`, CSS-переменные, светлая и тёмная тема с переключателем, 60/30/10, контраст, модальные окна, диалог без скрипта, загрузка страницы в диалог через `fetch`, метки статуса и `text-box`, медиазапросы для узких экранов, отсчёт перед подтверждением, две колонки на grid, `<details>`, визуально скрытые элементы и специфичность, растущее текстовое поле, загрузка скриптов с `defer`, никаких встроенных скриптов ради Content-Security-Policy
 - [Формы](technologies/django-forms.md) — проверка ввода, ошибки сервисов в формах, поля, зависящие от данных, подписи вариантов из модели, две формы на одной странице
 - [Аутентификация](technologies/django-auth.md) — хеширование паролей, сессии, встроенные представления, ссылки сброса
 - [Подписанные токены](technologies/django-signing.md) — `django.core.signing` для подтверждения email
@@ -59,7 +60,7 @@
 - [Транзакции и блокировки строк](technologies/django-transactions.md) — `atomic`, savepoint, `IntegrityError`, `select_for_update` и `of`, намеренная блокировка присоединённой строки, порядок блокировок, строка, которую запрос пока не находит, одна блокировка на весь проект и почему не сервис блокировок, тест гонки
 - [Модели и связи](technologies/django-models.md) — `ForeignKey`, `on_delete`, `TextChoices`, ограничения на несколько столбцов и с условием, NULL в check-ограничениях, `JSONField`
 - [QuerySet](technologies/django-querysets.md) — ленивые запросы, фильтрация через связи, N+1, сортировка через `Case` и `nulls_last`, `Subquery` и `OuterRef`, `Prefetch` со срезом, свои QuerySet
-- [Пагинация](technologies/django-pagination.md) — `Paginator`, `get_page`, устойчивый порядок
+- [Пагинация](technologies/django-pagination.md) — `Paginator`, `get_page`, устойчивый порядок, ссылки на страницы через `querystring`
 - [Хранилище браузера](technologies/browser-storage.md) — `localStorage`, `sessionStorage` и cookies, почему сервер им не доверяет, `location.replace`, черновик комментария, ключи, общие с Django Admin
 - [Объектное хранилище](technologies/object-storage.md) — S3, бакеты и ключи, presigned URL, `django-storages` и `boto3`, `InMemoryStorage` в тестах
 - [Логирование](technologies/logging.md) — логгеры, уровни, обработчики и фильтры, логгеры Django, логи в консоль для Docker, никаких секретов в логах, тесты логов

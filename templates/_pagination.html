@@ -1,0 +1,10 @@
+{# Previous and Next links of a Paginator page. The view passes query, a dict of the parameters #}
+{# that define the list, such as filter and sort; querystring adds page to them. The values #}
+{# come from the view, not the URL, so a default list keeps its filter on the next page. #}
+{% if page.has_other_pages %}
+  <p>
+    {% if page.has_previous %}<a href="{% querystring query page=page.previous_page_number %}">Previous</a>{% endif %}
+    Page {{ page.number }} of {{ page.paginator.num_pages }}
+    {% if page.has_next %}<a href="{% querystring query page=page.next_page_number %}">Next</a>{% endif %}
+  </p>
+{% endif %}

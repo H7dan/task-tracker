@@ -28,11 +28,23 @@ A **template** is an HTML file with placeholders. `render(request, "accounts/pro
 1. `DIRS` first: project-wide templates such as `base.html`.
 2. Then each app's `templates/` folder, in `INSTALLED_APPS` order.
 
-The first file found with the requested name wins. Django Admin also has templates named `registration/login.html`, `registration/password_reset_form.html`, and others. If our templates used the same names, whichever app comes first would replace the other's page. So account templates live under `accounts/` (for example `accounts/templates/accounts/form.html`) and every view names its template explicitly.
+The first file found with the requested name wins. Django Admin also has templates named `registration/login.html`, `registration/password_reset_form.html`, and others. If our templates used the same names, whichever app comes first would replace the other's page. So account templates live under `accounts/` (for example `accounts/templates/accounts/login.html`) and every view names its template explicitly.
 
 ## One template for many forms
 
-[accounts/form.html](../../../../accounts/templates/accounts/form.html) renders the title, `{{ form.as_div }}`, and a submit button. Registration, login, password reset, and password change all use it; the built-in password views already put a `title` into the context, and the others pass it with `extra_context`. Simple pages that only show text use `accounts/message.html`.
+[templates/form.html](../../../../templates/form.html) renders an optional link back, the title, `{{ form.as_div }}`, and a submit button. Password reset and change, project creation, and the assign and tester pages use it; the built-in password views already put a `title` into the context, and the others pass it with `extra_context` or from the view. A view adds `back_url` and `back_label` for the link back, and `project` and `task` add their names to the browser tab title. Simple pages that only show text use `accounts/message.html`.
+
+A page that needs a little more extends it and overrides one block. `{{ block.super }}` inserts the parent's content of that block, so the child adds to it instead of copying it:
+
+```django
+{% extends "form.html" %}
+{% block form %}
+  {{ block.super }}
+  <p><a href="{% url 'password_reset' %}">Forgot your password?</a></p>
+{% endblock %}
+```
+
+This is [accounts/login.html](../../../../accounts/templates/accounts/login.html). The generic page knows nothing about login: each special case lives in its own small template, not in an `{% if %}` branch of the shared one.
 
 ## Including a piece of a template
 
@@ -56,7 +68,7 @@ The registration page checks the password in the browser and needs the minimum l
 
 This outputs `<script id="min-password-length" type="application/json">8</script>`. The script reads it with `JSON.parse(document.getElementById("min-password-length").textContent)`. Writing `const minLength = {{ min_password_length }};` straight into JavaScript would also work for a number, but for text it is unsafe: autoescaping protects HTML, not JavaScript, so a value containing `</script>` or quotes could break out of the script. `json_script` escapes the value for this place.
 
-Pages add their own scripts through `{% block scripts %}` at the end of [templates/base.html](../../../../templates/base.html), after the form exists in the page.
+Pages add their own scripts through `{% block scripts %}` in the `<head>` of [templates/base.html](../../../../templates/base.html), with `defer`, so they run after the form exists in the page ([Loading scripts](static-files-and-css.md#loading-scripts)). `json_script` outputs data, not code, so a Content-Security-Policy that forbids inline scripts does not block it.
 
 A browser check gives instant feedback, but anyone can switch JavaScript off or send a request without the page, so the server always repeats the checks.
 
@@ -91,8 +103,26 @@ format_html('<a href="{}">{}</a>', url, membership.label)
 
 A name like `<script>` becomes `&lt;script&gt;`. Never build HTML with f-strings and `mark_safe()`: one forgotten escape is an XSS hole. `format_html_join(separator, format, rows)` does the same for a list.
 
+## Dates in one format
+
+`{{ task.created_at|date:"Y-m-d H:i" }}` works, but the format written in every template is repeated many times. Django has named formats instead: `{{ value|date }}` uses `DATE_FORMAT`, and `{{ value|date:"DATETIME_FORMAT" }}` uses `DATETIME_FORMAT`.
+
+Setting `DATE_FORMAT` in `settings.py` is not enough: localization is always on since Django 5.0, and the format of the current language (`en`) wins over the setting. A **format module** overrides the language's formats:
+
+```python
+# config/settings.py
+FORMAT_MODULE_PATH = "config.formats"
+
+# config/formats/en/formats.py
+DATE_FORMAT = "Y-m-d"
+DATETIME_FORMAT = "Y-m-d H:i"
+```
+
+Django looks for `config/formats/<language>/formats.py` and takes the names it defines from there, the rest from its own `en` formats. Django Admin uses the same formats. See [config/formats/en/formats.py](../../../../config/formats/en/formats.py).
+
 ## Further reading
 
+- https://docs.djangoproject.com/en/6.1/topics/i18n/formatting/#creating-custom-format-files
 - https://docs.djangoproject.com/en/6.1/topics/templates/
 - https://docs.djangoproject.com/en/6.1/ref/templates/builtins/
 - https://docs.djangoproject.com/en/6.1/howto/csrf/

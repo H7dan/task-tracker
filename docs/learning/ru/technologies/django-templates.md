@@ -28,11 +28,23 @@
 1. Сначала `DIRS`: общие для проекта шаблоны вроде `base.html`.
 2. Затем папка `templates/` каждого приложения в порядке `INSTALLED_APPS`.
 
-Побеждает первый найденный файл с запрошенным именем. У Django Admin тоже есть шаблоны `registration/login.html`, `registration/password_reset_form.html` и другие. Если бы наши шаблоны назывались так же, приложение, стоящее раньше, подменило бы страницу другого. Поэтому шаблоны аккаунтов лежат в `accounts/` (например, `accounts/templates/accounts/form.html`), и каждое представление явно называет свой шаблон.
+Побеждает первый найденный файл с запрошенным именем. У Django Admin тоже есть шаблоны `registration/login.html`, `registration/password_reset_form.html` и другие. Если бы наши шаблоны назывались так же, приложение, стоящее раньше, подменило бы страницу другого. Поэтому шаблоны аккаунтов лежат в `accounts/` (например, `accounts/templates/accounts/login.html`), и каждое представление явно называет свой шаблон.
 
 ## Один шаблон для многих форм
 
-[accounts/form.html](../../../../accounts/templates/accounts/form.html) выводит заголовок, `{{ form.as_div }}` и кнопку отправки. Его используют регистрация, вход, сброс и смена пароля; встроенные представления паролей уже кладут `title` в контекст, остальные передают его через `extra_context`. Простые страницы, которые только показывают текст, используют `accounts/message.html`.
+[templates/form.html](../../../../templates/form.html) выводит необязательную ссылку назад, заголовок, `{{ form.as_div }}` и кнопку отправки. Его используют сброс и смена пароля, создание проекта и страницы Assign и Tester; встроенные представления паролей уже кладут `title` в контекст, остальные передают его через `extra_context` или из представления. Представление добавляет `back_url` и `back_label` для ссылки назад, а `project` и `task` добавляют свои названия в заголовок вкладки браузера. Простые страницы, которые только показывают текст, используют `accounts/message.html`.
+
+Страница, которой нужно чуть больше, расширяет его и переопределяет один блок. `{{ block.super }}` вставляет содержимое этого блока из родителя, так что дочерний шаблон дополняет его, а не копирует:
+
+```django
+{% extends "form.html" %}
+{% block form %}
+  {{ block.super }}
+  <p><a href="{% url 'password_reset' %}">Forgot your password?</a></p>
+{% endblock %}
+```
+
+Это [accounts/login.html](../../../../accounts/templates/accounts/login.html). Общая страница ничего не знает о входе: каждый особый случай живёт в своём маленьком шаблоне, а не в ветке `{% if %}` общего.
 
 ## Подключение части шаблона
 
@@ -56,7 +68,7 @@ CSRF (cross-site request forgery, подделка межсайтового за
 
 На выходе получается `<script id="min-password-length" type="application/json">8</script>`. Скрипт читает значение так: `JSON.parse(document.getElementById("min-password-length").textContent)`. Можно было бы написать `const minLength = {{ min_password_length }};` прямо в JavaScript — для числа это сработает, но для текста небезопасно: автоэкранирование защищает HTML, а не JavaScript, поэтому значение с `</script>` или кавычками могло бы вырваться из скрипта. `json_script` экранирует значение именно для этого места.
 
-Страницы добавляют свои скрипты через `{% block scripts %}` в конце [templates/base.html](../../../../templates/base.html), когда форма уже есть на странице.
+Страницы добавляют свои скрипты через `{% block scripts %}` в `<head>` файла [templates/base.html](../../../../templates/base.html), с `defer`, поэтому они выполняются, когда форма уже есть на странице ([Загрузка скриптов](static-files-and-css.md#загрузка-скриптов)). `json_script` выводит данные, а не код, поэтому Content-Security-Policy, запрещающая встроенные скрипты, его не блокирует.
 
 Проверка в браузере даёт мгновенную подсказку, но JavaScript можно отключить или отправить запрос без страницы, поэтому сервер всегда повторяет проверки.
 
@@ -91,8 +103,26 @@ format_html('<a href="{}">{}</a>', url, membership.label)
 
 Имя вида `<script>` превращается в `&lt;script&gt;`. Никогда не собирайте HTML через f-строки и `mark_safe()`: одно забытое экранирование — и дыра для XSS. `format_html_join(separator, format, rows)` делает то же для списка.
 
+## Даты в одном формате
+
+`{{ task.created_at|date:"Y-m-d H:i" }}` работает, но формат, записанный в каждом шаблоне, повторяется много раз. Вместо этого в Django есть именованные форматы: `{{ value|date }}` берёт `DATE_FORMAT`, а `{{ value|date:"DATETIME_FORMAT" }}` — `DATETIME_FORMAT`.
+
+Задать `DATE_FORMAT` в `settings.py` недостаточно: с Django 5.0 локализация включена всегда, и формат текущего языка (`en`) главнее настройки. Форматы языка переопределяет **модуль форматов**:
+
+```python
+# config/settings.py
+FORMAT_MODULE_PATH = "config.formats"
+
+# config/formats/en/formats.py
+DATE_FORMAT = "Y-m-d"
+DATETIME_FORMAT = "Y-m-d H:i"
+```
+
+Django ищет `config/formats/<язык>/formats.py` и берёт оттуда имена, которые там заданы, а остальные — из своих форматов `en`. Django Admin использует те же форматы. См. [config/formats/en/formats.py](../../../../config/formats/en/formats.py).
+
 ## Что почитать
 
+- https://docs.djangoproject.com/en/6.1/topics/i18n/formatting/#creating-custom-format-files
 - https://docs.djangoproject.com/en/6.1/topics/templates/
 - https://docs.djangoproject.com/en/6.1/ref/templates/builtins/
 - https://docs.djangoproject.com/en/6.1/howto/csrf/

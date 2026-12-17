@@ -52,7 +52,13 @@ def project_create(request):
             show_error(request, e, form)
         else:
             return redirect("project_detail", project.pk)
-    return render(request, "accounts/form.html", {"form": form, "title": "Create project"})
+    context = {
+        "form": form,
+        "title": "Create project",
+        "back_url": reverse("project_list"),
+        "back_label": "Projects",
+    }
+    return render(request, "form.html", context)
 
 
 @login_required

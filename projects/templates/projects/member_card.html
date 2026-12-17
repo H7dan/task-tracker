@@ -7,7 +7,7 @@
     <h2>{{ membership.label }}</h2>
     {% if membership.status == "active" %}
       <p>Roles: {{ role_names|join:", "|default:"No roles" }}</p>
-      <p>Joined: {{ membership.activated_at|date:"Y-m-d" }}</p>
+      <p>Joined: {{ membership.activated_at|date }}</p>
       <p>Open tasks: {{ open_task_count }}</p>
     {% else %}
       <p class="muted">No longer a member</p>

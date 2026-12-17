@@ -7,7 +7,7 @@
   {% include "comments/_comment_form.html" %}
 {% endblock %}
 {% block scripts %}
-  <script src="{% static 'js/file-limit.js' %}"></script>
-  <script src="{% static 'js/file-picker.js' %}"></script>
-  <script src="{% static 'js/comment-form.js' %}"></script>
+  <script src="{% static 'js/file-limit.js' %}" defer></script>
+  <script src="{% static 'js/file-picker.js' %}" defer></script>
+  <script src="{% static 'js/comment-form.js' %}" defer></script>
 {% endblock %}

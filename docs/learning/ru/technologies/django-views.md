@@ -120,7 +120,7 @@ class PostErrorMiddleware:
 Django поставляет представления для входа, выхода, смены и сброса пароля. Это классы; `as_view()` превращает класс в функцию-представление, а его аргументы заменяют атрибуты класса:
 
 ```python
-auth_views.LoginView.as_view(template_name="accounts/form.html", extra_context={"title": "Log in"})
+auth_views.LoginView.as_view(template_name="accounts/login.html", extra_context={"title": "Log in"})
 ```
 
 Что делает каждое из них, см. в [Аутентификации](django-auth.md).

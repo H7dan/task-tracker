@@ -12,7 +12,7 @@ urlpatterns = [
     path(
         "login/",
         auth_views.LoginView.as_view(
-            template_name="accounts/form.html", extra_context={"title": "Log in"}
+            template_name="accounts/login.html", extra_context={"title": "Log in"}
         ),
         name="login",
     ),
@@ -21,7 +21,7 @@ urlpatterns = [
         "password-reset/",
         auth_views.PasswordResetView.as_view(
             form_class=VerifiedEmailPasswordResetForm,
-            template_name="accounts/form.html",
+            template_name="form.html",
             email_template_name="accounts/emails/password_reset.txt",
             subject_template_name="accounts/emails/password_reset_subject.txt",
         ),
@@ -40,7 +40,9 @@ urlpatterns = [
     ),
     path(
         "password-reset/<uidb64>/<token>/",
-        auth_views.PasswordResetConfirmView.as_view(template_name="accounts/form.html"),
+        auth_views.PasswordResetConfirmView.as_view(
+            template_name="accounts/password_reset_confirm.html"
+        ),
         name="password_reset_confirm",
     ),
     path(
@@ -53,7 +55,7 @@ urlpatterns = [
     ),
     path(
         "password-change/",
-        auth_views.PasswordChangeView.as_view(template_name="accounts/form.html"),
+        auth_views.PasswordChangeView.as_view(template_name="form.html"),
         name="password_change",
     ),
     path(

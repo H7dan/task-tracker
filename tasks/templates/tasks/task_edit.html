@@ -2,6 +2,7 @@
 {% load static %}
 {% block title %}Edit task · {{ task.display_name }}{% endblock %}
 {% block content %}
+  <p class="back"><a href="{% url 'task_detail' project.pk task.pk %}">← {{ task.display_name }}</a></p>
   <h1>Edit task</h1>
   <form method="post"{% if files_form %} enctype="multipart/form-data"{% endif %}>
     {% csrf_token %}
@@ -17,12 +18,12 @@
         <p class="helptext" id="{{ files_form.files.auto_id }}_helptext">{{ files_form.files.help_text }}</p>
       </div>
     {% endif %}
-    <div class="actions"><button type="submit" class="button primary">Edit task</button></div>
+    <div class="actions"><button type="submit" class="button primary">Save</button></div>
   </form>
 {% endblock %}
 {% block scripts %}
   {% if files_form %}
-    <script src="{% static 'js/file-limit.js' %}"></script>
-    <script src="{% static 'js/file-picker.js' %}"></script>
+    <script src="{% static 'js/file-limit.js' %}" defer></script>
+    <script src="{% static 'js/file-picker.js' %}" defer></script>
   {% endif %}
 {% endblock %}

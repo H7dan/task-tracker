@@ -107,7 +107,7 @@ The error dialog of [templates/base.html](../../../../templates/base.html) must 
 - The `open` attribute shows a `<dialog>` without a script, but **not modal**: no backdrop, the page stays usable. The rule `.error-dialog:not(:modal) { position: static; }` puts such a dialog into the page flow, so it reads as a block of text at the top. The `:modal` pseudo-class matches only a dialog opened with `showModal()`.
 - A form with `method="dialog"` closes its dialog when submitted, without a request to the server and without a script. The OK button is its submit button.
 
-[static/js/error-dialog.js](../../../../static/js/error-dialog.js) then calls `close()` and `showModal()`, so with JavaScript the same dialog opens modal over the page.
+[static/js/dialogs.js](../../../../static/js/dialogs.js) then calls `close()` and `showModal()`, so with JavaScript the same dialog opens modal over the page.
 
 ## Loading a page into a dialog
 
@@ -211,8 +211,30 @@ body.style.height = body.scrollHeight + "px";
 
 `scrollHeight` is the height of all the text, also the part that does not fit. Resetting to `auto` first lets the area shrink when text is deleted. CSS caps it with `max-height: 60vh`, then the text scrolls. The CSS property `field-sizing: content` does the same without a script, but not every browser supports it yet.
 
+## Loading scripts
+
+Every page loads scripts the same way, in the `<head>` of [templates/base.html](../../../../templates/base.html):
+
+```django
+<script src="{% static 'js/theme.js' %}"></script>
+<script src="{% static 'js/countdown.js' %}" defer></script>
+<script src="{% static 'js/dialogs.js' %}" defer></script>
+…
+{% block scripts %}{% endblock %}
+```
+
+- A plain `<script>` stops the parsing of the page until it has run, and it sees only the elements above it. That is what `theme.js` needs: the theme is set before the first paint ([Light and dark theme](#light-and-dark-theme)).
+- `defer` downloads the script while the page is parsed and runs it once the whole page is parsed, just before `DOMContentLoaded`. Deferred scripts run **in document order**, so `countdown.js` defines `startCountdown` before `dialogs.js` uses it, and a page's own scripts from `{% block scripts %}` run after the shared ones.
+- Shared dialog behavior lives in one script, [static/js/dialogs.js](../../../../static/js/dialogs.js): one click listener on `document` opens a dialog for a button with `data-dialog`, closes any dialog on a `data-close` button or the backdrop, and reopens the error dialog as a modal. Thanks to [event delegation](#loading-a-page-into-a-dialog), it serves every page and every dialog without knowing them.
+
+No template has code inside `<script>…</script>` or in attributes such as `onclick="…"`; every script is a file in `static/js/`. A **Content-Security-Policy** (CSP) is a response header that tells the browser which scripts it may run. With every script in a file, a strict policy such as `script-src 'self'` can forbid inline code, which is where an XSS attack would put its own. A test, [config/test_templates.py](../../../../config/test_templates.py), checks this rule and `defer` in every template.
+
+A script that needs a value from its tag reads it from a data attribute: `document.currentScript` is the `<script>` element running now, also for deferred scripts, so [task-filter.js](../../../../static/js/task-filter.js) reads `document.currentScript.dataset.project`.
+
 ## Further reading
 
+- https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script#defer
+- https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP
 - https://docs.djangoproject.com/en/6.1/howto/static-files/
 - https://developer.mozilla.org/en-US/docs/Web/CSS/Using_CSS_custom_properties
 - https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-color-scheme

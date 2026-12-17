@@ -319,3 +319,11 @@ def test_settings_tab_only_with_edit_settings(client, make_project, make_user, a
     assert settings_url not in client.get(reverse("task_list", args=[project.pk])).content.decode()
     client.force_login(project.owner)
     assert settings_url in client.get(reverse("task_list", args=[project.pk])).content.decode()
+
+
+def test_create_project_page_links_back_to_projects(client, make_user):
+    client.force_login(make_user())
+
+    content = client.get(reverse("project_create")).content.decode()
+
+    assert f'<a href="{reverse("project_list")}">← Projects</a>' in content

@@ -85,7 +85,7 @@ The code of Phases 1 and 2 is reviewed before new features are added, so later c
 - Request contract: every URL with its HTTP method, access check, and input validation, so no request changes data without passing the checks.
 - Review of the data kept in the browser and on the server: nothing that is not needed, no secrets or personal data where they do not belong.
 
-**Done when:** the error and request contracts are documented, repeated logic found by the audit lives in one place, a test checks every URL for sign-in, project membership, and allowed HTTP methods, and the existing tests pass unchanged, except the ones that check the error display changed in step 3.1.
+**Done when:** the error and request contracts are documented, repeated logic found by the audit lives in one place, a test checks every URL for sign-in, project membership, and allowed HTTP methods, and the existing tests pass unchanged, except the ones that check the error display changed in step 3.1 and the page link test of the task list, which reads the HTML-escaped links of step 3.2.
 
 ### Phase 3 steps
 

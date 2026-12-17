@@ -107,7 +107,7 @@ button[type="submit"] { background: var(--accent); }
 - Атрибут `open` показывает `<dialog>` без скрипта, но **не модально**: без затемнения, страница остаётся доступной. Правило `.error-dialog:not(:modal) { position: static; }` ставит такой диалог в поток страницы, и он читается как блок текста сверху. Псевдокласс `:modal` подходит только к диалогу, открытому через `showModal()`.
 - Форма с `method="dialog"` при отправке закрывает свой диалог без запроса к серверу и без скрипта. Кнопка OK — её кнопка отправки.
 
-Затем [static/js/error-dialog.js](../../../../static/js/error-dialog.js) вызывает `close()` и `showModal()`, и с JavaScript тот же диалог открывается модально поверх страницы.
+Затем [static/js/dialogs.js](../../../../static/js/dialogs.js) вызывает `close()` и `showModal()`, и с JavaScript тот же диалог открывается модально поверх страницы.
 
 ## Загрузка страницы в диалог
 
@@ -211,8 +211,30 @@ body.style.height = body.scrollHeight + "px";
 
 `scrollHeight` — высота всего текста, в том числе той части, что не помещается. Сброс в `auto` сначала позволяет полю уменьшиться, когда текст стирают. CSS ограничивает высоту `max-height: 60vh`, дальше текст прокручивается. CSS-свойство `field-sizing: content` делает то же без скрипта, но пока поддерживается не всеми браузерами.
 
+## Загрузка скриптов
+
+Каждая страница загружает скрипты одинаково, в `<head>` файла [templates/base.html](../../../../templates/base.html):
+
+```django
+<script src="{% static 'js/theme.js' %}"></script>
+<script src="{% static 'js/countdown.js' %}" defer></script>
+<script src="{% static 'js/dialogs.js' %}" defer></script>
+…
+{% block scripts %}{% endblock %}
+```
+
+- Обычный `<script>` останавливает разбор страницы, пока не выполнится, и видит только элементы выше себя. Это и нужно `theme.js`: тема ставится до первой отрисовки ([Светлая и тёмная тема](#светлая-и-тёмная-тема)).
+- `defer` скачивает скрипт, пока страница разбирается, и выполняет его, когда разобрана вся страница, прямо перед `DOMContentLoaded`. Отложенные скрипты выполняются **в порядке документа**, поэтому `countdown.js` определяет `startCountdown` раньше, чем его использует `dialogs.js`, а собственные скрипты страницы из `{% block scripts %}` выполняются после общих.
+- Общее поведение диалогов живёт в одном скрипте, [static/js/dialogs.js](../../../../static/js/dialogs.js): один обработчик кликов на `document` открывает диалог по кнопке с `data-dialog`, закрывает любой диалог по кнопке `data-close` или клику на фон и заново открывает диалог ошибки как модальный. Благодаря [делегированию событий](#загрузка-страницы-в-диалог) он обслуживает каждую страницу и каждый диалог, не зная о них.
+
+Ни в одном шаблоне нет кода внутри `<script>…</script>` или в атрибутах вроде `onclick="…"`; каждый скрипт — файл в `static/js/`. **Content-Security-Policy** (CSP) — заголовок ответа, который говорит браузеру, какие скрипты ему можно выполнять. Когда каждый скрипт лежит в файле, строгая политика вроде `script-src 'self'` может запретить встроенный код, а именно туда XSS-атака вставила бы свой. Тест [config/test_templates.py](../../../../config/test_templates.py) проверяет это правило и `defer` в каждом шаблоне.
+
+Скрипт, которому нужно значение из своего тега, читает его из data-атрибута: `document.currentScript` — это выполняемый сейчас элемент `<script>`, в том числе для отложенных скриптов, поэтому [task-filter.js](../../../../static/js/task-filter.js) читает `document.currentScript.dataset.project`.
+
 ## Что почитать
 
+- https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script#defer
+- https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP
 - https://docs.djangoproject.com/en/6.1/howto/static-files/
 - https://developer.mozilla.org/en-US/docs/Web/CSS/Using_CSS_custom_properties
 - https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-color-scheme

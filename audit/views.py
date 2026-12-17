@@ -28,5 +28,6 @@ def audit_log(request, project_id):
         "permissions": member_permissions(request.user, project),
         "members": members,
         "page": page,
+        "query": {},  # the log has no filters: page links carry only the page
     }
     return render(request, "audit/audit_log.html", context)

@@ -1,6 +1,7 @@
 """Task list filters, sorting, and the release marker in pool tabs (step 1.8)."""
 
 import datetime
+import html
 
 import pytest
 from django.urls import reverse
@@ -9,6 +10,8 @@ from django.utils import timezone
 from projects import services as project_services
 from tasks.models import Task
 from tasks.selectors import (
+    DEFAULT_FILTER,
+    DEFAULT_SORT,
     filter_tasks,
     project_tasks,
     release_marker,
@@ -256,4 +259,17 @@ def test_pagination_keeps_filter_and_sort(client, team, task_in):
         {"filter": "development_pool", "sort": "status"},
     )
 
-    assert "?filter=development_pool&sort=status&page=2" in response.content.decode()
+    # The link is HTML-escaped (&amp;), as attribute values should be; browsers read it as &.
+    assert "?filter=development_pool&sort=status&page=2" in html.unescape(response.content.decode())
+
+
+def test_pagination_of_default_list_names_its_filter_and_sort(client, team, task_in):
+    """Without them in the link, task-filter.js would open the filter saved in another tab."""
+    for _ in range(51):
+        task_in(Status.IN_PROGRESS, team.dev, team.dev, team.tester)
+    client.force_login(team.dev)
+
+    response = client.get(reverse("task_list", args=[team.project.pk]))
+
+    expected = f"?filter={DEFAULT_FILTER}&sort={DEFAULT_SORT}&page=2"
+    assert expected in html.unescape(response.content.decode())

@@ -104,6 +104,8 @@ def task_list(request, project_id):
         "filter": current_filter,
         "filters": FILTERS,
         "sort": sort,
+        # Page links name both, or task-filter.js would open the filter saved in another tab.
+        "query": {"filter": current_filter, "sort": sort},
         "headers": _sort_headers(sort),
         "is_pool": is_pool,
         "members": member_directory(project),
@@ -333,7 +335,15 @@ def _participant_form(request, project_id, task_id, form_class, service, field, 
         else:
             messages.success(request, "Saved.")
             return redirect("task_detail", project.pk, task.pk)
-    return render(request, "accounts/form.html", {"form": form, "title": title})
+    context = {
+        "form": form,
+        "title": title,
+        "project": project,
+        "task": task,
+        "back_url": reverse("task_detail", args=[project.pk, task.pk]),
+        "back_label": task.display_name,
+    }
+    return render(request, "form.html", context)
 
 
 @login_required

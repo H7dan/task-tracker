@@ -100,6 +100,9 @@ LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
+# The locale's formats win over DATE_FORMAT in settings, so the site's own date formats live
+# in a format module: config/formats/en/formats.py.
+FORMAT_MODULE_PATH = "config.formats"
 
 
 STATIC_URL = "static/"

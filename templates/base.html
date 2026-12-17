@@ -7,11 +7,14 @@
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
   {# No defer: the theme must be set before the first paint. #}
   <script src="{% static 'js/theme.js' %}"></script>
-  {# Deferred scripts run in this order, so startCountdown exists before confirm.js needs it. #}
+  {# Every other script is deferred: it runs once the page is parsed, so its elements exist, #}
+  {# and in this order, so startCountdown exists before dialogs.js and confirm.js need it. #}
   <script src="{% static 'js/countdown.js' %}" defer></script>
+  <script src="{% static 'js/dialogs.js' %}" defer></script>
   <script src="{% static 'js/confirm.js' %}" defer></script>
   <script src="{% static 'js/member-card.js' %}" defer></script>
-  <script src="{% static 'js/error-dialog.js' %}" defer></script>
+  {# Scripts of one page, also with defer; they run after the shared ones above. #}
+  {% block scripts %}{% endblock %}
 </head>
 <body>
   <nav>
@@ -64,7 +67,7 @@
   {% endif %}
   {% if error_messages %}
     {# Rendered open, so without JavaScript the errors stay on the page as text; #}
-    {# static/js/error-dialog.js reopens it as a modal. OK closes it without JavaScript. #}
+    {# static/js/dialogs.js reopens it as a modal. OK closes it without JavaScript. #}
     <dialog id="error-dialog" class="error-dialog" open aria-label="Error">
       <div class="dialog-body">
         {% for message in error_messages %}<p class="error">{{ message }}</p>{% endfor %}
@@ -95,6 +98,5 @@
       <div class="actions"><button type="button" class="button" data-close>Close</button></div>
     </div>
   </dialog>
-  {% block scripts %}{% endblock %}
 </body>
 </html>

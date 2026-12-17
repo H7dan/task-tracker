@@ -20,14 +20,5 @@ document.addEventListener("submit", function (event) {
     // submit() does not fire the submit event again, so the dialog does not reopen.
     form.submit();
   };
-  dialog.showModal();
-});
-
-document.addEventListener("click", function (event) {
-  const dialog = document.getElementById("confirm-dialog");
-  // Cancel, or a click on the backdrop: the content fills the dialog, so only the backdrop
-  // reports the dialog element itself. Escape closes it by itself.
-  if (event.target === dialog || event.target.closest("#confirm-dialog [data-close]")) {
-    dialog.close();
-  }
+  dialog.showModal(); // Cancel and the backdrop close it (dialogs.js)
 });

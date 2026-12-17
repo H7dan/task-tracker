@@ -112,3 +112,21 @@ def test_password_reset_answer_does_not_reveal_whether_email_matched(client):
     unmatched = request_reset(client, "nobody@example.com")
     assert matched.status_code == unmatched.status_code == 302
     assert matched.url == unmatched.url
+
+
+# --- step 3.2: pages on the shared form page ---
+
+
+def test_login_page_links_to_password_reset(client):
+    content = client.get(reverse("login")).content.decode()
+
+    assert f'<a href="{reverse("password_reset")}">Forgot your password?</a>' in content
+
+
+def test_password_reset_link_with_bad_token_explains_and_offers_new_one(client):
+    url = reverse("password_reset_confirm", args=["MQ", "bad-token"])
+
+    content = client.get(url).content.decode()
+
+    assert "This link is invalid or has already been used." in content
+    assert "<form" not in content.split("<main>")[1]

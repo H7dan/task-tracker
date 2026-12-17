@@ -16,17 +16,8 @@ document.addEventListener("click", async function (event) {
     }
     const page = new DOMParser().parseFromString(await response.text(), "text/html");
     dialog.querySelector("[data-card]").replaceChildren(page.querySelector(".member-card"));
-    dialog.showModal();
+    dialog.showModal(); // Close and the backdrop close it (dialogs.js)
   } catch {
     location.href = link.href;
-  }
-});
-
-document.addEventListener("click", function (event) {
-  const dialog = document.getElementById("member-card-dialog");
-  // Close, or a click on the backdrop: the content fills the dialog, so only the backdrop
-  // reports the dialog element itself. Escape closes it by itself.
-  if (event.target === dialog || event.target.closest("#member-card-dialog [data-close]")) {
-    dialog.close();
   }
 });

@@ -120,7 +120,7 @@ Tests run with `DEBUG = False`, so they see these templates. A test of the 500 p
 Django ships views for login, logout, password change, and password reset. They are classes; `as_view()` turns a class into a view function, and its arguments replace class attributes:
 
 ```python
-auth_views.LoginView.as_view(template_name="accounts/form.html", extra_context={"title": "Log in"})
+auth_views.LoginView.as_view(template_name="accounts/login.html", extra_context={"title": "Log in"})
 ```
 
 See [Authentication](django-auth.md) for what each one does.

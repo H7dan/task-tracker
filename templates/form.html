@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{# One template for every simple form page. The view supplies title, and back_url with #}
+{# back_label for the link back; task and project add their names to the browser tab title. #}
+{% block title %}{{ title }}{% if task %} · {{ task.display_name }}{% endif %}{% if project %} · {{ project.name }}{% endif %}{% endblock %}
+{% block content %}
+  {% if back_url %}<p class="back"><a href="{{ back_url }}">← {{ back_label }}</a></p>{% endif %}
+  <h1>{{ title }}</h1>
+  {# A page with extra parts around the form, such as login, extends this block. #}
+  {% block form %}
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_div }}
+      <div class="actions"><button type="submit" class="button primary">{{ title }}</button></div>
+    </form>
+  {% endblock %}
+{% endblock %}

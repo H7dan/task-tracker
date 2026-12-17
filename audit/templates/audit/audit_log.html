@@ -11,7 +11,7 @@
     <tr><th>Time</th><th>Event</th><th>Done by</th><th>Details</th></tr>
     {% for event in page %}
       <tr>
-        <td>{{ event.created_at|date:"Y-m-d H:i" }}</td>
+        <td>{{ event.created_at|date:"DATETIME_FORMAT" }}</td>
         <td>{{ event.label }}</td>
         <td>{% if event.actor %}{% member event.actor %}{% else %}System{% endif %}</td>
         {# audit.descriptions builds the sentence with format_html, so values are escaped. #}
@@ -23,11 +23,5 @@
   </table>
   </div>
 
-  {% if page.has_other_pages %}
-    <p>
-      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}
-      Page {{ page.number }} of {{ page.paginator.num_pages }}
-      {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Next</a>{% endif %}
-    </p>
-  {% endif %}
+  {% include "_pagination.html" %}
 {% endblock %}

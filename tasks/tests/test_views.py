@@ -1,3 +1,5 @@
+import datetime
+
 import pytest
 from django.urls import reverse
 
@@ -308,3 +310,39 @@ def test_transition_forms_carry_one_draft_key_per_transition(client, task):
     assert key in detail and key in page
     # Each transition keeps its own draft.
     assert f'data-comment-key="transitionComment:{task.pk}:closed"' in detail
+
+
+# --- step 3.2: interface consistency ---
+
+
+def test_detail_shows_times_in_site_format(client, task):
+    Task.objects.filter(pk=task.pk).update(
+        created_at=datetime.datetime(2026, 12, 17, 9, 5, tzinfo=datetime.UTC),
+        due_date=datetime.date(2026, 12, 20),
+    )
+    client.force_login(task.project.owner)
+
+    content = client.get(task_url("task_detail", task)).content.decode()
+
+    assert "2026-12-17 09:05" in content
+    assert "2026-12-20" in content
+
+
+@pytest.mark.parametrize("name", ["task_assign", "task_tester"])
+def test_participant_page_links_back_to_task(client, task, name):
+    Task.objects.filter(pk=task.pk).update(status="todo", assignee=None)
+    client.force_login(task.project.owner)
+
+    content = client.get(task_url(name, task)).content.decode()
+
+    assert f'<a href="{task_url("task_detail", task)}">← {task.display_name}</a>' in content
+    assert f"· {task.project.name}</title>" in content
+
+
+def test_edit_page_saves_with_save_button_and_links_back(client, task):
+    client.force_login(task.project.owner)
+
+    content = client.get(task_url("task_edit", task)).content.decode()
+
+    assert f'<a href="{task_url("task_detail", task)}">← {task.display_name}</a>' in content
+    assert '<button type="submit" class="button primary">Save</button>' in content

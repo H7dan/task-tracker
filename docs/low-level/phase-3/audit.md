@@ -57,23 +57,24 @@ Done in step 3.1; see [Error handling](../../architecture.md#error-handling). Se
 ### Templates
 
 - Layout: `templates/base.html` with navigation, theme toggle, email banner, the success message banner, the error dialog, the shared confirmation dialog, and the member card dialog.
-- Page partials: `projects/_project_header.html` (title and section tabs), `projects/_release_dialog.html`, `projects/_roles_dialog.html`, `tasks/_dialog.html`, `tasks/_status.html`, `tasks/_priority.html`, `tasks/_assignee.html`, `comments/_attachment.html`, `comments/_comment_form.html`, `comments/_paperclip.html`.
-- Shared form page: `accounts/form.html`, used by login, password pages, project creation, and the assign and tester pages; `accounts/message.html` for one-line results.
+- Page partials: `_pagination.html` in `templates/`, `projects/_project_header.html` (title and section tabs), `projects/_release_dialog.html`, `projects/_roles_dialog.html`, `tasks/_dialog.html`, `tasks/_status.html`, `tasks/_priority.html`, `tasks/_assignee.html`, `tasks/_release.html`, `comments/_attachment.html`, `comments/_comment_form.html`, `comments/_paperclip.html`.
+- Shared form page: `form.html` in `templates/`, used by the password pages, project creation, and the assign and tester pages, and extended by `accounts/login.html`, `accounts/register.html`, and `accounts/password_reset_confirm.html`; `accounts/message.html` for one-line results.
 - Template tag: `{% member user %}` in `projects/templatetags/members.py`.
 
 ### Scripts
 
+Every script is a file in `static/js/`, loaded in `<head>` with `defer` except `theme.js`; page scripts come from `{% block scripts %}` after those of `base.html`. `config/test_templates.py` checks both in every template.
+
 | Script | Loaded by | Depends on |
 |---|---|---|
 | `theme.js` | `base.html`, in `<head>` without `defer` | — |
-| `countdown.js`, `confirm.js`, `member-card.js`, `error-dialog.js` | `base.html`, in `<head>` with `defer` | `confirm.js` needs `countdown.js` |
-| `dialogs.js` | members and task pages, at the end of `<body>` | `countdown.js` |
+| `countdown.js`, `dialogs.js`, `confirm.js`, `member-card.js` | `base.html` | `dialogs.js` and `confirm.js` need `countdown.js` |
 | `file-limit.js`, `file-picker.js` | task, task edit, and comment form pages | `file-picker.js` after `file-limit.js` |
 | `comment-form.js` | task and comment form pages | after `file-limit.js` |
 | `transition-comment.js` | task and transition pages | — |
 | `task-filter.js` | task list | — |
-| inline `<script>` | `accounts/register.html` | — |
-| inline `onclick` | `accounts/profile.html` (Copy button) | — |
+| `password-hints.js` | registration | `json_script` value `min-password-length` |
+| `copy.js` | profile | — |
 
 ### Styles
 
@@ -94,15 +95,6 @@ One stylesheet, `static/css/site.css`, with the light and dark palettes as custo
 - `verify_email` changes nothing on GET.
 
 ## Findings
-
-### Step 3.2: interface consistency
-
-- **F5. Dialog code in four scripts.** Closing on Cancel and on a backdrop click is written in `dialogs.js`, `confirm.js`, and `member-card.js`, and `error-dialog.js` opens the error dialog; `dialogs.js` is loaded by two pages only. One dialog script in `base.html`, and one loading convention for all scripts.
-- **F6. The shared form page lives in `accounts`.** `accounts/form.html` has branches for login and password reset only, and the assign, tester, and project creation pages built on it lack the back link and project name that the transition page has.
-- **F7. Pagination markup** is repeated in `task_list.html` and `audit_log.html`.
-- **F8. Date formats** `Y-m-d` and `Y-m-d H:i` are written in 13 places in templates.
-- **F9. Inline scripts** in `register.html` and `profile.html` move to `static/js/`, so a strict Content-Security-Policy is possible in Phase 5.
-- **F10. Small template repeats.** The task edit page submits with "Edit task" and has no back link; the release marker sentence is written in both the task list and the task page.
 
 ### Step 3.3: repeated logic
 
