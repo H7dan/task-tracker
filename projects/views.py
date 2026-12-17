@@ -5,7 +5,7 @@ from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_http_methods, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from config.errors import show_error
 from tasks.models import Task
@@ -20,6 +20,7 @@ from .selectors import get_member_project, member_directory, member_projects, pe
 
 
 @login_required
+@require_GET
 def project_list(request):
     projects = member_projects(request.user).order_by("name")
     context = {
@@ -50,6 +51,7 @@ def project_create(request):
 
 
 @login_required
+@require_GET
 def project_detail(request, project_id):
     project = get_member_project(request.user, project_id)
     return redirect("task_list", project.pk)
@@ -186,6 +188,7 @@ def project_leave(request, project_id):
 
 
 @login_required
+@require_GET
 def project_members(request, project_id):
     project = get_member_project(request.user, project_id)
     permissions = member_permissions(request.user, project)
@@ -248,6 +251,7 @@ def project_members(request, project_id):
 
 
 @login_required
+@require_GET
 def member_card(request, project_id, number):
     """Profile card of a member, active or former; member-card.js shows it in a dialog."""
     project = get_member_project(request.user, project_id)

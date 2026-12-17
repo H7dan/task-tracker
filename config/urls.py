@@ -17,7 +17,9 @@ from django.views.generic import RedirectView
 """
 
 from django.contrib import admin
+from django.contrib.auth.decorators import login_required
 from django.urls import include, path
+from django.views.decorators.http import require_GET
 from django.views.generic import RedirectView
 
 from accounts.urls import invitation_urlpatterns
@@ -32,5 +34,9 @@ urlpatterns = [
     path("projects/<int:project_id>/tasks/<int:task_id>/comments/", include("comments.urls")),
     path("projects/<int:project_id>/files/", include(file_urlpatterns)),
     path("projects/<int:project_id>/audit/", include("audit.urls")),
-    path("", RedirectView.as_view(pattern_name="project_list")),
+    path(
+        "",
+        login_required(require_GET(RedirectView.as_view(pattern_name="project_list"))),
+        name="home",
+    ),
 ]

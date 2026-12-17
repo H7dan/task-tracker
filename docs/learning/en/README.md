@@ -34,6 +34,7 @@ Russian translation: [learning/ru](../ru/README.md).
 | 3.1 | [Error contract](steps/3.1-error-contract.md) |
 | 3.2 | [Interface consistency](steps/3.2-interface-consistency.md) |
 | 3.3 | [Repeated logic](steps/3.3-repeated-logic.md) |
+| 3.4 | [Request contract](steps/3.4-request-contract.md) |
 
 ## Technologies
 
@@ -51,7 +52,7 @@ Detailed notes:
 - [Migrations](technologies/migrations.md) — how model changes reach the database, data migrations with `RunPython`
 - [pytest and pytest-django](technologies/pytest-django.md) — tests, the test database, fixtures, a fast password hasher
 - [Ruff](technologies/ruff.md) — linting and formatting
-- [Views](technologies/django-views.md) — URLs, views, decorators, Post/Redirect/Get, messages and a context processor, 404 and 403, custom error pages, own middleware with `process_exception` and the `Referer` header
+- [Views](technologies/django-views.md) — URLs, views, decorators, Post/Redirect/Get, messages and a context processor, 404 and 403, custom error pages, own middleware with `process_exception` and the `Referer` header, declared HTTP methods on built-in views, checking every URL in a test
 - [Templates](technologies/django-templates.md) — inheritance, template lookup, includes, autoescaping, CSRF, values for JavaScript, custom template tags, `format_html`, extending a block with `block.super`, dates in one format
 - [Static files and the theme](technologies/static-files-and-css.md) — `STATICFILES_DIRS`, CSS variables, light and dark theme with a toggle, 60/30/10, contrast, modal dialogs, a dialog that works without a script, loading a page into a dialog with `fetch`, status badges and `text-box`, media queries for narrow screens, a countdown before confirming, two columns with grid, `<details>`, visually hidden elements and specificity, a growing text area, loading scripts with `defer`, no inline scripts for a Content-Security-Policy
 - [Forms](technologies/django-forms.md) — validation, service errors in forms, fields that depend on data, labels of model choices, two forms on one page

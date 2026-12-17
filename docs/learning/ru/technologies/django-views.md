@@ -48,10 +48,13 @@ def profile_email(request):
 | Декоратор | Действие |
 |---|---|
 | `@login_required` | Анонимного пользователя перенаправляет на `LOGIN_URL` с `?next=<текущий путь>` |
+| `@require_GET` | Любой метод, кроме GET, получает 405 Method Not Allowed, включая HEAD |
 | `@require_POST` | Любой метод, кроме POST, получает 405 Method Not Allowed |
 | `@require_http_methods(["GET", "POST"])` | Разрешены только перечисленные методы |
 
 Порядок важен: декораторы применяются снизу вверх, поэтому верхний `@login_required` срабатывает первым.
+
+Представление без декоратора методов принимает любой метод: `PUT` или `DELETE` выполнит тот же код, что и GET. Поэтому каждое представление этого проекта объявляет свои методы ([Обработка запросов](../../../architecture.md#request-handling)).
 
 ## Post/Redirect/Get
 
@@ -124,6 +127,18 @@ auth_views.LoginView.as_view(template_name="accounts/login.html", extra_context=
 ```
 
 Что делает каждое из них, см. в [Аутентификации](django-auth.md).
+
+Представление-класс принимает каждый метод, для которого у него есть обработчик. `View` сам отвечает на OPTIONS, а на HEAD — как на GET; представление с формой отвечает на PUT как на POST. Их сужают те же декораторы, что и у функций, обёрнутые вокруг представления в [accounts/urls.py](../../../../accounts/urls.py):
+
+```python
+require_GET(auth_views.PasswordResetDoneView.as_view(template_name="accounts/message.html"))
+```
+
+Атрибут класса `http_method_names`, переданный в `as_view()`, сделал бы то же внутри класса, но `PasswordResetConfirmView` отвечает на неверную ссылку раньше, чем проверяет метод. Декоратор срабатывает до представления, поэтому ничто внутри не может его обойти.
+
+## Проверка всех URL
+
+`get_resolver().url_patterns` — список URL сайта: `URLPattern` — один URL с представлением и именем, `URLResolver` — `include()` со своим списком. [config/test_urls.py](../../../../config/test_urls.py) обходит его и сравнивает имена с таблицей методов и доступа, поэтому новый URL роняет тест, пока не получит строку. Затем параметризованные тесты отправляют каждый метод на каждый URL через `client.generic(method, url)`.
 
 ## Что почитать
 

@@ -24,7 +24,7 @@ The custom user model must exist before the first migration.
 - **Services** own business rules: permission checks, state checks, the change itself, and its audit event.
 - **Models** own data constraints.
 
-Every domain write goes through a service, including administrative ones. Domain models are read-only in Django Admin so admin pages cannot bypass permissions, transactions, or audit events.
+Every domain write goes through a service, including administrative ones. Domain models are read-only in Django Admin so admin pages cannot bypass permissions, transactions, or audit events. The user admin shows the email read-only, so an address becomes verified only through the profile.
 
 ## Infrastructure
 
@@ -173,10 +173,10 @@ Every kind of error has one way to reach the user. Views pass service errors to 
 
 ## Request handling
 
-Every URL follows these rules (Phase 3); a test over every URL checks the first three.
+Every URL follows these rules (Phase 3); a test over every URL except Django Admin, which keeps its own staff check, checks the first three.
 
-- Every view declares its HTTP methods: pages accept GET, pages with a form GET and POST, actions POST only. Other methods get 405.
-- Every URL except the public account pages (registration, sign-in, email verification, password reset) requires a signed-in user.
+- Every view declares its HTTP methods, Django's own views included: pages accept GET, pages with a form GET and POST, actions POST only. Other methods get 405.
+- Every URL except the public account pages (registration, sign-in, sign-out, email verification, password reset) requires a signed-in user. Sign-out stays public, so a user whose session has expired can still press Log out.
 - A URL inside a project loads the project through `member_projects()` and every object through a queryset of that project, so non-members and foreign IDs get 404 ([Permission enforcement](#permission-enforcement)).
 - Data changes only on POST with a CSRF token; GET never changes data.
 - Input comes through Django forms or is checked against fixed lists, such as the task list filter and sort.

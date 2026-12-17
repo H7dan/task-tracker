@@ -1,6 +1,7 @@
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.shortcuts import render
+from django.views.decorators.http import require_GET
 
 from projects.access import member_permissions
 from projects.selectors import get_member_project, member_directory
@@ -12,6 +13,7 @@ PAGE_SIZE = 50
 
 
 @login_required
+@require_GET
 def audit_log(request, project_id):
     project = get_member_project(request.user, project_id)
     events = project_events_visible_to(request.user, project).select_related(

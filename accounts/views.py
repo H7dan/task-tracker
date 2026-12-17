@@ -7,7 +7,7 @@ from django.contrib.auth.password_validation import (
 )
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_http_methods, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from config.errors import show_error
 from projects import services as project_services
@@ -107,6 +107,7 @@ def _render_profile(request, profile_form=None, email_form=None):
 
 
 @login_required
+@require_GET
 def invitation_list(request):
     invitations = pending_invitations(user=request.user).select_related("project", "invited_by")
     return render(request, "accounts/invitations.html", {"invitations": invitations})

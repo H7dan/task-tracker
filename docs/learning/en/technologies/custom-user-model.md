@@ -76,7 +76,7 @@ Many tables point to the user table with foreign keys: sessions, the admin log, 
 
 - It extends `UserAdmin`, the built-in admin class for users that already handles password hashing and the password change form.
 - `list_display` and `search_fields` add the account code to the list and search.
-- `readonly_fields` shows the account code and verification time without letting them be edited.
+- `readonly_fields` shows the account code, email, and verification time without letting them be edited. An email changed here would keep its verification time, so password reset could go to an address nobody confirmed; users change it in the profile, which verifies it again.
 - `fieldsets` appends an "Account" section to the standard ones.
 
 Only users with `is_staff=True` can open the admin. Create one with `createsuperuser`.

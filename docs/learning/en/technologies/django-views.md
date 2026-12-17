@@ -48,10 +48,13 @@ A decorator wraps a function and adds behavior before it runs.
 | Decorator | Effect |
 |---|---|
 | `@login_required` | Anonymous users are redirected to `LOGIN_URL` with `?next=<current path>` |
+| `@require_GET` | Any method other than GET gets 405 Method Not Allowed, HEAD included |
 | `@require_POST` | Any method other than POST gets 405 Method Not Allowed |
 | `@require_http_methods(["GET", "POST"])` | Only the listed methods are allowed |
 
 Order matters: decorators apply bottom-up, so `@login_required` on top runs first.
+
+A view without a method decorator accepts every method: a `PUT` or `DELETE` runs the same code as GET. So every view of this project declares its methods ([Request handling](../../../architecture.md#request-handling)).
 
 ## Post/Redirect/Get
 
@@ -124,6 +127,18 @@ auth_views.LoginView.as_view(template_name="accounts/login.html", extra_context=
 ```
 
 See [Authentication](django-auth.md) for what each one does.
+
+A class-based view accepts every method it has a handler for. `View` answers OPTIONS on its own and HEAD like GET, and a form view answers PUT like POST. The same decorators as on function views narrow them, wrapped around the view in [accounts/urls.py](../../../../accounts/urls.py):
+
+```python
+require_GET(auth_views.PasswordResetDoneView.as_view(template_name="accounts/message.html"))
+```
+
+The class attribute `http_method_names`, passed to `as_view()`, would do the same inside the class, but `PasswordResetConfirmView` answers an invalid link before it checks the method. A decorator runs before the view, so nothing inside can skip it.
+
+## Checking every URL
+
+`get_resolver().url_patterns` is the site's URL list: a `URLPattern` is one URL with its view and name, a `URLResolver` is an `include()` with its own list. [config/test_urls.py](../../../../config/test_urls.py) walks it and compares the names with a table of methods and access, so a new URL fails the test until it gets a row. Parametrized tests then send every method to every URL with `client.generic(method, url)`.
 
 ## Further reading
 

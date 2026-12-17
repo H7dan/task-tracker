@@ -34,6 +34,7 @@
 | 3.1 | [Контракт ошибок](steps/3.1-error-contract.md) |
 | 3.2 | [Единообразие интерфейса](steps/3.2-interface-consistency.md) |
 | 3.3 | [Повторяющаяся логика](steps/3.3-repeated-logic.md) |
+| 3.4 | [Контракт запросов](steps/3.4-request-contract.md) |
 
 ## Технологии
 
@@ -51,7 +52,7 @@
 - [Миграции](technologies/migrations.md) — как изменения моделей попадают в базу, миграции данных через `RunPython`
 - [pytest и pytest-django](technologies/pytest-django.md) — тесты, тестовая база, фикстуры, быстрый хешер паролей
 - [Ruff](technologies/ruff.md) — линтер и форматтер
-- [Представления](technologies/django-views.md) — URL, представления, декораторы, Post/Redirect/Get, сообщения и context processor, 404 и 403, свои страницы ошибок, своё middleware с `process_exception` и заголовок `Referer`
+- [Представления](technologies/django-views.md) — URL, представления, декораторы, Post/Redirect/Get, сообщения и context processor, 404 и 403, свои страницы ошибок, своё middleware с `process_exception` и заголовок `Referer`, объявленные HTTP-методы у встроенных представлений, проверка всех URL в тесте
 - [Шаблоны](technologies/django-templates.md) — наследование, поиск шаблонов, подключение частей, автоэкранирование, CSRF, значения для JavaScript, собственные шаблонные теги, `format_html`, дополнение блока через `block.super`, даты в одном формате
 - [Статические файлы и тема](technologies/static-files-and-css.md) — `STATICFILES_DIRS`, CSS-переменные, светлая и тёмная тема с переключателем, 60/30/10, контраст, модальные окна, диалог без скрипта, загрузка страницы в диалог через `fetch`, метки статуса и `text-box`, медиазапросы для узких экранов, отсчёт перед подтверждением, две колонки на grid, `<details>`, визуально скрытые элементы и специфичность, растущее текстовое поле, загрузка скриптов с `defer`, никаких встроенных скриптов ради Content-Security-Policy
 - [Формы](technologies/django-forms.md) — проверка ввода, ошибки сервисов в формах, поля, зависящие от данных, подписи вариантов из модели, две формы на одной странице

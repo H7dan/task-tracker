@@ -5,7 +5,7 @@ from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_http_methods, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from comments.access import can_change_task_files, can_comment, can_remove_attachments
 from comments.forms import CommentForm, TaskAttachmentForm
@@ -64,6 +64,7 @@ def _sort_headers(sort):
 
 
 @login_required
+@require_GET
 def task_list(request, project_id):
     project = get_member_project(request.user, project_id)
     # Unknown values fall back to the defaults: the URL may come from an old bookmark.
@@ -170,6 +171,7 @@ def _action_dialogs(request, project, task, permissions):
 
 
 @login_required
+@require_GET
 def task_detail(request, project_id, task_id):
     project, task = get_member_task(request.user, project_id, task_id)
     permissions = member_permissions(request.user, project)

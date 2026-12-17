@@ -8,39 +8,39 @@ The rules the findings are fixed against live in [Error handling](../../architec
 
 ### URLs
 
-Methods are the ones the view accepts today; **any** means no method is declared. Access follows the legend of [Phase 1 pages](../phase-1/pages.md). Every POST form carries a CSRF token. Views load the URL's project with `get_member_project()` and its task with `get_member_task()`, so a non-member gets 404.
+Methods are the ones the view declares; every other method gets 405, and `config/test_urls.py` checks the methods, sign-in, and membership of every URL except Django Admin (step 3.4). Access follows the legend of [Phase 1 pages](../phase-1/pages.md). Every POST form carries a CSRF token. Views load the URL's project with `get_member_project()` and its task with `get_member_task()`, so a non-member gets 404.
 
 | URL | View | Methods | Access check | Input |
 |---|---|---|---|---|
-| `/` | `RedirectView` to the project list | any | none | — |
+| `/` | `RedirectView` to the project list | GET | User | — |
 | `/admin/` | Django Admin | Django's | staff | Django's |
 | `/accounts/register/` | `register` | GET, POST | Public | `RegistrationForm` |
 | `/accounts/verify-email/<token>/` | `verify_email` | GET, POST | Public; the signed token | token checked by the service |
-| `/accounts/login/` | `LoginView` | Django's | Public | Django's form; `next` checked by Django |
-| `/accounts/logout/` | `LogoutView` | POST | — | — |
-| `/accounts/password-reset/` and its `done/`, `<uidb64>/<token>/`, `complete/` | Django's views | Django's | Public; the reset token | `VerifiedEmailPasswordResetForm`, Django's forms |
-| `/accounts/password-change/` and `done/` | Django's views | Django's | User | Django's form |
+| `/accounts/login/` | `LoginView` | GET, POST | Public | Django's form; `next` checked by Django |
+| `/accounts/logout/` | `LogoutView` | POST | Public | — |
+| `/accounts/password-reset/` and its `done/`, `<uidb64>/<token>/`, `complete/` | Django's views | GET, POST for the forms, GET for `done/` and `complete/` | Public; the reset token | `VerifiedEmailPasswordResetForm`, Django's forms |
+| `/accounts/password-change/` and `done/` | Django's views | GET, POST; GET for `done/` | User | Django's form |
 | `/accounts/profile/` | `profile` | GET, POST | User | `ProfileForm` |
 | `/accounts/profile/email/` | `profile_email` | POST | User | `EmailForm` |
 | `/accounts/profile/email/resend/` | `profile_email_resend` | POST | User | — |
-| `/invitations/` | `invitation_list` | any | User | — |
+| `/invitations/` | `invitation_list` | GET | User | — |
 | `/invitations/<id>/accept/` | `invitation_accept` | POST | User; the invitee's own invitation, others 404 | — |
-| `/projects/` | `project_list` | any | User | — |
+| `/projects/` | `project_list` | GET | User | — |
 | `/projects/new/` | `project_create` | GET, POST | User | `ProjectForm` |
-| `/projects/<id>/` | `project_detail` | any | Member | — |
+| `/projects/<id>/` | `project_detail` | GET | Member | — |
 | `/projects/<id>/settings/` | `project_settings` | GET, POST | `project.edit_settings`: view on GET, service on POST | `ProjectForm` |
 | `/projects/<id>/close/`, `reopen/` | `project_close`, `project_reopen` | POST | Owner, in the service | — |
 | `/projects/<id>/transfer/` | `project_transfer` | POST | Owner, in the service | `TransferForm` |
 | `/projects/<id>/leave/` | `project_leave` | POST | Member who is not the owner, in the service | — |
-| `/projects/<id>/members/` | `project_members` | any | Member | — |
-| `/projects/<id>/members/<number>/` | `member_card` | any | Member | number looked up in the project |
+| `/projects/<id>/members/` | `project_members` | GET | Member | — |
+| `/projects/<id>/members/<number>/` | `member_card` | GET | Member | number looked up in the project |
 | `/projects/<id>/members/<membership_id>/remove/` | `project_member_remove` | POST | `project.manage_members`, in the service; active membership of the project | — |
 | `/projects/<id>/members/<membership_id>/roles/` | `project_member_roles` | POST | `project.manage_roles`, in the service; membership of the project | `RolesForm` |
 | `/projects/<id>/invitations/` | `project_invite` | POST | `project.manage_members`, in the service | `InviteForm` |
 | `/projects/<id>/invitations/<id>/revoke/` | `project_invitation_revoke` | POST | `project.manage_members`, in the service; invitation of the project | — |
-| `/projects/<id>/tasks/` | `task_list` | any | Member | `filter`, `sort` checked against fixed lists; `page` by the paginator |
+| `/projects/<id>/tasks/` | `task_list` | GET | Member | `filter`, `sort` checked against fixed lists; `page` by the paginator |
 | `/projects/<id>/tasks/new/` | `task_create` | POST | `task.create`, in the service | — |
-| `/projects/<id>/tasks/<task_id>/` | `task_detail` | any | Member; task of the project | — |
+| `/projects/<id>/tasks/<task_id>/` | `task_detail` | GET | Member; task of the project | — |
 | `/projects/<id>/tasks/<task_id>/edit/` | `task_edit` | GET, POST | `can_edit_task`: view on GET, service on POST | `TaskForm`, `TaskAttachmentForm` |
 | `/projects/<id>/tasks/<task_id>/claim/` | `task_claim` | POST | claim code of the task's pool, in the service | — |
 | `/projects/<id>/tasks/<task_id>/transition/<to_status>/` | `task_transition` | GET, POST | 404 outside the transition table; `can_transition` in the view and the service | `TransitionForm` |
@@ -48,7 +48,7 @@ Methods are the ones the view accepts today; **any** means no method is declared
 | `/projects/<id>/tasks/<task_id>/comments/` | `comment_create` | GET, POST | Member; task of the project | `CommentForm` |
 | `/projects/<id>/files/<kind>/<id>/` | `attachment_open` | GET | Member; file of a task of the project; `kind` checked | — |
 | `/projects/<id>/files/<kind>/<id>/remove/` | `attachment_remove` | POST | `attachment.remove` or a draft's editor, in the service | — |
-| `/projects/<id>/audit/` | `audit_log` | any | Member; rows by [audit-log access](../../data-model.md#audit-log-access) | `page` by the paginator |
+| `/projects/<id>/audit/` | `audit_log` | GET | Member; rows by [audit-log access](../../data-model.md#audit-log-access) | `page` by the paginator |
 
 ### Error handling
 
@@ -85,7 +85,7 @@ One stylesheet, `static/css/site.css`, with the light and dark palettes as custo
 - Browser: the keys and cookies in [Browser storage](../../architecture.md#browser-storage). Flash messages in the `messages` cookie carry member and project names, such as "Bob has been removed."
 - Database: see [Data model](../../data-model.md). Audit event `changes` keep project names and descriptions (old and new), task field values (old and new, including descriptions), status transition comments, file names, sizes, and types, invitation expiry, and user IDs. Comment bodies are never copied into events.
 - Logs: storage failures with the original file name or the storage key; unexpected errors with their URL and traceback, and CSRF failures with their URL, with URL tokens masked (step 3.1).
-- Django Admin: domain models are read-only; the user admin is Django's `UserAdmin`.
+- Django Admin: domain models are read-only; the user admin is Django's `UserAdmin` with the email, account code, and verification time read-only.
 
 ### Checked without findings
 
@@ -95,12 +95,6 @@ One stylesheet, `static/css/site.css`, with the light and dark palettes as custo
 - `verify_email` changes nothing on GET.
 
 ## Findings
-
-### Step 3.4: request contract
-
-- **F17. Methods are not declared** by `project_list`, `project_detail`, `project_members`, `member_card`, `task_list`, `task_detail`, `audit_log`, `invitation_list`, and the `/` redirect, so they accept POST and other methods.
-- **F18. No test covers every URL** for sign-in, membership, and allowed methods.
-- **F19. Django Admin can change a user's email without its verification.** The email field is editable while `email_verified_at` is read-only, so a changed address stays verified and password reset can go to an address nobody confirmed.
 
 ### Step 3.5: data review
 
