@@ -100,6 +100,10 @@ OutgoingEmail.objects.select_for_update(skip_locked=True, of=("self",)).filter(p
 
 After `email.delete()`, Django sets `email.pk` to `None`. Code that logs the email after deleting it would print `#None`, so the label is taken before the deletion.
 
+### Headers have no line breaks
+
+The subject is a header of the message, and headers are separated by line breaks. A name with a line break inside a subject could add a header of its own, such as `Bcc:`, which is called header injection. Django refuses such a subject with `BadHeaderError` when sending, so the email would fail on every attempt. `queue_email` joins the words of the subject with single spaces first, so a project name with a line break gives an ordinary subject.
+
 ## Management commands
 
 `manage.py send_pending_emails` is a file `notifications/management/commands/send_pending_emails.py` with a `Command` class. Django finds commands in the `management/commands/` folder of every installed application; `handle()` does the work and writes to `self.stdout`, which tests read with `call_command(..., stdout=StringIO())`.

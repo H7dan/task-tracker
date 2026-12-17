@@ -10,7 +10,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from notifications import services
-from notifications.models import MAX_AGE, MAX_ATTEMPTS, OutgoingEmail
+from notifications.models import MAX_AGE, MAX_ATTEMPTS, PREFERENCE_FIELDS, OutgoingEmail
 
 Kind = OutgoingEmail.Kind
 pytestmark = pytest.mark.django_db
@@ -87,6 +87,24 @@ def test_nothing_is_queued_without_an_address_of_the_needed_state(make_user, fie
     assert not OutgoingEmail.objects.exists()
 
 
+@pytest.mark.parametrize(("kind", "field"), PREFERENCE_FIELDS.items())
+def test_nothing_is_queued_when_the_kind_is_switched_off(make_user, kind, field):
+    user = make_user(**VERIFIED, **{field: False})
+
+    assert queue(user, kind) is None
+    assert not OutgoingEmail.objects.exists()
+
+
+def test_switches_do_not_stop_the_confirmation_email(make_user):
+    off = dict.fromkeys(PREFERENCE_FIELDS.values(), False)
+
+    assert queue(make_user(email="a@example.com", **off), Kind.VERIFY_EMAIL) is not None
+
+
+def test_every_notification_kind_has_a_switch():
+    assert set(Kind) - set(PREFERENCE_FIELDS) == {Kind.VERIFY_EMAIL}
+
+
 def test_html_escapes_values_and_text_keeps_them(make_user):
     email = queue(make_user(**VERIFIED), project_name="<b>Apollo</b>")
 
@@ -101,6 +119,24 @@ def test_notification_footer_links_to_profile_switches(make_user):
     for body in (email.text_body, email.html_body):
         assert "Change which emails you receive:" in body
         assert "http://127.0.0.1:8000/accounts/profile/" in body
+
+
+def test_line_break_in_a_name_does_not_break_the_subject_header(
+    make_user, mailoutbox, django_capture_on_commit_callbacks
+):
+    # A project name from a crafted POST may hold line breaks; a header must not.
+    context = {"member": "Bob", "project": {"name": "Apollo"}, "url": "http://x/"}
+    with django_capture_on_commit_callbacks(execute=True):
+        services.queue_email(
+            make_user(**VERIFIED),
+            Kind.MEMBER_LEFT,
+            "Bob left Apollo\r\nBcc: x@example.com",
+            "projects/emails/member_left",
+            context,
+        )
+
+    [message] = mailoutbox
+    assert message.subject == "Bob left Apollo Bcc: x@example.com"
 
 
 def test_long_subject_is_shortened_to_fit(make_user):

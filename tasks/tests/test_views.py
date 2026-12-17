@@ -235,7 +235,7 @@ def test_status_history_is_a_closed_panel_with_its_size(client, task):
     content = client.get(task_url("task_detail", task)).content.decode()
 
     # No "open" attribute: the panel starts closed, but its rows are still in the page.
-    assert '<details class="history">' in content
+    assert '<details class="history collapsible">' in content
     assert "<summary>Status history (1)</summary>" in content
     assert "Ready to go" in content
 

@@ -4,39 +4,23 @@ Service functions for Phase 4. The [Phase 1 conventions](../phase-1/services.md#
 
 ## notifications
 
-Implemented in step 4.1: `queue_email`, `deliver`, and `send_pending_emails` in [notifications/services.py](../../../notifications/services.py), and the command `manage.py send_pending_emails`. Their checks and effects are in the docstrings.
-
-Step 4.2 adds the preference check to `queue_email`: it returns `None` without a row when the preference field of `kind` is off.
+Implemented in steps 4.1 and 4.2: `queue_email`, `deliver`, and `send_pending_emails` in [notifications/services.py](../../../notifications/services.py), and the command `manage.py send_pending_emails`. Their checks and effects, including the switch check, are in the docstrings.
 
 ## accounts
 
-| Function | Change | Step |
-|---|---|---|
-| `update_email_preferences(actor, **switches) -> User` | New. Saves the six switches of [Phase 4 models](models.md#accountsuser) for the actor only; unknown names raise `TypeError` | 4.2 |
-
-`set_email` and `send_verification_email` use the outbox since step 4.1; the password reset email has its HTML version through `html_email_template_name` and is still sent by Django's view.
+`update_email_preferences` in [accounts/services.py](../../../accounts/services.py) saves the actor's switches since step 4.2. `set_email` and `send_verification_email` use the outbox since step 4.1; the password reset email has its HTML version through `html_email_template_name` and is still sent by Django's view.
 
 ## projects
 
-`leave_project` queues `member_left` for every active project administrator since step 4.1.
+`leave_project` queues `member_left` for every active project administrator since step 4.1, and `invite_member` queues `invitation` for the invited user since step 4.2.
 
 | Function | Change | Step |
 |---|---|---|
-| `invite_member(actor, project, account_code)` | Queues `invitation` for the invited user | 4.2 |
 | `_end_membership(...)` | Deletes the member's `TaskSubscription` rows for tasks of the project, in the same transaction | 4.3 |
 
 ## tasks
 
-Step 4.2. After the save and the audit events, inside the same transaction, the recipient is skipped when it is the actor:
-
-| Function | Email |
-|---|---|
-| `transition_task_status`, Draft → To do with a developer | `task_assigned` to the developer |
-| `set_assignee` with a user | `task_assigned` to that developer or tester |
-| `transition_task_status` to `Rework` with an assignee | `rework` to the developer, with the transition comment |
-| `transition_task_status` to `Ready for testing` with an assignee | `testing` to the tester, with the transition comment |
-
-A task that enters a pool has no assignee and sends nothing. `claim_task`, `set_tester`, and `release_member_tasks` send nothing.
+Implemented in step 4.2: `set_assignee` and `transition_task_status` queue `task_assigned`, `rework`, and `testing` to the new assignee through `_notify_assignee` in [tasks/services.py](../../../tasks/services.py); `TRANSITION_EMAILS` there lists which transition sends which email.
 
 ## comments
 

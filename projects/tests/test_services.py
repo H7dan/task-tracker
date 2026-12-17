@@ -240,6 +240,37 @@ def test_invite_member_creates_pending_invitation(make_project, make_user):
     assert event.changes == {"expires_at": invitation.expires_at.isoformat()}
 
 
+def test_invite_member_emails_the_invitee_with_the_inviters_name(
+    make_project, make_user, mailoutbox, django_capture_on_commit_callbacks
+):
+    owner = make_user("owner", first_name="Ann", last_name="Lee")
+    project = make_project(owner=owner)
+    bob = make_user("bob", email="bob@example.com", email_verified_at=timezone.now())
+
+    with django_capture_on_commit_callbacks(execute=True):
+        invitation = services.invite_member(
+            actor=owner, project=project, account_code=bob.account_code
+        )
+
+    [mail] = mailoutbox
+    assert mail.to == ["bob@example.com"]
+    assert mail.subject == "Invitation to Apollo"
+    assert "Ann Lee invited you to the project Apollo." in mail.body
+    assert invitation.expires_at.strftime("%d %b %Y, %H:%M UTC").lstrip("0") in mail.body
+    assert "http://127.0.0.1:8000/invitations/" in mail.body
+
+
+def test_invitation_email_without_inviters_name(make_project, make_user):
+    project = make_project()  # the owner has no name
+    bob = make_user("bob", email="bob@example.com", email_verified_at=timezone.now())
+
+    services.invite_member(actor=project.owner, project=project, account_code=bob.account_code)
+
+    email = bob.outgoing_emails.get()
+    assert email.kind == "invitation"
+    assert "You were invited to the project Apollo." in email.text_body
+
+
 def test_invite_member_requires_manage_members(make_project, make_user, add_member):
     project = make_project()
     manager = make_user("bob")

@@ -38,6 +38,7 @@
 | 3.5 | [Проверка данных](steps/3.5-data-review.md) |
 | 3.6 | [Приёмка Phase 3](steps/3.6-phase-3-acceptance.md) |
 | 4.1 | [Outbox для писем](steps/4.1-email-outbox.md) |
+| 4.2 | [Настройки писем и письма о задачах](steps/4.2-email-preferences.md) |
 
 ## Технологии
 

@@ -4,7 +4,7 @@ Phase 4 adds a profile section, a button on the task page, and the emails. The a
 
 ## Profile
 
-`/accounts/profile/` gets an **Email notifications** section after Email (step 4.2):
+`/accounts/profile/` gets an **Email notifications** section after Email, a panel closed by default like the status history on the task page (step 4.2):
 
 - Content: six checkboxes, one per [preference field](models.md#accountsuser), labeled "Invitations to projects", "Tasks assigned to me", "My tasks returned to rework", "Tasks sent to me for testing", "New comments on tasks I follow or am assigned to", and "Members leaving my projects (administrators)", and a Save button.
 - Without a confirmed email the section stays editable and shows the note "Emails are sent only to a confirmed address."

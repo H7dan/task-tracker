@@ -15,7 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import Truncator
 
-from .models import MAX_AGE, MAX_ATTEMPTS, OutgoingEmail
+from .models import MAX_AGE, MAX_ATTEMPTS, PREFERENCE_FIELDS, OutgoingEmail
 
 logger = logging.getLogger(__name__)
 
@@ -74,17 +74,23 @@ def queue_email(user, kind, subject, template, context):
 
     Renders <template>.txt and <template>.html with context plus profile_url, the link to
     the email switches in the notification footer. Returns None without a row when the
-    user has no address of the state the kind needs. Callers choose the recipients and
-    leave the actor out.
+    user has no address of the state the kind needs or has switched the kind off.
+    Callers choose the recipients and leave the actor out.
     """
     if _address(user, kind) is None:
+        return None
+    switch = PREFERENCE_FIELDS.get(kind)
+    if switch and not getattr(user, switch):
         return None
     context = {**context, "profile_url": settings.SITE_URL + reverse("profile")}
     email = OutgoingEmail.objects.create(
         user=user,
         kind=kind,
-        # Member and project names can together be longer than the field.
-        subject=Truncator(subject).chars(OutgoingEmail._meta.get_field("subject").max_length),
+        # Names may hold line breaks, which a header must not, and together can be longer
+        # than the field.
+        subject=Truncator(" ".join(subject.split())).chars(
+            OutgoingEmail._meta.get_field("subject").max_length
+        ),
         text_body=render_to_string(f"{template}.txt", context),
         html_body=render_to_string(f"{template}.html", context),
     )

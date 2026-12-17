@@ -226,6 +226,18 @@ def invite_member(actor, project, account_code):
         affected_user=user,
         changes={"expires_at": invitation.expires_at.isoformat()},
     )
+    # The invitee is not a member yet, so the inviter is named as on the invitations page.
+    queue_email(
+        user,
+        OutgoingEmail.Kind.INVITATION,
+        f"Invitation to {project.name}",
+        "projects/emails/invitation",
+        {
+            "inviter": actor.get_full_name(),
+            "invitation": invitation,
+            "url": settings.SITE_URL + reverse("invitation_list"),
+        },
+    )
     return invitation
 
 

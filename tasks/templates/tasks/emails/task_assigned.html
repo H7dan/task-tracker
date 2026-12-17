@@ -1,0 +1,4 @@
+{% extends "emails/notification.html" %}
+{% block content %}<p style="margin:0 0 12px;">{{ actor }} assigned you <strong>{{ task.display_name }}</strong> in {{ task.project.name }}.</p>
+<p style="margin:0;">Status: {{ task.get_status_display }}.</p>
+{% include "emails/_button.html" with url=url label="Open the task" %}{% endblock %}

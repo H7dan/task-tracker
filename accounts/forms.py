@@ -23,6 +23,20 @@ class EmailForm(forms.Form):
     email = forms.EmailField(required=False, help_text="Leave empty to remove the email.")
 
 
+class EmailPreferencesForm(forms.Form):
+    # Field names match the User switches (notifications.models.PREFERENCE_FIELDS).
+    notify_invitations = forms.BooleanField(required=False, label="Invitations to projects")
+    notify_assignments = forms.BooleanField(required=False, label="Tasks assigned to me")
+    notify_rework = forms.BooleanField(required=False, label="My tasks returned to rework")
+    notify_testing = forms.BooleanField(required=False, label="Tasks sent to me for testing")
+    notify_comments = forms.BooleanField(
+        required=False, label="New comments on tasks I follow or am assigned to"
+    )
+    notify_member_left = forms.BooleanField(
+        required=False, label="Members leaving my projects (administrators)"
+    )
+
+
 class VerifiedEmailPasswordResetForm(PasswordResetForm):
     """Django's reset form that sends links only to verified emails."""
 

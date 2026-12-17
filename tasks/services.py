@@ -6,12 +6,16 @@ record the audit event. A failed check rolls everything back.
 
 from datetime import date
 
+from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.urls import reverse
 from django.utils import timezone
 
 from audit.models import AuditEvent
 from audit.services import record_event
+from notifications.models import OutgoingEmail
+from notifications.services import queue_email
 from projects.access import (
     ensure_project_writable,
     has_role,
@@ -37,6 +41,7 @@ from .selectors import RELEASE_CAUSES, member_open_tasks
 EventType = AuditEvent.EventType
 Role = MembershipRole.Role
 Status = Task.Status
+Kind = OutgoingEmail.Kind
 
 EDITABLE_FIELDS = {"title", "description", "priority", "due_date"}
 
@@ -48,6 +53,19 @@ ASSIGNEE_ROLES = {
 }
 # A released task in work steps back to the status of its pool.
 RELEASED_STATUS = {Status.IN_PROGRESS: Status.TODO, Status.TESTING: Status.READY_FOR_TESTING}
+
+# Subject and template of each task email (docs/low-level/phase-4/pages.md, Emails).
+TASK_EMAILS = {
+    Kind.TASK_ASSIGNED: ("Task #{id} assigned to you — {project}", "tasks/emails/task_assigned"),
+    Kind.REWORK: ("Task #{id} returned to rework — {project}", "tasks/emails/rework"),
+    Kind.TESTING: ("Task #{id} is ready for testing — {project}", "tasks/emails/testing"),
+}
+# The email a transition sends to the task's new assignee; To do is reached only from Draft.
+TRANSITION_EMAILS = {
+    Status.TODO: Kind.TASK_ASSIGNED,
+    Status.REWORK: Kind.REWORK,
+    Status.READY_FOR_TESTING: Kind.TESTING,
+}
 
 
 def lock_task(task):
@@ -89,6 +107,29 @@ def _record_assignment(actor, task, reason, previous, new, **extra):
             "from_user_id": previous.pk if previous else None,
             "to_user_id": new.pk if new else None,
             **extra,
+        },
+    )
+
+
+def _notify_assignee(actor, task, kind, comment=""):
+    """Queue the kind's email to the task's assignee; none for a pool or the actor's own task.
+
+    Called after the save in the change's transaction, so a rollback leaves no email.
+    """
+    recipient = task.assignee
+    if recipient is None or recipient == actor:
+        return
+    subject, template = TASK_EMAILS[kind]
+    queue_email(
+        recipient,
+        kind,
+        subject.format(id=task.pk, project=task.project.name),
+        template,
+        {
+            "actor": member_label(task.project, actor),
+            "task": task,
+            "comment": comment,
+            "url": settings.SITE_URL + reverse("task_detail", args=[task.project_id, task.pk]),
         },
     )
 
@@ -207,6 +248,7 @@ def set_assignee(actor, task, user):
     task.assigned_at = timezone.now()
     task.save(update_fields=["assignee", "developer", "tester", "assigned_at", "updated_at"])
     _record_assignment(actor, task, "assign" if user else "pool", previous, user)
+    _notify_assignee(actor, task, Kind.TASK_ASSIGNED)
     return task
 
 
@@ -302,6 +344,8 @@ def transition_task_status(
     if assignee_changed and to_status not in Task.COMPLETED_STATUSES:
         reason = "assign" if task.assignee else "pool"
         _record_assignment(actor, task, reason, previous, task.assignee)
+    if to_status in TRANSITION_EMAILS:
+        _notify_assignee(actor, task, TRANSITION_EMAILS[to_status], comment)
     return task
 
 

@@ -1,0 +1,7 @@
+{% extends "emails/notification.txt" %}
+{% block content %}{{ actor }} assigned you {{ task.display_name }} in {{ task.project.name }}.
+
+Status: {{ task.get_status_display }}. Open the task:
+
+{{ url }}
+{% endblock %}

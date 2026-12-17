@@ -99,6 +99,10 @@ TaskAttachmentForm(auto_id="id_attachment_%s")  # renders id="id_attachment_file
 
 `%s` is replaced with the field name. The field name, and so `request.POST` and `request.FILES`, stay the same. The task page in [tasks/views.py](../../../../tasks/views.py) does this for its upload form, because the comment form below it also has a `files` field.
 
+## Checkboxes
+
+A browser sends a checkbox only when it is checked, as `name=on`; an unchecked box is missing from `request.POST`. A `BooleanField(required=False)` reads a missing box as `False`, so the form always knows all switches. With `required=True`, the default, an unchecked box would be an error: Django would demand that it is checked, as for an "I agree" box. The email switches in [accounts/forms.py](../../../../accounts/forms.py) use `required=False` and save every switch at once.
+
 ## Further reading
 
 - https://docs.djangoproject.com/en/6.1/topics/forms/

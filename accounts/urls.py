@@ -88,6 +88,7 @@ urlpatterns = [
     path("profile/", views.profile, name="profile"),
     path("profile/email/", views.profile_email, name="profile_email"),
     path("profile/email/resend/", views.profile_email_resend, name="profile_email_resend"),
+    path("profile/notifications/", views.profile_notifications, name="profile_notifications"),
 ]
 
 # Included at /invitations/ in config/urls.py: the page belongs to the account, not to a project.

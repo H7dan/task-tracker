@@ -4,33 +4,11 @@ Field types for Phase 4. Business rules are defined in [Data model](../../data-m
 
 ## accounts.User
 
-Six `BooleanField(default=True)` email preference switches (step 4.2). The migration adds them as `True` for existing users.
-
-| Field | Email |
-|---|---|
-| `notify_invitations` | Invitation |
-| `notify_assignments` | Task assigned |
-| `notify_rework` | Returned to rework |
-| `notify_testing` | Ready for testing |
-| `notify_comments` | New comment |
-| `notify_member_left` | Member left |
+Implemented in step 4.2: six `notify_*` email switches in [accounts/models.py](../../../accounts/models.py), on by default.
 
 ## notifications.OutgoingEmail
 
-Implemented in step 4.1: [notifications/models.py](../../../notifications/models.py), with `MAX_ATTEMPTS` and `MAX_AGE`.
-
-Its `Kind` has `verify_email` and `member_left`. The remaining kinds are added with their preference switch, kept together in `notifications/models.py` as `PREFERENCE_FIELDS`:
-
-| Value | Preference field | Step |
-|---|---|---|
-| `member_left` | `notify_member_left` | 4.2 (the kind exists since 4.1) |
-| `invitation` | `notify_invitations` | 4.2 |
-| `task_assigned` | `notify_assignments` | 4.2 |
-| `rework` | `notify_rework` | 4.2 |
-| `testing` | `notify_testing` | 4.2 |
-| `comment` | `notify_comments` | 4.3 |
-
-`verify_email` has no switch.
+Implemented in steps 4.1 and 4.2: [notifications/models.py](../../../notifications/models.py), with `MAX_ATTEMPTS`, `MAX_AGE`, and `PREFERENCE_FIELDS`, which maps every notification kind to its switch. All kinds exist, including `comment`, which step 4.3 starts sending; `verify_email` has no switch.
 
 ## comments.TaskSubscription
 

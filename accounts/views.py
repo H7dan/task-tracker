@@ -16,7 +16,7 @@ from projects.models import ProjectInvitation
 from projects.selectors import pending_invitations
 
 from . import services
-from .forms import EmailForm, ProfileForm, RegistrationForm
+from .forms import EmailForm, EmailPreferencesForm, ProfileForm, RegistrationForm
 
 
 @require_http_methods(["GET", "POST"])
@@ -99,12 +99,25 @@ def profile_email_resend(request):
     return redirect("profile")
 
 
+@login_required
+@require_POST
+def profile_notifications(request):
+    form = EmailPreferencesForm(request.POST)
+    # Always valid: an unchecked box is simply missing from the POST and means off.
+    form.is_valid()
+    services.update_email_preferences(request.user, **form.cleaned_data)
+    messages.success(request, "Email preferences saved.")
+    return redirect("profile")
+
+
 def _render_profile(request, profile_form=None, email_form=None):
     user = request.user
+    preferences = {name: getattr(user, name) for name in EmailPreferencesForm.base_fields}
     context = {
         "profile_form": profile_form
         or ProfileForm(initial={"first_name": user.first_name, "last_name": user.last_name}),
         "email_form": email_form or EmailForm(initial={"email": user.email}),
+        "preferences_form": EmailPreferencesForm(initial=preferences),
     }
     return render(request, "accounts/profile.html", context)
 

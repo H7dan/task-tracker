@@ -11,7 +11,7 @@ from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils import timezone
 
-from notifications.models import OutgoingEmail
+from notifications.models import PREFERENCE_FIELDS, OutgoingEmail
 from notifications.services import queue_email
 
 from .account_codes import generate_account_code, normalize_account_code
@@ -137,6 +137,17 @@ def update_profile(actor, first_name, last_name):
     actor.first_name = first_name
     actor.last_name = last_name
     actor.save(update_fields=["first_name", "last_name"])
+    return actor
+
+
+def update_email_preferences(actor, **switches):
+    """Save the actor's own email switches; a name outside PREFERENCE_FIELDS is a TypeError."""
+    unknown = set(switches) - set(PREFERENCE_FIELDS.values())
+    if unknown:
+        raise TypeError(f"Unknown email preferences: {', '.join(sorted(unknown))}")
+    for field, value in switches.items():
+        setattr(actor, field, value)
+    actor.save(update_fields=list(switches))
     return actor
 
 

@@ -14,6 +14,13 @@ class User(AbstractUser):
     account_code = models.CharField(
         max_length=10, unique=True, editable=False, default=generate_account_code
     )
+    # Email switches, one per notification kind (notifications.models.PREFERENCE_FIELDS).
+    notify_invitations = models.BooleanField(default=True)
+    notify_assignments = models.BooleanField(default=True)
+    notify_rework = models.BooleanField(default=True)
+    notify_testing = models.BooleanField(default=True)
+    notify_comments = models.BooleanField(default=True)
+    notify_member_left = models.BooleanField(default=True)
 
     REQUIRED_FIELDS = []
 

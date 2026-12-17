@@ -246,9 +246,9 @@ h1 .status { font-size: .9rem; }
 }
 .task-overview h2 { margin-top: 0; }
 .description { overflow-wrap: anywhere; }
-/* Status history: a closed panel whose title looks like the section headings around it. */
 .history td:last-child { overflow-wrap: anywhere; }
-.history summary { margin: 1.25rem 0; font-size: 1.5em; font-weight: bold; cursor: pointer; }
+/* A closed panel, such as the status history, whose title looks like the section headings around it. */
+.collapsible summary { margin: 1.25rem 0; font-size: 1.5em; font-weight: bold; cursor: pointer; }
 /* Task comments: a divider between comments, the author line above the body. */
 /* A long word without spaces, such as a link, wraps instead of widening the page. */
 .comment { border-top: 1px solid var(--surface); padding: .5rem 0; overflow-wrap: anywhere; }

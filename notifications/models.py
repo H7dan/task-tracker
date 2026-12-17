@@ -20,6 +20,11 @@ class OutgoingEmail(models.Model):
     class Kind(models.TextChoices):
         VERIFY_EMAIL = "verify_email", "Email confirmation"
         MEMBER_LEFT = "member_left", "Member left"
+        INVITATION = "invitation", "Invitation"
+        TASK_ASSIGNED = "task_assigned", "Task assigned"
+        REWORK = "rework", "Returned to rework"
+        TESTING = "testing", "Ready for testing"
+        COMMENT = "comment", "New comment"
 
     # CASCADE: an outbox row is not a domain record and must not keep a user from deletion.
     user = models.ForeignKey(
@@ -38,3 +43,14 @@ class OutgoingEmail(models.Model):
 
     def __str__(self):
         return f"{self.kind} #{self.pk}"
+
+
+# The User field that switches each notification kind off; verify_email has none.
+PREFERENCE_FIELDS = {
+    OutgoingEmail.Kind.INVITATION: "notify_invitations",
+    OutgoingEmail.Kind.TASK_ASSIGNED: "notify_assignments",
+    OutgoingEmail.Kind.REWORK: "notify_rework",
+    OutgoingEmail.Kind.TESTING: "notify_testing",
+    OutgoingEmail.Kind.COMMENT: "notify_comments",
+    OutgoingEmail.Kind.MEMBER_LEFT: "notify_member_left",
+}

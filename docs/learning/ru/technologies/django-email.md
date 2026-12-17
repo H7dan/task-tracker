@@ -100,6 +100,10 @@ OutgoingEmail.objects.select_for_update(skip_locked=True, of=("self",)).filter(p
 
 После `email.delete()` Django ставит `email.pk = None`. Код, который пишет письмо в лог после удаления, напечатал бы `#None`, поэтому подпись берётся до удаления.
 
+### В заголовках нет переносов строк
+
+Тема — это заголовок письма, а заголовки разделены переносами строк. Название с переносом внутри темы могло бы добавить собственный заголовок, например `Bcc:`; это называется внедрением заголовков (header injection). Django отказывается отправлять такую тему и бросает `BadHeaderError`, так что письмо падало бы при каждой попытке. `queue_email` сначала соединяет слова темы одиночными пробелами, поэтому название проекта с переносом даёт обычную тему.
+
 ## Команды manage.py
 
 `manage.py send_pending_emails` — это файл `notifications/management/commands/send_pending_emails.py` с классом `Command`. Django находит команды в папке `management/commands/` каждого установленного приложения; `handle()` делает работу и пишет в `self.stdout`, который тесты читают через `call_command(..., stdout=StringIO())`.

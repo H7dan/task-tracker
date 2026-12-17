@@ -164,6 +164,30 @@ def test_tampered_verification_link_is_rejected():
         services.verify_email(token)
 
 
+# --- update_email_preferences ---
+
+
+def test_update_email_preferences_changes_only_the_actor():
+    alice, bob = make_user("alice"), make_user("bob")
+
+    services.update_email_preferences(alice, notify_rework=False, notify_testing=True)
+
+    alice.refresh_from_db()
+    bob.refresh_from_db()
+    assert (alice.notify_rework, alice.notify_testing) == (False, True)
+    assert bob.notify_rework is True
+
+
+def test_update_email_preferences_rejects_other_fields():
+    user = make_user()
+
+    with pytest.raises(TypeError):
+        services.update_email_preferences(user, is_staff=True)
+
+    user.refresh_from_db()
+    assert user.is_staff is False
+
+
 # --- find_user_by_account_code ---
 
 

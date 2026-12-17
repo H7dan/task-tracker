@@ -38,6 +38,7 @@ Russian translation: [learning/ru](../ru/README.md).
 | 3.5 | [Data review](steps/3.5-data-review.md) |
 | 3.6 | [Phase 3 acceptance](steps/3.6-phase-3-acceptance.md) |
 | 4.1 | [Email outbox](steps/4.1-email-outbox.md) |
+| 4.2 | [Email preferences and task emails](steps/4.2-email-preferences.md) |
 
 ## Technologies
 

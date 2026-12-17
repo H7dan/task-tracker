@@ -1,0 +1,9 @@
+{% extends "emails/notification.txt" %}
+{% block content %}{{ actor }} returned {{ task.display_name }} to rework:
+
+{{ comment }}
+
+Open the task:
+
+{{ url }}
+{% endblock %}

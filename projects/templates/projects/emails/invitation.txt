@@ -1,0 +1,7 @@
+{% extends "emails/notification.txt" %}
+{% block content %}{% if inviter %}{{ inviter }} invited you{% else %}You were invited{% endif %} to the project {{ invitation.project.name }}.
+
+The invitation expires on {{ invitation.expires_at|date:"j M Y, H:i e" }}. Accept it on your pending invitations page:
+
+{{ url }}
+{% endblock %}

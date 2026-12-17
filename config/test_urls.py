@@ -65,6 +65,7 @@ CONTRACT = {
     "profile": (["GET", "POST"], USER, none),
     "profile_email": (["POST"], USER, none),
     "profile_email_resend": (["POST"], USER, none),
+    "profile_notifications": (["POST"], USER, none),
     "invitation_list": (["GET"], USER, none),
     "invitation_accept": (["POST"], INVITEE, lambda s: {"invitation_id": s.invitation.pk}),
     # Projects

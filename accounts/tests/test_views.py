@@ -67,6 +67,34 @@ def test_profile_shows_login(client):
     assert "Login: <strong>alice</strong>" in client.get(reverse("profile")).content.decode()
 
 
+def test_saving_email_preferences_keeps_unchecked_switches_off(client):
+    user = make_user()
+    client.force_login(user)
+
+    # A browser sends only checked boxes, so the missing ones are switched off.
+    response = client.post(reverse("profile_notifications"), {"notify_comments": "on"})
+
+    assert response.url == reverse("profile")
+    user.refresh_from_db()
+    assert user.notify_comments is True
+    assert user.notify_invitations is user.notify_member_left is False
+    page = client.get(response.url).content.decode()
+    assert "Email preferences saved." in page
+
+
+def test_email_preferences_note_depends_on_a_confirmed_address(client):
+    note = "Emails are sent only to a confirmed address."
+    user = make_user(email="a@example.com")
+    client.force_login(user)
+    page = client.get(reverse("profile")).content.decode()
+    assert "<summary>Email notifications</summary>" in page
+    assert note in page
+
+    user.email_verified_at = timezone.now()
+    user.save()
+    assert note not in client.get(reverse("profile")).content.decode()
+
+
 def test_unverified_user_sees_email_banner(client):
     client.force_login(make_user())
     assert "confirm an email" in client.get(reverse("profile")).content.decode()

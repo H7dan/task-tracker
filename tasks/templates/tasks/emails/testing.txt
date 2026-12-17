@@ -1,0 +1,9 @@
+{% extends "emails/notification.txt" %}
+{% block content %}{{ actor }} sent {{ task.display_name }} to you for testing:
+
+{{ comment }}
+
+Open the task:
+
+{{ url }}
+{% endblock %}
