@@ -69,7 +69,7 @@ Every other email, notifications and verification, goes through an outbox ([Outg
 2. After the transaction commits (`transaction.on_commit`), the email is sent at once and its row is deleted.
 3. A failed send increases `attempts`, logs a warning, and does not fail the request: the change is already saved. The other emails of the same commit are not tried after it and wait for the command, so a mail server that does not answer delays the request by one timeout, not one per email.
 4. `manage.py send_pending_emails` sends the remaining emails and, for the same reason, stops at the first failed send. Development runs it by hand; production runs it every 5 minutes on a schedule (Phase 5). An email that failed 5 times or is older than 3 days is deleted with an error log record.
-5. The address is read when the email is sent: a notification goes only to a verified email, a verification email only to an unverified one. An email with nowhere to go is deleted without sending. Changing the email deletes the user's waiting verification emails.
+5. The recipient is checked when the email is queued and again when it is sent, because a retry may come days later: a notification goes only to a verified email of an active user whose switch for it is on, a verification email only to an unverified one. An email that must not be sent any more is deleted without sending. Changing the email deletes the user's waiting verification emails.
 
 A sender locks the row and skips rows locked by another sender, so the request and the command never send one email twice.
 
@@ -212,7 +212,7 @@ Runtime application logs are separate and never shown to users.
 - upload validation and presigned file URLs;
 - no secrets in audit events, templates, or the repository.
 
-**External hardening** is completed when the application is prepared for deployment (Phase 5): sign-in and registration rate limiting, account-code lookup throttling, security headers, HTTPS and cookie settings, and backups.
+**External hardening** is completed when the application is prepared for deployment (Phase 5): sign-in and registration rate limiting, account-code lookup throttling, throttling of the confirmation and password reset emails a user can request, security headers, HTTPS and cookie settings, and backups.
 
 Dependency audit and antivirus scanning are deferred; see [Innovations](innovations/README.md).
 

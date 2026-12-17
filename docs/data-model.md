@@ -22,7 +22,7 @@ Fields:
 - `date_joined`, `last_login`;
 - password hash and standard Django authentication fields.
 
-A user registers with a login and password only and can sign in immediately. The profile asks the user to add an email. Changing the email clears `email_verified_at` until the new address is confirmed. Only a verified email receives password-reset links and notifications. Project roles are never stored on the user because they differ between projects.
+A user registers with a login and password only and can sign in immediately. The profile asks the user to add an email. Changing the email clears `email_verified_at` until the new address is confirmed. Only a verified email receives password-reset links and notifications, and only while the user is active (`is_active`); an inactive user still receives the email confirmation. Project roles are never stored on the user because they differ between projects.
 
 The account code is generated with a cryptographically secure random generator and has 10 characters with no separator. It uses uppercase letters and digits without visually ambiguous characters. A uniqueness constraint and generation retry handle collisions. The code is a public identifier used only to find an account for invitations and is never accepted as authentication.
 

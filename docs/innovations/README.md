@@ -8,8 +8,8 @@ When work on an item starts, decide its questions, write its rules into the owni
 
 Needed soon after the core works.
 
-- **Account deactivation.** Is deactivation performed only by a Django system administrator? What happens to the user's memberships, owned projects, and assigned tasks?
-- **In-app notifications and invitation follow-ups.** Email notifications come in [Phase 4](../phases.md#phase-4-email-notifications).
+- **Account deactivation.** Is deactivation performed only by a Django system administrator? What happens to the user's memberships, owned projects, and assigned tasks? An inactive user already receives no notifications ([Data model](../data-model.md#user)).
+- **In-app notifications and invitation follow-ups.** Email notifications exist since [Phase 4](../requirements.md#email-notifications-phase-4).
   - Is an in-app notification center with read and unread states needed?
   - Should users receive a reminder before an invitation expires? It requires scheduled jobs.
   - Should project administrators see invitation delivery and viewing status?
@@ -25,7 +25,7 @@ Needed soon after the core works.
   - Are contact groups, aliases, or favorites needed?
 - **Advanced task list filtering and sorting.** A rough idea, to be refined before work starts: pick the values to show in a column, such as only `Rework` and `Testing in progress` or only `high` priority, and sort within that selection. Is it combined with the filter tabs or a separate control? Is the selection kept in the URL and in [browser storage](../architecture.md#browser-storage)?
 - **Direct messages between users**, started from the profile card of a project member (step 1.9). Who may write to whom, and are messages limited to shared projects? Are they delivered by email, in the application, or both? Related to contacts and real-time chat.
-- **Reassignment reasons.** Should a manager's reassignment require a reason and notify the previous assignee? Depends on notifications.
+- **Reassignment reasons.** Should a manager's reassignment require a reason and email the previous assignee? Today only the new assignee is emailed ([Email notifications](../requirements.md#email-notifications-phase-4)).
 - **Per-project task numbers** such as `PRJ-12` instead of the global `Task #<id>`.
 - **Text formatting** in task descriptions and comments: bold, lists, links, and code. Today the text is shown as typed, with HTML tags as plain characters, and only line breaks are kept.
   - Markdown typed by hand, or a visual editor with buttons?

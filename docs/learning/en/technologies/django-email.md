@@ -84,7 +84,7 @@ When the mail server does not answer, every send waits for the whole `timeout`. 
 
 The emails queued by one commit find their batch through `threading.local()`: an object whose attributes each thread sees separately, so two requests served at once in two threads never share a batch. A batch that has started sending is closed; the next email queued in the thread starts a new one.
 
-The row stores the rendered subject and bodies, but not the address: `deliver` reads it from the user at send time, so an email changed in the meantime is never written to.
+The row stores the rendered subject and bodies, but not the address: `deliver` reads it from the user at send time, so an email changed in the meantime is never written to. The same check, `_address`, runs when the email is queued and again when it is sent, because a retry may come days later: by then the user may have switched the kind off or been deactivated.
 
 ### Two senders, one email
 

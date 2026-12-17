@@ -142,6 +142,6 @@ Refined in step 5.0, which chooses the deployment tools.
 |---|---|
 | 5.0 | Choose the application server, reverse proxy, static file serving, rate limiting, and scheduled job tools; record the choices in [Architecture](architecture.md) |
 | 5.1 | Docker image and production Docker Compose: application server, reverse proxy with HTTPS and a request body size limit for uploads (5 files of 10 MB), static files, migrations on start, health check, and logs, with access logs that do not keep URL tokens ([Error handling](architecture.md#error-handling)) |
-| 5.2 | Production settings from environment variables and hardening: sign-in and registration rate limiting, account-code lookup throttling, security headers, and cookie settings |
+| 5.2 | Production settings from environment variables and hardening: sign-in and registration rate limiting, account-code lookup throttling, throttling of the confirmation email resend and password reset requests (today a user can send any number of confirmation emails to an address they entered), security headers, and cookie settings |
 | 5.3 | Scheduled backups of the database and files with a restore check; a scheduled `clearsessions`, which deletes expired sessions from the database, and `send_pending_emails` every 5 minutes ([Email](architecture.md#email)); the deployment guide, including production SMTP settings |
 | 5.4 | Phase 5 acceptance: start the production setup from a clean clone and run the hardening checklist |

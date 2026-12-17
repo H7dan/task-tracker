@@ -40,6 +40,7 @@ Russian translation: [learning/ru](../ru/README.md).
 | 4.1 | [Email outbox](steps/4.1-email-outbox.md) |
 | 4.2 | [Email preferences and task emails](steps/4.2-email-preferences.md) |
 | 4.3 | [Following a task's comments](steps/4.3-comment-following.md) |
+| 4.4 | [Phase 4 acceptance](steps/4.4-phase-4-acceptance.md) |
 
 ## Technologies
 

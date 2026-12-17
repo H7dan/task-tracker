@@ -40,6 +40,7 @@
 | 4.1 | [Outbox для писем](steps/4.1-email-outbox.md) |
 | 4.2 | [Настройки писем и письма о задачах](steps/4.2-email-preferences.md) |
 | 4.3 | [Подписка на комментарии задачи](steps/4.3-comment-following.md) |
+| 4.4 | [Приёмка Phase 4](steps/4.4-phase-4-acceptance.md) |
 
 ## Технологии
 

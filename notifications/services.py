@@ -57,16 +57,20 @@ def _commit_batch():
 
 
 def _address(user, kind):
-    """The user's address when it has the state the kind needs, otherwise None.
+    """The address to send the kind to, or None when the user must not get it now.
 
-    A confirmation goes only to an address still waiting for it; everything else only
-    to a confirmed one (docs/data-model.md, User).
+    A confirmation goes only to an address still waiting for it, even of an inactive
+    user; a notification only to a confirmed address of an active user who has not
+    switched its kind off (docs/data-model.md, User). Checked when the email is queued
+    and again when it is sent, because a retry may come days later.
     """
     if not user.email:
         return None
-    verified = user.email_verified_at is not None
-    wanted = kind != OutgoingEmail.Kind.VERIFY_EMAIL
-    return user.email if verified == wanted else None
+    if kind == OutgoingEmail.Kind.VERIFY_EMAIL:
+        return user.email if user.email_verified_at is None else None
+    if not user.is_active or user.email_verified_at is None:
+        return None
+    return user.email if getattr(user, PREFERENCE_FIELDS[kind]) else None
 
 
 def queue_email(user, kind, subject, template, context):
@@ -74,13 +78,10 @@ def queue_email(user, kind, subject, template, context):
 
     Renders <template>.txt and <template>.html with context plus profile_url, the link to
     the email switches in the notification footer. Returns None without a row when the
-    user has no address of the state the kind needs or has switched the kind off.
+    user must not get the kind (_address).
     Callers choose the recipients and leave the actor out.
     """
     if _address(user, kind) is None:
-        return None
-    switch = PREFERENCE_FIELDS.get(kind)
-    if switch and not getattr(user, switch):
         return None
     context = {**context, "profile_url": settings.SITE_URL + reverse("profile")}
     email = OutgoingEmail.objects.create(
@@ -109,7 +110,7 @@ def _deliver(email_id):
     """Send one outgoing email and delete its row; return SENT, FAILED, or SKIPPED.
 
     A row locked by another sender is skipped, so one email is never sent twice. A row
-    whose user no longer has an address of the needed state is deleted unsent. A failed
+    whose user must no longer get it (_address) is deleted unsent. A failed
     send counts an attempt and is logged without the address; the last allowed attempt
     drops the row. Sending errors are never raised: the change is already saved.
     """

@@ -56,7 +56,7 @@ A project-based task manager for managers, developers, testers, administrators, 
 
 ## Email notifications (Phase 4)
 
-Only a confirmed email receives notifications, and nobody receives an email about their own action. Each email goes to one recipient and links to the page it is about.
+Only a confirmed email of an active account receives notifications, and nobody receives an email about their own action. Each email goes to one recipient and links to the page it is about.
 
 | Email | Recipient | When |
 |---|---|---|

@@ -230,6 +230,38 @@ def test_email_without_an_address_of_the_needed_state_is_dropped_unsent(make_use
     assert mailoutbox == []
 
 
+def test_kind_switched_off_before_the_send_is_dropped_unsent(make_user, mailoutbox):
+    # A retry comes up to 3 days later; the user's choice since then wins.
+    user = make_user(**VERIFIED)
+    email = queue(user)
+    user.notify_member_left = False
+    user.save()
+
+    assert services.deliver(email.pk) is False
+
+    assert not OutgoingEmail.objects.exists()
+    assert mailoutbox == []
+
+
+def test_inactive_user_gets_no_notification(make_user, mailoutbox):
+    user = make_user(**VERIFIED)
+    email = queue(user)
+    user.is_active = False
+    user.save()
+
+    assert services.deliver(email.pk) is False
+    assert queue(user) is None
+
+    assert not OutgoingEmail.objects.exists()
+    assert mailoutbox == []
+
+
+def test_inactive_user_still_gets_the_confirmation_email(make_user):
+    user = make_user(email="a@example.com", is_active=False)
+
+    assert queue(user, Kind.VERIFY_EMAIL) is not None
+
+
 def test_missing_email_is_not_sent(mailoutbox):
     assert services.deliver(999) is False
     assert mailoutbox == []
