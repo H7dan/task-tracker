@@ -27,6 +27,12 @@ Needed soon after the core works.
 - **Direct messages between users**, started from the profile card of a project member (step 1.9). Who may write to whom, and are messages limited to shared projects? Are they delivered by email, in the application, or both? Related to contacts and real-time chat.
 - **Reassignment reasons.** Should a manager's reassignment require a reason and notify the previous assignee? Depends on notifications.
 - **Per-project task numbers** such as `PRJ-12` instead of the global `Task #<id>`.
+- **Text formatting** in task descriptions and comments: bold, lists, links, and code. Today the text is shown as typed, with HTML tags as plain characters, and only line breaks are kept.
+  - Markdown typed by hand, or a visual editor with buttons?
+  - Which elements are allowed? Images and tables? Do links open in a new tab, and are only `http` and `https` addresses allowed?
+  - The rendered HTML must pass an allowlist sanitizer, such as `nh3`, before it reaches a page, because [Request handling](../architecture.md#request-handling) forbids `|safe` and `mark_safe` for unchecked text. Where is the result kept: rendered on every view or stored next to the source text?
+  - Is there a preview before saving?
+  - How do formatted texts look in the plain-text and HTML emails of [Phase 4](../phases.md#phase-4-email-notifications)?
 - **Password recovery without a verified email.** Today a Django system administrator sets a new password ([Requirements](../requirements.md#users-and-accounts)); is a self-service or project-administrator process needed?
 - **Grace period for leaving** a project, such as 3 days, before access ends. Requires scheduled background jobs.
 - **Client notifications.** Do clients need email notifications about task progress?
