@@ -78,27 +78,27 @@ Low-level documentation: [Phase 2](low-level/phase-2/).
 
 ## Phase 3: Code audit and consolidation
 
-The code of Phases 1 and 2 is reviewed before new features are added, so later code builds on shared mechanisms instead of copying them. Behavior visible to users does not change.
+The code of Phases 1 and 2 is reviewed before new features are added, so later code builds on shared mechanisms instead of copying them. Behavior visible to users does not change, except for the changes the user decided in step 3.0: errors of forms and action buttons in a dialog over the page, service error texts that follow [Requirements](requirements.md#users-and-accounts), and the project list after sign-in.
 
 - Error contract: every kind of error, how it is shown to the user, where it is caught, and what is logged.
 - One place for every repeated piece: error handling in views, interface components (templates, styles, and scripts), and service and permission logic.
 - Request contract: every URL with its HTTP method, access check, and input validation, so no request changes data without passing the checks.
 - Review of the data kept in the browser and on the server: nothing that is not needed, no secrets or personal data where they do not belong.
 
-**Done when:** the error and request contracts are documented, repeated logic found by the audit lives in one place, a test checks every URL for sign-in, project membership, and allowed HTTP methods, and the existing tests pass unchanged.
+**Done when:** the error and request contracts are documented, repeated logic found by the audit lives in one place, a test checks every URL for sign-in, project membership, and allowed HTTP methods, and the existing tests pass unchanged, except the ones that check the error display changed in step 3.1.
 
-### Phase 3 steps (preliminary)
+### Phase 3 steps
 
-Refined in step 3.0.
+Low-level documentation: [Phase 3 audit](low-level/phase-3/audit.md), whose findings F1 to F21 are named below.
 
 | Step | Scope |
 |---|---|
 | 3.0 | Audit inventory: views, errors, template partials, styles, scripts, and data kept in the browser and on the server; the list of findings and a refined step table |
-| 3.1 | Error contract: validation errors, missing permissions (403), missing or foreign objects (404), and unexpected errors (500 and a log record); the repeated error handling in views moves to one helper; logging of unexpected errors |
-| 3.2 | Interface consistency: buttons, forms, messages, dialogs, and markers each come from one partial, style, or script; duplicates are removed |
-| 3.3 | Repeated logic in services, permissions, and views moves to one place |
-| 3.4 | Request contract: the URL map with methods and checks, a test over every URL, and a review of cross-site scripting (`\|safe`, `mark_safe`), open redirects (`next`), access to foreign objects by ID, and form fields |
-| 3.5 | Data review: browser storage and cookies, database fields, audit event data, and logs |
+| 3.1 | [Error contract](architecture.md#error-handling) (F1-F4): console logging of unexpected errors and security warnings; one helper for service errors in views that shows every message; error messages in a dialog over the page while success messages stay a banner; `PermissionDenied` and `Http404` after a POST return to the page, or to the project list, with the error dialog; the view tests that expected 403 or 404 after a POST follow the new display |
+| 3.2 | Interface consistency (F5-F10): one dialog script in the base template and one loading convention for scripts; the shared form page moves to `templates/` with a back link and the project name on project pages; a pagination partial; one date and time format; inline scripts move to `static/js/`; the task edit page's Save button and back link, and one release marker partial |
+| 3.3 | Repeated logic (F11-F16): one place to load a member's project and task in views, one status-to-pool mapping, one way to load permissions, the status history in a selector, service error texts with member labels and role names, and the project list after sign-in |
+| 3.4 | [Request contract](architecture.md#request-handling) (F17-F19): every view declares its methods, a test over every URL checks sign-in, membership, and allowed methods, and the user admin can no longer change an email without its verification |
+| 3.5 | Data review (F20-F21): browser storage and cookies, flash message texts, database fields, audit event data, and log records |
 | 3.6 | Phase 3 acceptance, including a query count check for list pages (N+1 queries) and a test coverage report |
 
 ## Phase 4: Email notifications

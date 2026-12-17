@@ -1,6 +1,6 @@
 # Architecture
 
-This document is the single source of truth for the technical structure: applications, infrastructure, permission enforcement, transactions, services, and security layers. Business rules live in [Roles and task workflow](roles-and-workflow.md) and [Data model](data-model.md).
+This document is the single source of truth for the technical structure: applications, infrastructure, permission enforcement, transactions, services, error handling, request handling, and security layers. Business rules live in [Roles and task workflow](roles-and-workflow.md) and [Data model](data-model.md).
 
 ## Approach
 
@@ -112,7 +112,7 @@ Rules:
 
 Permissions are checked at two levels:
 
-1. **Querysets** return only records of projects where the user has an active membership. Objects outside these querysets respond with 404, so their existence is not revealed.
+1. **Querysets** return only records of projects where the user has an active membership. Objects outside these querysets respond with 404, or with the same error in a dialog after a form or an action button ([Error handling](#error-handling)), so their existence is not revealed.
 2. **Services** validate the required permission and the object state for every write.
 
 Fixed roles map to permission codes in a `ROLE_PERMISSIONS` mapping in application code. A service loads the active membership and its roles once, combines their permission codes, and then runs contextual checks such as status, creator, assignee, developer, or tester. The mapping answers what a role may do in general; contextual checks decide whether it applies to the current object.
@@ -153,6 +153,35 @@ Services are grouped by application. Exact signatures for each phase are defined
 - **comments** (Phase 2): add a comment with attachments; add a task attachment; validate an upload; remove an attachment; return a file URL.
 
 All status changes go through `transition_task_status()`, and all assignment changes go through `set_assignee()` or the transition that performs them.
+
+## Error handling
+
+Every kind of error has one way to reach the user (Phase 3; the parts that differ from the code are listed in [Phase 3 audit](low-level/phase-3/audit.md#step-31-error-contract)).
+
+| Error | Raised by | Opening a page (GET) | Sending a form or pressing an action button (POST) |
+|---|---|---|---|
+| Rule or state error (`ValidationError`) | Services and forms | — | A page with a form shows it again with the error and the typed values; an action button returns to its page with the error in a dialog |
+| Missing permission (`PermissionDenied`) | Services and views | The 403 page | Back to the page of the form or button with the error in a dialog |
+| Missing or foreign object (`Http404`) | Membership-scoped querysets | The 404 page | Back to the page with the error in a dialog; to the project list when the user can no longer open that page |
+| Unexpected error | Anywhere | The 500 page and an error log record | The same |
+| Failed CSRF check | `CsrfViewMiddleware` | — | The expired form page and a warning log record |
+
+- An error dialog opens over the page by itself and closes with OK; without JavaScript the message stays on the page as text. Success messages, such as "Task saved.", are a banner at the top of the page and need no click.
+- The 403 and 404 texts do not reveal whether a record exists, so a foreign project and a missing one look the same.
+- Logs go to the console (standard error), where Docker collects them: errors of `django.request` (unexpected errors), warnings of `django.security` (CSRF failures, unknown hosts), and warnings of the project's applications. Validation errors, 403, and 404 are expected and are not logged.
+- Log records carry no secrets, tokens, or passwords.
+
+## Request handling
+
+Every URL follows these rules (Phase 3); a test over every URL checks the first three.
+
+- Every view declares its HTTP methods: pages accept GET, pages with a form GET and POST, actions POST only. Other methods get 405.
+- Every URL except the public account pages (registration, sign-in, email verification, password reset) requires a signed-in user.
+- A URL inside a project loads the project through `member_projects()` and every object through a queryset of that project, so non-members and foreign IDs get 404 ([Permission enforcement](#permission-enforcement)).
+- Data changes only on POST with a CSRF token; GET never changes data.
+- Input comes through Django forms or is checked against fixed lists, such as the task list filter and sort.
+- Redirects go only to URLs built by the application; only Django's sign-in view reads `next`, and it accepts only URLs of this site.
+- Templates escape every value; HTML built in Python uses `format_html`, never `mark_safe` or `|safe`.
 
 ## Audit recording
 

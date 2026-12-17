@@ -9,7 +9,7 @@ Access legend:
 - **Public** — anyone;
 - **User** — any signed-in user;
 - **Member** — active member of the project; non-members get 404;
-- a permission code or **Owner** — required in addition to membership, otherwise the action is hidden and the server returns 403.
+- a permission code or **Owner** — required in addition to membership, otherwise the action is hidden and the server refuses it as described in [Error handling](../../architecture.md#error-handling).
 
 All state-changing actions use POST with CSRF protection. Lists are paginated by 50 items. Actions that are hard to undo ask for confirmation in a modal dialog of the page before they are sent; removal and leaving use their own dialog with the open tasks, the others share one question dialog: log out, revoke an invitation, remove a member, leave a project, transfer ownership, close and reopen a project. For removing a member, leaving, transferring ownership, and closing a project, the confirming button stays disabled for 5 seconds after the dialog opens and shows the seconds left, so a reflex click cannot confirm them.
 
@@ -68,4 +68,4 @@ The task page shows only the actions the user can perform. Default comment texts
 
 ## Error pages
 
-With `DEBUG` off, errors are shown on site pages with the shared layout, a short explanation, and a link to the project list: 400 bad request, 403 access denied, 404 not found, 500 server error, and a failed CSRF check, shown as an expired form. The 500 and CSRF pages are rendered without the signed-in user, so their navigation has only the Projects link.
+With `DEBUG` off, errors are shown on site pages with the shared layout, a short explanation, and a link to the project list: 400 bad request, 403 access denied, 404 not found, 500 server error, and a failed CSRF check, shown as an expired form. The 500 and CSRF pages are rendered without the signed-in user, so their navigation has only the Projects link. Errors of a sent form or an action button are shown on its page in a dialog instead ([Error handling](../../architecture.md#error-handling), step 3.1).
