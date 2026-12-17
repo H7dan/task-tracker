@@ -12,6 +12,7 @@ from comments.access import can_change_task_files, can_comment, can_remove_attac
 from comments.forms import CommentForm, TaskAttachmentForm
 from comments.selectors import task_attachments, task_comments
 from comments.services import add_task_attachments
+from config.errors import show_error
 from projects.access import member_permissions, require_permission
 from projects.selectors import member_directory, member_projects
 
@@ -119,7 +120,7 @@ def task_create(request, project_id):
     try:
         task = services.create_task(actor=request.user, project=project)
     except ValidationError as e:
-        messages.error(request, e.messages[0])
+        show_error(request, e)
         return redirect("task_list", project.pk)
     return redirect("task_edit", project.pk, task.pk)
 
@@ -258,7 +259,7 @@ def task_edit(request, project_id, task_id):
                 else:
                     services.update_task(actor=request.user, task=task, **form.cleaned_data)
             except ValidationError as e:
-                form.add_error(None, e)
+                show_error(request, e, form)
             else:
                 messages.success(request, "Task saved.")
                 return redirect("task_detail", project.pk, task.pk)
@@ -273,7 +274,7 @@ def task_claim(request, project_id, task_id):
     try:
         services.claim_task(actor=request.user, task=task)
     except ValidationError as e:
-        messages.error(request, e.messages[0])
+        show_error(request, e)
     else:
         messages.success(request, "The task is now assigned to you.")
     return redirect("task_detail", project.pk, task.pk)
@@ -305,7 +306,7 @@ def task_transition(request, project_id, task_id, to_status):
                     actor=request.user, task=task, to_status=to_status, **form.cleaned_data
                 )
             except ValidationError as e:
-                form.add_error(None, e)
+                show_error(request, e, form)
             else:
                 messages.success(request, "Status changed.")
                 return redirect("task_detail", project.pk, task.pk)
@@ -328,7 +329,7 @@ def _participant_form(request, project_id, task_id, form_class, service, field, 
         try:
             service(actor=request.user, task=task, **{field: form.cleaned_data[field]})
         except ValidationError as e:
-            form.add_error(None, e)
+            show_error(request, e, form)
         else:
             messages.success(request, "Saved.")
             return redirect("task_detail", project.pk, task.pk)

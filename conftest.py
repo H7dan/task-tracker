@@ -1,4 +1,5 @@
 import pytest
+from django.contrib.messages import get_messages
 
 from accounts.models import User
 
@@ -62,3 +63,14 @@ def add_member(db):
         return membership
 
     return add
+
+
+@pytest.fixture
+def post_error():
+    """post_error(response): where a POST that failed with 403 or 404 went, and the errors it
+    shows in the dialog (config.errors.PostErrorMiddleware)."""
+
+    def read(response):
+        return response.url, [m.message for m in get_messages(response.wsgi_request)]
+
+    return read

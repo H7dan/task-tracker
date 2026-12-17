@@ -100,6 +100,15 @@ A **modal dialog** is a window over the page that blocks the page until it is cl
 
 A button opens its dialog through a data attribute, `data-dialog="dialog-assign"`, so the script needs no list of dialogs. The form inside still posts to a normal URL, which also works as a separate page when JavaScript is off.
 
+## A dialog that works without a script
+
+The error dialog of [templates/base.html](../../../../templates/base.html) must show its message even when JavaScript is off. Two built-in features make that possible:
+
+- The `open` attribute shows a `<dialog>` without a script, but **not modal**: no backdrop, the page stays usable. The rule `.error-dialog:not(:modal) { position: static; }` puts such a dialog into the page flow, so it reads as a block of text at the top. The `:modal` pseudo-class matches only a dialog opened with `showModal()`.
+- A form with `method="dialog"` closes its dialog when submitted, without a request to the server and without a script. The OK button is its submit button.
+
+[static/js/error-dialog.js](../../../../static/js/error-dialog.js) then calls `close()` and `showModal()`, so with JavaScript the same dialog opens modal over the page.
+
 ## Loading a page into a dialog
 
 The member card is a normal page. [static/js/member-card.js](../../../../static/js/member-card.js) shows it in a dialog instead of leaving the current page:

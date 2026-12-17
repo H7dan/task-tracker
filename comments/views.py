@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from config.errors import show_error
 from projects.selectors import member_projects
 from tasks.selectors import project_tasks
 
@@ -33,7 +34,7 @@ def comment_create(request, project_id, task_id):
                 files=form.cleaned_data["files"],
             )
         except ValidationError as e:
-            form.add_error(None, e)
+            show_error(request, e, form)
             # The task or project may have been closed while the user was typing.
             task.refresh_from_db()
             project.refresh_from_db()
@@ -68,7 +69,7 @@ def attachment_remove(request, project_id, kind, attachment_id):
     try:
         services.remove_attachment(actor=request.user, attachment=attachment)
     except ValidationError as e:
-        messages.error(request, e.messages[0])
+        show_error(request, e)
     else:
         messages.success(request, "File removed.")
     if isinstance(attachment, TaskAttachment):

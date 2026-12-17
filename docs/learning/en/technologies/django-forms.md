@@ -35,14 +35,14 @@ def clean(self):
 
 ## Forms and services
 
-The project keeps rules in services, so forms check only the shape of input (required, length, email format). Rules such as "username is taken" or "password is too weak" are raised by the service as `ValidationError`, and the view moves them into the form:
+The project keeps rules in services, so forms check only the shape of input (required, length, email format). Rules such as "username is taken" or "the project is closed" are raised by the service as `ValidationError`, and the view passes them to one helper, `show_error()` in [config/errors.py](../../../../config/errors.py):
 
 ```python
 except ValidationError as e:
-    form.add_error(None, e)
+    show_error(request, e, form)
 ```
 
-When the error is a dictionary keyed by field names (`{"username": [...], "password": [...]}`), `add_error(None, e)` puts each message under its field. This is why `register_user()` uses the same names as the form fields.
+The view then renders the form again, so the typed values stay. A plain error opens in the error dialog over the page. When the error is a dictionary keyed by field names (`{"username": [...], "password": [...]}`), the helper calls `form.add_error(None, e)`, which puts each message under its field. This is why `register_user()` uses the same names as the form fields.
 
 `forms.Form` is used instead of `ModelForm`: a `ModelForm` writes values into the model instance during `is_valid()` and offers `form.save()`, which would bypass the service.
 

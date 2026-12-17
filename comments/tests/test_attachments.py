@@ -13,6 +13,7 @@ from comments.selectors import task_attachments
 from comments.services import add_comment, add_task_attachments, remove_attachment
 from comments.tests.files import CONTENT, upload
 from comments.tests.test_services import stored_files
+from config.errors import NOT_FOUND, PERMISSION_DENIED
 from projects.access import member_permissions
 from tasks.models import Task
 
@@ -376,7 +377,10 @@ def test_invalid_file_on_edit_page_saves_nothing(client, team, draft):
     response = client.post(edit_url(draft), edit_data(files=[upload("setup.exe", b"MZ")]))
 
     assert response.status_code == 200
-    assert "«setup.exe» has a file type that cannot be attached." in response.text
+    # The error opens in the dialog over the form, which keeps the typed values.
+    dialog = response.text.split('<dialog id="error-dialog"')[1].split("</dialog>")[0]
+    assert "«setup.exe» has a file type that cannot be attached." in dialog
+    assert 'value="Spec"' in response.text
     draft.refresh_from_db()
     assert draft.title == ""
     assert not draft.attachments.exists()
@@ -489,14 +493,20 @@ def test_removing_twice_is_a_message(client, team, finalized_file):
     assert "This file has already been removed." in response.text
 
 
-def test_remove_needs_the_permission(client, team, task_file, make_user):
+def test_remove_needs_the_permission(client, team, task_file, post_error):
     url = remove_url(task_file, task_file.task)
     client.force_login(team.dev)
-    assert client.post(url).status_code == 403
+
+    assert post_error(client.post(url)) == (reverse("project_list"), [PERMISSION_DENIED])
     assert client.get(url).status_code == 405
 
+
+def test_remove_by_a_non_member_is_not_found(client, task_file, make_user, post_error):
     client.force_login(make_user("stranger"))
-    assert client.post(url).status_code == 404
+
+    response = client.post(remove_url(task_file, task_file.task))
+
+    assert post_error(response) == (reverse("project_list"), [NOT_FOUND])
 
 
 def test_task_file_opens_through_the_file_url(client, team, task_file, monkeypatch):

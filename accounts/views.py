@@ -9,6 +9,7 @@ from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_POST
 
+from config.errors import show_error
 from projects import services as project_services
 from projects.models import ProjectInvitation
 from projects.selectors import pending_invitations
@@ -27,7 +28,7 @@ def register(request):
                 password=form.cleaned_data["password"],
             )
         except ValidationError as e:
-            form.add_error(None, e)
+            show_error(request, e, form)
         else:
             login(request, user)
             return redirect("profile")
@@ -50,7 +51,7 @@ def verify_email(request, token):
         try:
             services.verify_email(token)
         except ValidationError as e:
-            messages.error(request, e.messages[0])
+            show_error(request, e)
         else:
             messages.success(request, "Your email is confirmed.")
         return redirect("profile")
@@ -78,7 +79,7 @@ def profile_email(request):
         try:
             services.set_email(actor=request.user, email=email_form.cleaned_data["email"])
         except ValidationError as e:
-            email_form.add_error("email", e)
+            show_error(request, e, email_form)
         else:
             messages.success(request, "Email saved.")
             return redirect("profile")
@@ -119,7 +120,7 @@ def invitation_accept(request, invitation_id):
     try:
         membership = project_services.accept_invitation(actor=request.user, invitation=invitation)
     except ValidationError as e:
-        messages.error(request, e.messages[0])
+        show_error(request, e)
         return redirect("invitation_list")
     messages.success(request, f"You have joined {membership.project}.")
     return redirect("project_detail", membership.project_id)

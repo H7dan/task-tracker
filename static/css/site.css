@@ -356,7 +356,9 @@ code {
   margin-top: 1rem;
 }
 
-.messages li.error, .errorlist { color: var(--error); }
+.error-dialog .error, .errorlist { color: var(--error); }
+/* The error dialog (base.html) without JavaScript: not modal, so it stays in the page flow. */
+.error-dialog:not(:modal) { position: static; width: auto; margin: 1rem 0; border: 1px solid var(--error); }
 
 /* Narrow screens (phones): the header and tabs wrap, wide tables scroll inside themselves,
    and dialog buttons share the width so they are easy to tap. */

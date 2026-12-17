@@ -52,15 +52,11 @@ Methods are the ones the view accepts today; **any** means no method is declared
 
 ### Error handling
 
-- Services raise `ValidationError` for rule and state errors and `PermissionDenied` for missing permissions. Membership-scoped querysets raise `Http404`.
-- Views catch `ValidationError` in 19 places in two shapes: `form.add_error(None, e)` on pages with a form (`register`, `profile_email`, `project_create`, `project_settings`, `task_edit`, `task_transition`, `_participant_form`, `comment_create`), and `messages.error(request, e.messages[0])` with a redirect after button actions (11 places).
-- `PermissionDenied` and `Http404` are never caught: they render `templates/403.html` and `templates/404.html`, also after a POST.
-- Error pages: 400, 403, 403 CSRF, 404, and 500 in `templates/`, tested in `config/tests.py`.
-- Logging: only `comments/services.py` logs, with `logger.exception` on storage failures. There is no `LOGGING` setting.
+Done in step 3.1; see [Error handling](../../architecture.md#error-handling). Services raise `ValidationError` and `PermissionDenied`, membership-scoped querysets raise `Http404`; views pass `ValidationError` to `show_error()`, and `PostErrorMiddleware` turns `PermissionDenied` and `Http404` after POST into the error dialog (`config/errors.py`). Logging is `LOGGING` in `config/settings.py` with the filter in `config/log_filters.py`.
 
 ### Templates
 
-- Layout: `templates/base.html` with navigation, theme toggle, email banner, messages, the shared confirmation dialog, and the member card dialog.
+- Layout: `templates/base.html` with navigation, theme toggle, email banner, the success message banner, the error dialog, the shared confirmation dialog, and the member card dialog.
 - Page partials: `projects/_project_header.html` (title and section tabs), `projects/_release_dialog.html`, `projects/_roles_dialog.html`, `tasks/_dialog.html`, `tasks/_status.html`, `tasks/_priority.html`, `tasks/_assignee.html`, `comments/_attachment.html`, `comments/_comment_form.html`, `comments/_paperclip.html`.
 - Shared form page: `accounts/form.html`, used by login, password pages, project creation, and the assign and tester pages; `accounts/message.html` for one-line results.
 - Template tag: `{% member user %}` in `projects/templatetags/members.py`.
@@ -70,7 +66,7 @@ Methods are the ones the view accepts today; **any** means no method is declared
 | Script | Loaded by | Depends on |
 |---|---|---|
 | `theme.js` | `base.html`, in `<head>` without `defer` | — |
-| `countdown.js`, `confirm.js`, `member-card.js` | `base.html`, in `<head>` with `defer` | `confirm.js` needs `countdown.js` |
+| `countdown.js`, `confirm.js`, `member-card.js`, `error-dialog.js` | `base.html`, in `<head>` with `defer` | `confirm.js` needs `countdown.js` |
 | `dialogs.js` | members and task pages, at the end of `<body>` | `countdown.js` |
 | `file-limit.js`, `file-picker.js` | task, task edit, and comment form pages | `file-picker.js` after `file-limit.js` |
 | `comment-form.js` | task and comment form pages | after `file-limit.js` |
@@ -87,7 +83,7 @@ One stylesheet, `static/css/site.css`, with the light and dark palettes as custo
 
 - Browser: the keys and cookies in [Browser storage](../../architecture.md#browser-storage). Flash messages in the `messages` cookie carry member and project names, such as "Bob has been removed."
 - Database: see [Data model](../../data-model.md). Audit event `changes` keep project names and descriptions (old and new), task field values (old and new, including descriptions), status transition comments, file names, sizes, and types, invitation expiry, and user IDs. Comment bodies are never copied into events.
-- Logs: storage failures with the original file name or the storage key.
+- Logs: storage failures with the original file name or the storage key; unexpected errors with their URL and traceback, and CSRF failures with their URL, with URL tokens masked (step 3.1).
 - Django Admin: domain models are read-only; the user admin is Django's `UserAdmin`.
 
 ### Checked without findings
@@ -99,16 +95,9 @@ One stylesheet, `static/css/site.css`, with the light and dark palettes as custo
 
 ## Findings
 
-### Step 3.1: error contract
-
-- **F1. Unexpected errors are not logged.** Without a `LOGGING` setting and with `DEBUG` off, Django sends 500 tracebacks only to `mail_admins`, and `ADMINS` is empty. Add console logging as described in [Error handling](../../architecture.md#error-handling).
-- **F2. Repeated error handling in views.** The 19 `except ValidationError` blocks move to one helper; the 11 `e.messages[0]` calls drop every message after the first one.
-- **F3. Error messages are a banner.** By the user's decision, error messages open in a dialog over the page; success messages stay a banner.
-- **F4. Errors of POST requests replace the page.** `PermissionDenied` and `Http404` after a button action or a form show the 403 and 404 pages; by the user's decision they return to the page with an error dialog. About 12 view tests that expect 403 or 404 after a POST change with this rule.
-
 ### Step 3.2: interface consistency
 
-- **F5. Dialog code in three scripts.** Closing on Cancel and on a backdrop click is written in `dialogs.js`, `confirm.js`, and `member-card.js`; `dialogs.js` is loaded by two pages only. One dialog script in `base.html`, and one loading convention for all scripts.
+- **F5. Dialog code in four scripts.** Closing on Cancel and on a backdrop click is written in `dialogs.js`, `confirm.js`, and `member-card.js`, and `error-dialog.js` opens the error dialog; `dialogs.js` is loaded by two pages only. One dialog script in `base.html`, and one loading convention for all scripts.
 - **F6. The shared form page lives in `accounts`.** `accounts/form.html` has branches for login and password reset only, and the assign, tester, and project creation pages built on it lack the back link and project name that the transition page has.
 - **F7. Pagination markup** is repeated in `task_list.html` and `audit_log.html`.
 - **F8. Date formats** `Y-m-d` and `Y-m-d H:i` are written in 13 places in templates.
@@ -133,4 +122,4 @@ One stylesheet, `static/css/site.css`, with the light and dark palettes as custo
 ### Step 3.5: data review
 
 - **F20. Log records contain original file names**, which users choose and may contain personal data (`_store` in `comments/services.py`).
-- **F21. Review of stored data:** audit event `changes`, flash message texts, `sessionStorage` comments, and log records against the rules in [Browser storage](../../architecture.md#browser-storage) and [Data model](../../data-model.md).
+- **F21. Review of stored data:** audit event `changes`, flash message texts, `sessionStorage` comments, and log records against the rules in [Browser storage](../../architecture.md#browser-storage) and [Data model](../../data-model.md). Access logs of the server print full URLs, including the email verification and password reset tokens that the filter of step 3.1 masks in Django's own records: `runserver` through `django.server`, and the application server and proxy of Phase 5.

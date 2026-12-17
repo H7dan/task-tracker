@@ -156,20 +156,20 @@ All status changes go through `transition_task_status()`, and all assignment cha
 
 ## Error handling
 
-Every kind of error has one way to reach the user (Phase 3; the parts that differ from the code are listed in [Phase 3 audit](low-level/phase-3/audit.md#step-31-error-contract)).
+Every kind of error has one way to reach the user. Views pass service errors to `show_error()`, and `PostErrorMiddleware` handles `PermissionDenied` and `Http404` after POST, both in `config/errors.py`.
 
 | Error | Raised by | Opening a page (GET) | Sending a form or pressing an action button (POST) |
 |---|---|---|---|
-| Rule or state error (`ValidationError`) | Services and forms | — | A page with a form shows it again with the error and the typed values; an action button returns to its page with the error in a dialog |
-| Missing permission (`PermissionDenied`) | Services and views | The 403 page | Back to the page of the form or button with the error in a dialog |
-| Missing or foreign object (`Http404`) | Membership-scoped querysets | The 404 page | Back to the page with the error in a dialog; to the project list when the user can no longer open that page |
+| Rule or state error (`ValidationError`) | Services and forms | — | A page with a form shows it again with the typed values and the error in a dialog, while an error of one form field stays under that field; an action button returns to its page with the error in a dialog |
+| Missing permission (`PermissionDenied`) | Services and views | The 403 page | Back to the page of the form or button with the error in a dialog; a form page that posts to itself returns to its task or project page, because opening it again would fail the same way |
+| Missing or foreign object (`Http404`) | Membership-scoped querysets | The 404 page | As for a missing permission; to the project list when the user is no longer a member of the page's project |
 | Unexpected error | Anywhere | The 500 page and an error log record | The same |
 | Failed CSRF check | `CsrfViewMiddleware` | — | The expired form page and a warning log record |
 
-- An error dialog opens over the page by itself and closes with OK; without JavaScript the message stays on the page as text. Success messages, such as "Task saved.", are a banner at the top of the page and need no click.
+- An error dialog opens over the page by itself and closes with OK; without JavaScript the message stays on the page as text. Success messages, such as "Task saved.", are a banner at the top of the page and need no click. Django's own sign-in and password views show their errors under the form.
 - The 403 and 404 texts do not reveal whether a record exists, so a foreign project and a missing one look the same.
 - Logs go to the console (standard error), where Docker collects them: errors of `django.request` (unexpected errors), warnings of `django.security` (CSRF failures, unknown hosts), and warnings of the project's applications. Validation errors, 403, and 404 are expected and are not logged.
-- Log records carry no secrets, tokens, or passwords.
+- Log records carry no secrets, tokens, or passwords: a logging filter masks the tokens in logged URLs, such as email verification links.
 
 ## Request handling
 
@@ -180,7 +180,7 @@ Every URL follows these rules (Phase 3); a test over every URL checks the first 
 - A URL inside a project loads the project through `member_projects()` and every object through a queryset of that project, so non-members and foreign IDs get 404 ([Permission enforcement](#permission-enforcement)).
 - Data changes only on POST with a CSRF token; GET never changes data.
 - Input comes through Django forms or is checked against fixed lists, such as the task list filter and sort.
-- Redirects go only to URLs built by the application; only Django's sign-in view reads `next`, and it accepts only URLs of this site.
+- Redirects go only to URLs built by the application; only Django's sign-in view reads `next`, and it accepts only URLs of this site. The return to a page after an error in a dialog reads the `Referer` header and accepts only a page of this site.
 - Templates escape every value; HTML built in Python uses `format_html`, never `mark_safe` or `|safe`.
 
 ## Audit recording

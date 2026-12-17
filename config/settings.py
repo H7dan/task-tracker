@@ -21,6 +21,9 @@ DEBUG = env_bool("DJANGO_DEBUG")
 ALLOWED_HOSTS = [h for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",") if h]
 
 
+# The applications of this project; also the loggers whose warnings are kept (LOGGING).
+PROJECT_APPS = ["accounts", "projects", "audit", "tasks", "comments"]
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -28,11 +31,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "accounts",
-    "projects",
-    "audit",
-    "tasks",
-    "comments",
+    *PROJECT_APPS,
 ]
 
 MIDDLEWARE = [
@@ -43,6 +42,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    # After MessageMiddleware and AuthenticationMiddleware: it adds a message and reads the user.
+    "config.errors.PostErrorMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -58,6 +59,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "config.errors.split_messages",
             ],
         },
     },
@@ -135,3 +137,31 @@ MAILERS = {
 
 # Services have no request to build absolute links in emails from, so the base URL is configured.
 SITE_URL = os.environ.get("SITE_URL", "http://127.0.0.1:8000").rstrip("/")
+
+
+# Logs go to the console (stderr), where Docker collects them (Architecture: Error handling).
+# Expected errors are not logged: django.request writes 404 and 403 as warnings, so it keeps
+# only errors, which are the unexpected ones (500).
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "plain": {"format": "{asctime} {levelname} {name}: {message}", "style": "{"},
+    },
+    "filters": {
+        "hide_url_secrets": {"()": "config.log_filters.HideUrlSecrets"},
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "plain",
+            "filters": ["hide_url_secrets"],
+        },
+    },
+    "loggers": {
+        # propagate=False: Django's own "django" logger would print the record a second time.
+        "django.request": {"handlers": ["console"], "level": "ERROR", "propagate": False},
+        "django.security": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+        **{app: {"handlers": ["console"], "level": "WARNING"} for app in PROJECT_APPS},
+    },
+}

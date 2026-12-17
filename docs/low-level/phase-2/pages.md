@@ -33,7 +33,7 @@ File links, here and in comments, open in a new tab, so the task page with a typ
 |---|---|---|
 | `/projects/<id>/tasks/<task_id>/comments/` | Member | POST adds a comment and redirects to the comment on the task page. GET, and POST with a validation error, show the form as a page with the error and the typed text; files must be chosen again, because browsers cannot refill a file input. Step 2.2 |
 | `/projects/<id>/files/<kind>/<attachment_id>/` | Member | `kind` is `comment` or `task`. Responds with a redirect to a presigned URL. A removed attachment or one from another project returns 404. Step 2.3 |
-| `/projects/<id>/files/<kind>/<attachment_id>/remove/` | `attachment.remove`, or a draft's editor for its task files | POST only, from the task page question; removes the attachment and redirects back to the task page at the file's comment or the Files list. An error, such as a file already removed, is shown there as a message. Step 2.4 |
+| `/projects/<id>/files/<kind>/<attachment_id>/remove/` | `attachment.remove`, or a draft's editor for its task files | POST only, from the task page question; removes the attachment and redirects back to the task page at the file's comment or the Files list. An error, such as a file already removed, is shown there in the error dialog. Step 2.4 |
 
 File links on pages point to the file URL, never to a presigned URL, so a page left open does not hold an expired link.
 

@@ -49,12 +49,13 @@ Values that differ between machines come from environment variables ([Settings f
 
 Middleware is a chain of layers around every request. Going in, each layer can inspect or reject the request; going out, each can modify the response. Order matters: `AuthenticationMiddleware` needs the session, so it comes after `SessionMiddleware`.
 
-- `SecurityMiddleware` — security headers and HTTPS redirects (configured in Phase 3);
+- `SecurityMiddleware` — security headers and HTTPS redirects (configured in Phase 5);
 - `SessionMiddleware` — loads the session from the cookie;
 - `CsrfViewMiddleware` — rejects form submissions without a valid CSRF token, which protects against requests forged by other sites;
 - `AuthenticationMiddleware` — sets `request.user`;
 - `MessageMiddleware` — one-time messages such as "Project created";
-- `XFrameOptionsMiddleware` — forbids embedding pages in frames of other sites (clickjacking protection).
+- `XFrameOptionsMiddleware` — forbids embedding pages in frames of other sites (clickjacking protection);
+- `PostErrorMiddleware` — the project's own: returns to the page with an error dialog after a POST fails with 403 or 404 ([Views](django-views.md#own-middleware)).
 
 ## URLs
 

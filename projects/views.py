@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
 
+from config.errors import show_error
 from tasks.models import Task
 from tasks.selectors import member_open_tasks, open_tasks_by_member
 from tasks.services import release_plan
@@ -48,7 +49,7 @@ def project_create(request):
         try:
             project = services.create_project(actor=request.user, **form.cleaned_data)
         except ValidationError as e:
-            form.add_error(None, e)
+            show_error(request, e, form)
         else:
             return redirect("project_detail", project.pk)
     return render(request, "accounts/form.html", {"form": form, "title": "Create project"})
@@ -74,7 +75,7 @@ def project_settings(request, project_id):
             try:
                 services.update_project(actor=request.user, project=project, **form.cleaned_data)
             except ValidationError as e:
-                form.add_error(None, e)
+                show_error(request, e, form)
             else:
                 messages.success(request, "Project settings saved.")
                 return redirect("project_settings", project.pk)
@@ -90,7 +91,7 @@ def _owner_action(request, project_id, service, done):
     try:
         service(project)
     except ValidationError as e:
-        messages.error(request, e.messages[0])
+        show_error(request, e)
     else:
         messages.success(request, done)
     return redirect("project_settings", project.pk)
@@ -169,7 +170,7 @@ def project_member_remove(request, project_id, membership_id):
     try:
         services.remove_member(actor=request.user, membership=membership)
     except ValidationError as e:
-        messages.error(request, e.messages[0])
+        show_error(request, e)
     else:
         label = member_directory(project)[membership.user_id].label
         messages.success(request, f"{label} has been removed.")
@@ -184,7 +185,7 @@ def project_leave(request, project_id):
     try:
         services.leave_project(actor=request.user, project=project)
     except ValidationError as e:
-        messages.error(request, e.messages[0])
+        show_error(request, e)
         return redirect("project_members", project.pk)
     messages.success(request, f"You have left {project.name}.")
     return redirect("project_list")
@@ -287,7 +288,7 @@ def project_member_roles(request, project_id, membership_id):
             for role in sorted(current - wanted):
                 services.revoke_role(actor=request.user, membership=membership, role=role)
     except ValidationError as e:
-        messages.error(request, e.messages[0])
+        show_error(request, e)
     else:
         label = member_directory(project)[membership.user_id].label
         messages.success(request, f"Roles of {label} saved.")
@@ -307,7 +308,7 @@ def project_invite(request, project_id):
             actor=request.user, project=project, account_code=form.cleaned_data["account_code"]
         )
     except ValidationError as e:
-        messages.error(request, e.messages[0])
+        show_error(request, e)
     else:
         # The invitee is not a member yet, so there is no member name to show.
         messages.success(request, "The invitation has been sent.")
@@ -322,7 +323,7 @@ def project_invitation_revoke(request, project_id, invitation_id):
     try:
         services.revoke_invitation(actor=request.user, invitation=invitation)
     except ValidationError as e:
-        messages.error(request, e.messages[0])
+        show_error(request, e)
     else:
         messages.success(request, "The invitation has been revoked.")
     return redirect("project_members", project.pk)

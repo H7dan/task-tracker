@@ -31,6 +31,7 @@ Russian translation: [learning/ru](../ru/README.md).
 | 2.4 | [Task attachments and removal](steps/2.4-task-attachments.md) |
 | 2.5 | [Compact task page](steps/2.5-compact-task-page.md) |
 | 2.6 | [Phase 2 acceptance](steps/2.6-phase-2-acceptance.md) |
+| 3.1 | [Error contract](steps/3.1-error-contract.md) |
 
 ## Technologies
 
@@ -48,9 +49,9 @@ Detailed notes:
 - [Migrations](technologies/migrations.md) — how model changes reach the database, data migrations with `RunPython`
 - [pytest and pytest-django](technologies/pytest-django.md) — tests, the test database, fixtures, a fast password hasher
 - [Ruff](technologies/ruff.md) — linting and formatting
-- [Views](technologies/django-views.md) — URLs, views, decorators, Post/Redirect/Get, messages, 404 and 403, custom error pages
+- [Views](technologies/django-views.md) — URLs, views, decorators, Post/Redirect/Get, messages and a context processor, 404 and 403, custom error pages, own middleware with `process_exception` and the `Referer` header
 - [Templates](technologies/django-templates.md) — inheritance, template lookup, includes, autoescaping, CSRF, values for JavaScript, custom template tags, `format_html`
-- [Static files and the theme](technologies/static-files-and-css.md) — `STATICFILES_DIRS`, CSS variables, light and dark theme with a toggle, 60/30/10, contrast, modal dialogs, loading a page into a dialog with `fetch`, status badges and `text-box`, media queries for narrow screens, a countdown before confirming, two columns with grid, `<details>`, visually hidden elements and specificity, a growing text area
+- [Static files and the theme](technologies/static-files-and-css.md) — `STATICFILES_DIRS`, CSS variables, light and dark theme with a toggle, 60/30/10, contrast, modal dialogs, a dialog that works without a script, loading a page into a dialog with `fetch`, status badges and `text-box`, media queries for narrow screens, a countdown before confirming, two columns with grid, `<details>`, visually hidden elements and specificity, a growing text area
 - [Forms](technologies/django-forms.md) — validation, service errors in forms, fields that depend on data, labels of model choices, two forms on one page
 - [Authentication](technologies/django-auth.md) — password hashing, sessions, built-in auth views, reset links
 - [Signed tokens](technologies/django-signing.md) — `django.core.signing` for email verification
@@ -61,4 +62,5 @@ Detailed notes:
 - [Pagination](technologies/django-pagination.md) — `Paginator`, `get_page`, stable order
 - [Browser storage](technologies/browser-storage.md) — `localStorage`, `sessionStorage`, and cookies, why the server never trusts them, `location.replace`, an unsent comment draft, keys shared with Django Admin
 - [Object storage](technologies/object-storage.md) — S3, buckets and keys, presigned URLs, `django-storages` and `boto3`, `InMemoryStorage` in tests
+- [Logging](technologies/logging.md) — loggers, levels, handlers, and filters, Django's loggers, console logs for Docker, no secrets in logs, testing logs
 - [File uploads](technologies/file-uploads.md) — `multipart/form-data`, `request.FILES`, several files in one field, magic bytes and containers, macros in Office files, a hidden file input with a file list built by `DataTransfer`

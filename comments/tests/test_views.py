@@ -6,6 +6,7 @@ from comments.models import Comment, CommentAttachment
 from comments.selectors import task_comments
 from comments.services import add_comment
 from comments.tests.files import upload
+from config.errors import NOT_FOUND
 from tasks.models import Task
 
 Status = Task.Status
@@ -27,22 +28,25 @@ def detail_url(task):
 
 
 @pytest.mark.parametrize("method", ["get", "post"])
-def test_non_member_gets_404(client, task, make_user, method):
+def test_non_member_gets_404(client, task, make_user, method, post_error):
     client.force_login(make_user("stranger"))
 
     response = getattr(client, method)(comments_url(task), {"body": "Hi"})
 
-    assert response.status_code == 404
+    if method == "post":
+        assert post_error(response) == (reverse("project_list"), [NOT_FOUND])
+    else:
+        assert response.status_code == 404
     assert not Comment.objects.exists()
 
 
-def test_task_of_another_project_gets_404(client, team, task, make_project):
+def test_task_of_another_project_is_not_found(client, team, task, make_project, post_error):
     other = make_project(owner=team.owner, name="Other")
     client.force_login(team.owner)
 
     response = client.post(reverse("comment_create", args=[other.pk, task.pk]), {"body": "Hi"})
 
-    assert response.status_code == 404
+    assert post_error(response) == (reverse("project_list"), [NOT_FOUND])
 
 
 def test_post_adds_comment_and_redirects_to_it(client, team, task):

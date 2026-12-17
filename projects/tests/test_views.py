@@ -1,6 +1,7 @@
 import pytest
 from django.urls import reverse
 
+from config.errors import NOT_FOUND, PERMISSION_DENIED
 from projects.models import MembershipRole, Project
 
 Role = MembershipRole.Role
@@ -51,13 +52,16 @@ def test_create_project_redirects_to_project(client, make_user):
         ("project_settings", "post"),
     ],
 )
-def test_non_member_gets_404(client, make_project, make_user, name, method):
+def test_non_member_gets_404(client, make_project, make_user, name, method, post_error):
     project = make_project()
     client.force_login(make_user("stranger"))
 
     response = getattr(client, method)(reverse(name, args=[project.pk]))
 
-    assert response.status_code == 404
+    if method == "post":
+        assert post_error(response) == (reverse("project_list"), [NOT_FOUND])
+    else:
+        assert response.status_code == 404
 
 
 def test_settings_require_edit_settings(client, make_project, make_user, add_member):
@@ -127,7 +131,9 @@ def test_member_roles_post_changes_nothing_when_one_change_fails(client, make_pr
     assert roles_of(owner_membership) == {Role.PROJECT_ADMIN, Role.MANAGER, Role.TASK_CREATOR}
 
 
-def test_member_roles_post_requires_manage_roles(client, make_project, make_user, add_member):
+def test_member_roles_post_requires_manage_roles(
+    client, make_project, make_user, add_member, post_error
+):
     project = make_project()
     manager = add_member(project, make_user("bob"), Role.MANAGER)
     client.force_login(manager.user)
@@ -136,11 +142,13 @@ def test_member_roles_post_requires_manage_roles(client, make_project, make_user
         reverse("project_member_roles", args=[project.pk, manager.pk]), {"roles": []}
     )
 
-    assert response.status_code == 403
+    assert post_error(response) == (reverse("project_list"), [PERMISSION_DENIED])
     assert roles_of(manager) == {Role.MANAGER}
 
 
-def test_member_roles_post_of_other_project_member_gets_404(client, make_project, make_user):
+def test_member_roles_post_of_other_project_member_is_not_found(
+    client, make_project, make_user, post_error
+):
     project = make_project()
     other = make_project(owner=make_user("carol"))
     client.force_login(project.owner)
@@ -150,7 +158,7 @@ def test_member_roles_post_of_other_project_member_gets_404(client, make_project
         {"roles": []},
     )
 
-    assert response.status_code == 404
+    assert post_error(response) == (reverse("project_list"), [NOT_FOUND])
 
 
 # --- invitations ---
@@ -201,7 +209,9 @@ def test_invite_post_shows_service_error(client, make_project):
     assert "No account has this code." in response.content.decode()
 
 
-def test_invite_post_requires_manage_members(client, make_project, make_user, add_member):
+def test_invite_post_requires_manage_members(
+    client, make_project, make_user, add_member, post_error
+):
     project = make_project()
     manager = make_user("bob")
     add_member(project, manager, Role.MANAGER)
@@ -212,7 +222,8 @@ def test_invite_post_requires_manage_members(client, make_project, make_user, ad
         {"account_code": make_user("carol").account_code},
     )
 
-    assert response.status_code == 403
+    assert post_error(response) == (reverse("project_list"), [PERMISSION_DENIED])
+    assert not project.invitations.exists()
 
 
 def test_revoke_post_revokes_invitation(client, make_project, make_user):
@@ -226,7 +237,9 @@ def test_revoke_post_revokes_invitation(client, make_project, make_user):
     assert invitation.revoked_at is not None
 
 
-def test_revoke_post_of_other_project_invitation_gets_404(client, make_project, make_user):
+def test_revoke_post_of_other_project_invitation_is_not_found(
+    client, make_project, make_user, post_error
+):
     project = make_project()
     other = make_project(owner=make_user("carol"))
     invitation = invite(other, make_user("bob"))
@@ -234,17 +247,22 @@ def test_revoke_post_of_other_project_invitation_gets_404(client, make_project, 
 
     response = client.post(reverse("project_invitation_revoke", args=[project.pk, invitation.pk]))
 
-    assert response.status_code == 404
+    assert post_error(response) == (reverse("project_list"), [NOT_FOUND])
 
 
 @pytest.mark.parametrize("name", ["project_invite", "project_invitation_revoke"])
-def test_invitation_posts_of_non_member_get_404(client, make_project, make_user, name):
+def test_invitation_posts_of_non_member_are_not_found(
+    client, make_project, make_user, name, post_error
+):
     project = make_project()
     invitation = invite(project, make_user("bob"))
     client.force_login(make_user("stranger"))
     args = [project.pk] if name == "project_invite" else [project.pk, invitation.pk]
 
-    assert client.post(reverse(name, args=args)).status_code == 404
+    assert post_error(client.post(reverse(name, args=args))) == (
+        reverse("project_list"),
+        [NOT_FOUND],
+    )
 
 
 def test_project_list_links_pending_invitations_with_count(client, make_project, make_user):

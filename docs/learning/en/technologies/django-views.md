@@ -30,7 +30,7 @@ def profile_email(request):
         try:
             services.set_email(actor=request.user, email=email_form.cleaned_data["email"])
         except ValidationError as e:
-            email_form.add_error("email", e)
+            show_error(request, e, email_form)
         else:
             messages.success(request, "Email saved.")
             return redirect("profile")
@@ -39,7 +39,7 @@ def profile_email(request):
 
 - `request.user` is the signed-in user (or `AnonymousUser`), set by the authentication middleware.
 - `request.POST` holds the submitted form fields.
-- The view checks the form, calls the service, and turns a service `ValidationError` into a form error. It knows nothing about lowercase emails or verification.
+- The view checks the form, calls the service, and passes a service `ValidationError` to `show_error()` ([config/errors.py](../../../../config/errors.py)), which opens it in the error dialog. It knows nothing about lowercase emails or verification.
 
 ## Decorators
 
@@ -65,6 +65,8 @@ After a successful POST the view returns `redirect(...)` instead of rendering a 
 
 `messages.success(request, "Email saved.")` stores a one-time message in the session. The next rendered page shows it (the loop in [templates/base.html](../../../../templates/base.html)) and then it disappears. This is how a message survives the redirect.
 
+A message has a level: `success`, `error`, and others. The project shows them in two ways: success as a banner at the top, errors in a dialog over the page. The split is made by a **context processor**, a function listed in `TEMPLATES["OPTIONS"]["context_processors"]` that Django calls for every page rendered with `render(request, ...)`; the dictionary it returns is added to the template variables. `split_messages()` in [config/errors.py](../../../../config/errors.py) returns `banner_messages` and `error_messages`, so `base.html` needs no level checks.
+
 ## 404 and 403
 
 Two exceptions turn into error pages without any code in the view:
@@ -78,6 +80,27 @@ The project uses them for different situations ([projects/views.py](../../../../
 - A member who lacks a permission gets 403: they already know the project, so hiding it makes no sense.
 
 A transaction around the call is still rolled back, because the exception passes through `transaction.atomic()` before Django turns it into a response.
+
+These pages are right when a page is opened (GET). After a form or a button (POST), the project returns to the page with the error in a dialog instead; see [own middleware](#own-middleware).
+
+## Own middleware
+
+Middleware is a layer around every request ([Django project structure](django-project.md#middleware)). A middleware class gets `get_response`, the next layer, and is called with each request:
+
+```python
+class PostErrorMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        return self.get_response(request)
+
+    def process_exception(self, request, exception): ...
+```
+
+`process_exception()` is an optional hook: Django calls it when the view raises an exception. When it returns a response, Django sends that response; when it returns `None`, Django goes on as before and renders the 403, 404, or 500 page. [config/errors.py](../../../../config/errors.py) handles only `PermissionDenied` and `Http404` of POST requests: it adds an error message and redirects back. Unexpected errors keep the 500 page.
+
+Back means the page the request came from. Browsers send its address in the **`Referer`** header (spelled with one "r" since the HTTP standard of 1996). Any client can write any header, so `_return_url()` trusts it only after three checks: `url_has_allowed_host_and_scheme()` says it is this site, `resolve()` finds a view of this site for its path, and the user is still a member of the project in that path. When a form page posted to itself, such as the transition page, opening it again would fail the same way, so the user goes to its task or project page. Without a usable `Referer` the user goes to the project list.
 
 ## Custom error pages
 

@@ -5,8 +5,7 @@ Service functions for Phase 1. Each service follows the sequence in [Architectur
 ## Conventions
 
 - Services live in `<app>/services.py` and take keyword arguments; the first one is `actor`.
-- Permission failures raise `django.core.exceptions.PermissionDenied`; views return 403.
-- Invalid input or state raises `django.core.exceptions.ValidationError` with a user-facing message; views show it in the form.
+- Permission failures raise `django.core.exceptions.PermissionDenied`, and invalid input or state raises `django.core.exceptions.ValidationError` with a user-facing message; how views show them is in [Error handling](../../architecture.md#error-handling).
 - Views load projects and tasks through membership-scoped querysets first, so non-members get 404 before a service runs.
 - Every project write except `reopen_project` calls `ensure_project_writable(project)`.
 - Every service records its audit events through `audit.services.record_event()`.

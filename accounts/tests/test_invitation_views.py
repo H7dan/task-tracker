@@ -4,6 +4,7 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 
+from config.errors import NOT_FOUND
 from projects.services import invite_member
 
 pytestmark = pytest.mark.django_db
@@ -44,13 +45,13 @@ def test_accept_makes_member_and_redirects_to_project(client, make_project, make
     assert client.get(reverse("project_members", args=[project.pk])).status_code == 200
 
 
-def test_accept_of_other_users_invitation_gets_404(client, make_project, make_user):
+def test_accept_of_other_users_invitation_is_not_found(client, make_project, make_user, post_error):
     invitation = invite(make_project(), make_user("bob"))
     client.force_login(make_user("carol"))
 
     response = client.post(reverse("invitation_accept", args=[invitation.pk]))
 
-    assert response.status_code == 404
+    assert post_error(response) == (reverse("project_list"), [NOT_FOUND])
     invitation.refresh_from_db()
     assert invitation.accepted_at is None
 

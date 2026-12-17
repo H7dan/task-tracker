@@ -3,6 +3,7 @@
 import pytest
 from django.urls import reverse
 
+from config.errors import PERMISSION_DENIED
 from projects.models import MembershipRole
 from tasks.models import Task
 
@@ -74,11 +75,14 @@ def test_remove_dialog_lists_open_tasks_with_release_result(client, project, dev
     assert "Moves to To do in the development pool" in content
 
 
-def test_remove_requires_manage_members(client, project, dev, make_user, add_member):
+def test_remove_requires_manage_members(client, project, dev, make_user, add_member, post_error):
     manager = add_member(project, make_user("manager"), Role.MANAGER).user
     client.force_login(manager)
 
-    assert client.post(url("project_member_remove", project, dev.pk)).status_code == 403
+    assert post_error(client.post(url("project_member_remove", project, dev.pk))) == (
+        reverse("project_list"),
+        [PERMISSION_DENIED],
+    )
     assert client.get(url("project_member_remove", project, dev.pk)).status_code == 405
 
 
@@ -170,11 +174,16 @@ def test_owner_closes_and_reopens_through_settings(client, project):
     assert not project.is_closed
 
 
-def test_non_owner_gets_403_on_close(client, project, make_user, add_member):
+def test_non_owner_cannot_close(client, project, make_user, add_member, post_error):
     admin = add_member(project, make_user("admin"), Role.PROJECT_ADMIN).user
     client.force_login(admin)
 
-    assert client.post(url("project_close", project)).status_code == 403
+    assert post_error(client.post(url("project_close", project))) == (
+        reverse("project_list"),
+        [PERMISSION_DENIED],
+    )
+    project.refresh_from_db()
+    assert not project.is_closed
 
 
 def test_owner_transfers_ownership_through_settings(client, project, make_user, add_member):

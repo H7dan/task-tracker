@@ -1,6 +1,7 @@
 import pytest
 from django.urls import reverse
 
+from config.errors import NOT_FOUND
 from projects.models import MembershipRole
 from tasks import services
 from tasks.models import Task
@@ -48,13 +49,16 @@ def test_project_page_redirects_to_task_list(client, task):
         ("task_tester", "get", True),
     ],
 )
-def test_non_member_gets_404(client, task, make_user, name, method, with_task):
+def test_non_member_gets_404(client, task, make_user, name, method, with_task, post_error):
     client.force_login(make_user("stranger"))
     args = [task.project_id, task.pk] if with_task else [task.project_id]
 
     response = getattr(client, method)(reverse(name, args=args))
 
-    assert response.status_code == 404
+    if method == "post":
+        assert post_error(response) == (reverse("project_list"), [NOT_FOUND])
+    else:
+        assert response.status_code == 404
 
 
 def test_task_of_another_project_gets_404(client, task, make_project):

@@ -11,6 +11,7 @@
   <script src="{% static 'js/countdown.js' %}" defer></script>
   <script src="{% static 'js/confirm.js' %}" defer></script>
   <script src="{% static 'js/member-card.js' %}" defer></script>
+  <script src="{% static 'js/error-dialog.js' %}" defer></script>
 </head>
 <body>
   <nav>
@@ -55,10 +56,23 @@
     </p>
   {% endif %}
 
-  {% if messages %}
+  {# Messages are split by config.errors.split_messages: success is a banner, errors a dialog. #}
+  {% if banner_messages %}
     <ul class="messages">
-      {% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}
+      {% for message in banner_messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}
     </ul>
+  {% endif %}
+  {% if error_messages %}
+    {# Rendered open, so without JavaScript the errors stay on the page as text; #}
+    {# static/js/error-dialog.js reopens it as a modal. OK closes it without JavaScript. #}
+    <dialog id="error-dialog" class="error-dialog" open aria-label="Error">
+      <div class="dialog-body">
+        {% for message in error_messages %}<p class="error">{{ message }}</p>{% endfor %}
+        <form method="dialog" class="actions">
+          <button type="submit" class="button primary" autofocus>OK</button>
+        </form>
+      </div>
+    </dialog>
   {% endif %}
 
   <main>
