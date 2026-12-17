@@ -88,6 +88,10 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "project_list"
 LOGOUT_REDIRECT_URL = "login"
 
+# Flash messages name members and emails, so they wait in the session on the server
+# instead of a readable cookie (Architecture: Browser storage).
+MESSAGE_STORAGE = "django.contrib.messages.storage.session.SessionStorage"
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -165,6 +169,8 @@ LOGGING = {
         # propagate=False: Django's own "django" logger would print the record a second time.
         "django.request": {"handlers": ["console"], "level": "ERROR", "propagate": False},
         "django.security": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+        # runserver's request lines; through the console handler, whose filter masks URL tokens.
+        "django.server": {"handlers": ["console"], "level": "INFO", "propagate": False},
         **{app: {"handlers": ["console"], "level": "WARNING"} for app in PROJECT_APPS},
     },
 }

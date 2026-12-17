@@ -5,4 +5,6 @@
   {# It is data, not code, so a Content-Security-Policy does not block it. #}
   {{ min_password_length|json_script:"min-password-length" }}
   <script src="{% static 'js/password-hints.js' %}" defer></script>
+  {# Registration signs the new user in: forget unsent comments of whoever used this tab. #}
+  <script src="{% static 'js/transition-comment.js' %}" data-forget-all defer></script>
 {% endblock %}

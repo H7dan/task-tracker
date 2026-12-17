@@ -130,3 +130,31 @@ def test_log_records_hide_url_tokens(console_log):
     log = console_log.getvalue()
     assert "Forbidden (CSRF cookie not set.): /accounts/verify-email/***/" in log
     assert "SECRET-TOKEN" not in log
+
+
+@pytest.mark.parametrize(
+    ("url", "masked"),
+    [
+        ("/accounts/password-reset/MQ/SECRET-TOKEN/?a=1", "/accounts/password-reset/***/***/?a=1"),
+        # Without the last slash Django redirects to the URL with it, and runserver logs both.
+        ("/accounts/verify-email/SECRET-TOKEN", "/accounts/verify-email/***"),
+    ],
+)
+def test_server_request_lines_hide_url_tokens(console_log, url, masked):
+    # runserver logs each request this way (django.core.servers.basehttp.WSGIRequestHandler).
+    logging.getLogger("django.server").info('"%s" %s %s', f"GET {url} HTTP/1.1", "302", "0")
+
+    log = console_log.getvalue()
+    assert f'INFO django.server: "GET {masked} HTTP/1.1" 302 0' in log
+    assert "SECRET-TOKEN" not in log
+
+
+def test_messages_stay_on_the_server(client, make_user):
+    # The text names the user's email; it must not travel in a cookie (docs/architecture.md).
+    client.force_login(make_user(email="alice@example.com"))
+
+    response = client.post("/accounts/profile/email/resend/")
+
+    assert "messages" not in response.cookies
+    page = client.get("/accounts/profile/")
+    assert b"A confirmation link was sent to alice@example.com." in page.content

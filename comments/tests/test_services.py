@@ -168,3 +168,18 @@ def test_storage_failure_removes_stored_files_and_asks_to_retry(team, task_in, m
         add_comment(actor=team.owner, task=task, body="Hi", files=[upload(), upload("a.pdf")])
     assert stored_files(task) == []
     assert not Comment.objects.exists()
+
+
+def test_storage_failure_log_names_the_key_not_the_file(team, task_in, monkeypatch, caplog):
+    task = task_in(Status.TODO)
+
+    def fail(storage, name, content, **kwargs):
+        raise OSError("Storage is not reachable")
+
+    monkeypatch.setattr(InMemoryStorage, "save", fail)
+
+    with pytest.raises(ValidationError):
+        add_comment(actor=team.owner, task=task, body="Hi", files=[upload("Alice Smith.pdf")])
+    # File names are chosen by users and may carry personal data.
+    assert "Alice Smith" not in caplog.text
+    assert f"projects/{task.project_id}/tasks/{task.pk}/" in caplog.text

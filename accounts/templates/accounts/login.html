@@ -1,5 +1,8 @@
 {% extends "form.html" %}
+{% load static %}
 {% block form %}
   {{ block.super }}
   <p><a href="{% url 'password_reset' %}">Forgot your password?</a></p>
 {% endblock %}
+{# Forgets unsent transition comments of whoever used this tab before. #}
+{% block scripts %}<script src="{% static 'js/transition-comment.js' %}" data-forget-all defer></script>{% endblock %}

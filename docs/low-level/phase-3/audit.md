@@ -71,7 +71,7 @@ Every script is a file in `static/js/`, loaded in `<head>` with `defer` except `
 | `countdown.js`, `dialogs.js`, `confirm.js`, `member-card.js` | `base.html` | `dialogs.js` and `confirm.js` need `countdown.js` |
 | `file-limit.js`, `file-picker.js` | task, task edit, and comment form pages | `file-picker.js` after `file-limit.js` |
 | `comment-form.js` | task and comment form pages | after `file-limit.js` |
-| `transition-comment.js` | task and transition pages | — |
+| `transition-comment.js` | task and transition pages; sign-in and registration with `data-forget-all` | — |
 | `task-filter.js` | task list | — |
 | `password-hints.js` | registration | `json_script` value `min-password-length` |
 | `copy.js` | profile | — |
@@ -82,10 +82,7 @@ One stylesheet, `static/css/site.css`, with the light and dark palettes as custo
 
 ### Stored data
 
-- Browser: the keys and cookies in [Browser storage](../../architecture.md#browser-storage). Flash messages in the `messages` cookie carry member and project names, such as "Bob has been removed."
-- Database: see [Data model](../../data-model.md). Audit event `changes` keep project names and descriptions (old and new), task field values (old and new, including descriptions), status transition comments, file names, sizes, and types, invitation expiry, and user IDs. Comment bodies are never copied into events.
-- Logs: storage failures with the original file name or the storage key; unexpected errors with their URL and traceback, and CSRF failures with their URL, with URL tokens masked (step 3.1).
-- Django Admin: domain models are read-only; the user admin is Django's `UserAdmin` with the email, account code, and verification time read-only.
+Reviewed in step 3.5. The browser keeps only the keys and cookies in [Browser storage](../../architecture.md#browser-storage); one-time messages wait in the session (`MESSAGE_STORAGE` in `config/settings.py`). Logs follow [Error handling](../../architecture.md#error-handling) (`config/log_filters.py`). Database fields match [Data model](../../data-model.md); audit event `changes` keep only values that the project's members can already see, never comment bodies or secrets. Django Admin: domain models are read-only; the user admin is Django's `UserAdmin` with the email, account code, and verification time read-only.
 
 ### Checked without findings
 
@@ -96,7 +93,4 @@ One stylesheet, `static/css/site.css`, with the light and dark palettes as custo
 
 ## Findings
 
-### Step 3.5: data review
-
-- **F20. Log records contain original file names**, which users choose and may contain personal data (`_store` in `comments/services.py`).
-- **F21. Review of stored data:** audit event `changes`, flash message texts, `sessionStorage` comments, and log records against the rules in [Browser storage](../../architecture.md#browser-storage) and [Data model](../../data-model.md). Access logs of the server print full URLs, including the email verification and password reset tokens that the filter of step 3.1 masks in Django's own records: `runserver` through `django.server`, and the application server and proxy of Phase 5.
+All findings are fixed. Step 3.6 removes this file or moves what is left to [Innovations](../../innovations/README.md).

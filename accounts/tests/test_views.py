@@ -139,3 +139,11 @@ def test_password_reset_link_with_bad_token_explains_and_offers_new_one(client):
 
     assert "This link is invalid or has already been used." in content
     assert "<form" not in content.split("<main>")[1]
+
+
+@pytest.mark.parametrize("name", ["login", "register"])
+def test_sign_in_pages_forget_unsent_comments_of_the_tab(client, name):
+    # Both pages sign a user in, who may not be the one that typed the saved comments.
+    page = client.get(reverse(name)).content.decode()
+
+    assert re.search(r'<script src="[^"]*js/transition-comment\.js" data-forget-all defer>', page)

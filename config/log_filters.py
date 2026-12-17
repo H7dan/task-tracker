@@ -12,7 +12,8 @@ SECRET_URL_PARAMETERS = ("token", "uidb64")
 
 class HideUrlSecrets(logging.Filter):
     """Masks secret URL parameters in the paths that Django logs with errors and CSRF failures,
-    such as "Forbidden (...): /accounts/verify-email/<token>/"."""
+    such as "Forbidden (...): /accounts/verify-email/<token>/", and in runserver's request
+    lines, such as "GET /accounts/verify-email/<token>/ HTTP/1.1"."""
 
     def filter(self, record):
         if isinstance(record.args, tuple):
@@ -21,13 +22,31 @@ class HideUrlSecrets(logging.Filter):
 
 
 def _hide_secrets(value):
-    if not isinstance(value, str) or not value.startswith("/"):
+    if not isinstance(value, str):
         return value
-    try:
-        parameters = resolve(value).kwargs
-    except Resolver404:
-        return value
-    for name in SECRET_URL_PARAMETERS:
-        if name in parameters:
-            value = value.replace(f"/{parameters[name]}/", "/***/")
-    return value
+    # Split on single spaces, so joining them back keeps the text as it was.
+    return " ".join(_hide_path_secrets(word) for word in value.split(" "))
+
+
+def _hide_path_secrets(word):
+    if not word.startswith("/"):
+        return word
+    # A request line keeps the query string; resolve() needs the path alone.
+    path, question_mark, query = word.partition("?")
+    parameters = _url_parameters(path)
+    secrets = {parameters[name] for name in SECRET_URL_PARAMETERS if name in parameters}
+    if not secrets:
+        return word
+    segments = ["***" if segment in secrets else segment for segment in path.split("/")]
+    return "/".join(segments) + question_mark + query
+
+
+def _url_parameters(path):
+    # A path without its last slash is redirected to the one with it (APPEND_SLASH),
+    # and runserver logs both requests.
+    for candidate in (path, path + "/"):
+        try:
+            return resolve(candidate).kwargs
+        except Resolver404:
+            continue
+    return {}

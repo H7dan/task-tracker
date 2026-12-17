@@ -35,6 +35,7 @@ Russian translation: [learning/ru](../ru/README.md).
 | 3.2 | [Interface consistency](steps/3.2-interface-consistency.md) |
 | 3.3 | [Repeated logic](steps/3.3-repeated-logic.md) |
 | 3.4 | [Request contract](steps/3.4-request-contract.md) |
+| 3.5 | [Data review](steps/3.5-data-review.md) |
 
 ## Technologies
 
@@ -63,7 +64,7 @@ Detailed notes:
 - [Models and relations](technologies/django-models.md) — `ForeignKey`, `on_delete`, `TextChoices`, multi-column and conditional constraints, NULL in check constraints, `JSONField`
 - [QuerySets](technologies/django-querysets.md) — lazy queries, filtering across relations, N+1, sorting with `Case` and `nulls_last`, `Subquery` and `OuterRef`, `Prefetch` with a slice, custom QuerySets
 - [Pagination](technologies/django-pagination.md) — `Paginator`, `get_page`, stable order, page links with `querystring`
-- [Browser storage](technologies/browser-storage.md) — `localStorage`, `sessionStorage`, and cookies, why the server never trusts them, `location.replace`, an unsent comment draft, keys shared with Django Admin
+- [Browser storage](technologies/browser-storage.md) — `localStorage`, `sessionStorage`, and cookies, why the server never trusts them, `location.replace`, an unsent comment draft and forgetting it on sign-in, one-time messages in the session, keys shared with Django Admin
 - [Object storage](technologies/object-storage.md) — S3, buckets and keys, presigned URLs, `django-storages` and `boto3`, `InMemoryStorage` in tests
-- [Logging](technologies/logging.md) — loggers, levels, handlers, and filters, Django's loggers, console logs for Docker, no secrets in logs, testing logs
+- [Logging](technologies/logging.md) — loggers, levels, handlers, and filters, Django's loggers, console logs for Docker, no secrets in logs, including `runserver` request lines, testing logs
 - [File uploads](technologies/file-uploads.md) — `multipart/form-data`, `request.FILES`, several files in one field, magic bytes and containers, macros in Office files, a hidden file input with a file list built by `DataTransfer`

@@ -71,17 +71,16 @@ This table is the complete list of what the application keeps in the browser. A 
 |---|---|---|---|
 | `theme` | `localStorage` | `light` or `dark`; the system theme while unset. Django Admin shares the key and writes `auto`, `light`, or `dark`; the site reads any value other than `light` or `dark` as unset, so both follow one choice | `static/js/theme.js` |
 | `taskFilter:<project id>` | `localStorage` | The last task list filter of the project, such as `testing_pool`; opened when the list URL has no `filter` | `static/js/task-filter.js` |
-| `transitionComment:<task id>:<to status>` | `sessionStorage` | The comment typed in a status transition form, one per transition, kept until the transition is submitted | `static/js/transition-comment.js` |
+| `transitionComment:<task id>:<to status>` | `sessionStorage` | The comment typed in a status transition form, one per transition, kept until the transition is submitted; the sign-in and registration pages delete every such key, because the next user of the tab may be someone else | `static/js/transition-comment.js` |
 
 `localStorage` stays until the user clears it; `sessionStorage` ends with the browser tab.
 
-Django also sets cookies. They carry no preferences and are listed here so that everything kept in the browser is in one place; their security settings are part of [External hardening](#security-layers) (Phase 5).
+Django also sets cookies. They carry no preferences and are listed here so that everything kept in the browser is in one place; their security settings are part of [External hardening](#security-layers) (Phase 5). One-time messages, such as "Task saved." or "Bob has been removed.", name members and emails, so they wait in the session on the server until the next page shows them, not in a cookie.
 
 | Cookie | Value | Set by |
 |---|---|---|
-| `sessionid` | The session key of a signed-in user; `HttpOnly`, so scripts cannot read it | `django.contrib.sessions` |
+| `sessionid` | The session key of a signed-in user, or of a visitor with a one-time message waiting; `HttpOnly`, so scripts cannot read it | `django.contrib.sessions` |
 | `csrftoken` | The CSRF secret that every POST form must match | `CsrfViewMiddleware` |
-| `messages` | Signed one-time messages, such as "Task saved.", until the next page shows them | `django.contrib.messages` |
 
 Rules:
 
@@ -168,8 +167,8 @@ Every kind of error has one way to reach the user. Views pass service errors to 
 
 - An error dialog opens over the page by itself and closes with OK; without JavaScript the message stays on the page as text. Success messages, such as "Task saved.", are a banner at the top of the page and need no click. Django's own sign-in and password views show their errors under the form.
 - The 403 and 404 texts do not reveal whether a record exists, so a foreign project and a missing one look the same.
-- Logs go to the console (standard error), where Docker collects them: errors of `django.request` (unexpected errors), warnings of `django.security` (CSRF failures, unknown hosts), and warnings of the project's applications. Validation errors, 403, and 404 are expected and are not logged.
-- Log records carry no secrets, tokens, or passwords: a logging filter masks the tokens in logged URLs, such as email verification links.
+- Logs go to the console (standard error), where Docker collects them: errors of `django.request` (unexpected errors), warnings of `django.security` (CSRF failures, unknown hosts), warnings of the project's applications, and the request lines of the development server (`django.server`). Validation errors, 403, and 404 are expected and are not logged.
+- Log records carry no secrets, tokens, passwords, or personal data, such as emails or the original names of uploaded files: a logging filter masks the tokens in logged URLs, such as email verification links, and a failed upload is logged with its storage key. The access logs of the application server and the proxy do not keep these tokens either (Phase 5).
 
 ## Request handling
 

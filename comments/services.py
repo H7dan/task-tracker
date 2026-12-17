@@ -217,12 +217,14 @@ def _store_then_write(task, files, write):
 
 def _store(task, file):
     """Upload a file under a new key; a storage failure becomes an error the form can show."""
+    key = storage_key(task)
     try:
-        return default_storage.save(storage_key(task), file)
+        return default_storage.save(key, file)
     except Exception as error:
         # boto3 raises many error classes; any of them means the file is not stored.
-        # Logged, because the user sees only a request to try again.
-        logger.exception("Could not store file %s", file.name)
+        # Logged, because the user sees only a request to try again. The key, not the
+        # original name: users choose names, and they may carry personal data.
+        logger.exception("Could not store file %s", key)
         raise ValidationError("The files could not be saved. Please try again.") from error
 
 

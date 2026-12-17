@@ -35,6 +35,7 @@
 | 3.2 | [Единообразие интерфейса](steps/3.2-interface-consistency.md) |
 | 3.3 | [Повторяющаяся логика](steps/3.3-repeated-logic.md) |
 | 3.4 | [Контракт запросов](steps/3.4-request-contract.md) |
+| 3.5 | [Проверка данных](steps/3.5-data-review.md) |
 
 ## Технологии
 
@@ -63,7 +64,7 @@
 - [Модели и связи](technologies/django-models.md) — `ForeignKey`, `on_delete`, `TextChoices`, ограничения на несколько столбцов и с условием, NULL в check-ограничениях, `JSONField`
 - [QuerySet](technologies/django-querysets.md) — ленивые запросы, фильтрация через связи, N+1, сортировка через `Case` и `nulls_last`, `Subquery` и `OuterRef`, `Prefetch` со срезом, свои QuerySet
 - [Пагинация](technologies/django-pagination.md) — `Paginator`, `get_page`, устойчивый порядок, ссылки на страницы через `querystring`
-- [Хранилище браузера](technologies/browser-storage.md) — `localStorage`, `sessionStorage` и cookies, почему сервер им не доверяет, `location.replace`, черновик комментария, ключи, общие с Django Admin
+- [Хранилище браузера](technologies/browser-storage.md) — `localStorage`, `sessionStorage` и cookies, почему сервер им не доверяет, `location.replace`, черновик комментария и его удаление при входе, одноразовые сообщения в сессии, ключи, общие с Django Admin
 - [Объектное хранилище](technologies/object-storage.md) — S3, бакеты и ключи, presigned URL, `django-storages` и `boto3`, `InMemoryStorage` в тестах
-- [Логирование](technologies/logging.md) — логгеры, уровни, обработчики и фильтры, логгеры Django, логи в консоль для Docker, никаких секретов в логах, тесты логов
+- [Логирование](technologies/logging.md) — логгеры, уровни, обработчики и фильтры, логгеры Django, логи в консоль для Docker, никаких секретов в логах, включая строки запросов `runserver`, тесты логов
 - [Загрузка файлов](technologies/file-uploads.md) — `multipart/form-data`, `request.FILES`, несколько файлов в одном поле, магические байты и контейнеры, макросы в офисных файлах, скрытое поле выбора файлов со списком, собранным через `DataTransfer`
