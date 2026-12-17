@@ -56,7 +56,7 @@ Implemented in steps 1.5, 1.6, and 1.7. Checks, effects, and errors are in the d
 | Function | Purpose |
 |---|---|
 | `create_task(actor, project) -> Task` | Create a draft assigned to the creator |
-| `update_task(actor, task, **fields) -> Task` | Change title, description, priority, and due date; locks the task |
+| `update_task(actor, task, **fields) -> Task` | Change title, description, priority, and due date |
 | `claim_task(actor, task) -> Task` | Claim a task from the draft, development, or testing pool |
 | `set_assignee(actor, task, user: User \| None) -> Task` | Manager reassignment or sending to the pool |
 | `set_tester(actor, task, tester: User \| None) -> Task` | Select or clear the advance tester |

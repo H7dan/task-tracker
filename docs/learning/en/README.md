@@ -30,6 +30,7 @@ Russian translation: [learning/ru](../ru/README.md).
 | 2.3 | [Comment attachments](steps/2.3-comment-attachments.md) |
 | 2.4 | [Task attachments and removal](steps/2.4-task-attachments.md) |
 | 2.5 | [Compact task page](steps/2.5-compact-task-page.md) |
+| 2.6 | [Phase 2 acceptance](steps/2.6-phase-2-acceptance.md) |
 
 ## Technologies
 
@@ -54,7 +55,7 @@ Detailed notes:
 - [Authentication](technologies/django-auth.md) — password hashing, sessions, built-in auth views, reset links
 - [Signed tokens](technologies/django-signing.md) — `django.core.signing` for email verification
 - [Sending email](technologies/django-email.md) — backends, `transaction.on_commit`, email in tests
-- [Transactions and row locks](technologies/django-transactions.md) — `atomic`, savepoints, `IntegrityError`, `select_for_update` and `of`, a joined row locked on purpose, lock order, a row the query does not find yet, one lock for a whole project, testing a race
+- [Transactions and row locks](technologies/django-transactions.md) — `atomic`, savepoints, `IntegrityError`, `select_for_update` and `of`, a joined row locked on purpose, lock order, a row the query does not find yet, one lock for a whole project and why not a lock service, testing a race
 - [Models and relations](technologies/django-models.md) — `ForeignKey`, `on_delete`, `TextChoices`, multi-column and conditional constraints, NULL in check constraints, `JSONField`
 - [QuerySets](technologies/django-querysets.md) — lazy queries, filtering across relations, N+1, sorting with `Case` and `nulls_last`, `Subquery` and `OuterRef`, `Prefetch` with a slice, custom QuerySets
 - [Pagination](technologies/django-pagination.md) — `Paginator`, `get_page`, stable order

@@ -34,7 +34,7 @@ Ownership is not a role; the current owner is recorded on the project. Only the 
 - transfer ownership to another active project administrator;
 - close and reopen the project.
 
-The owner must remain an active member with the `project_admin` role. The owner cannot be removed, frozen, leave the project, or lose `project_admin` until ownership is transferred.
+The owner must remain an active member with the `project_admin` role. The owner cannot be removed, leave the project, or lose `project_admin` until ownership is transferred.
 
 ## Project administrator
 
@@ -44,7 +44,6 @@ The project administrator manages the project, not its tasks. The administrator 
 - invite participants and revoke pending invitations;
 - remove participants (see [Member removal and leaving](#member-removal-and-leaving));
 - assign and revoke project roles, including their own;
-- resolve frozen memberships: reactivate, remove, or reassign tasks blocked by a frozen member (Phase 3);
 - remove comment and task attachments (Phase 2);
 - view the complete project audit log.
 
@@ -62,7 +61,7 @@ The manager can:
 - claim drafts from the draft pool;
 - reopen a Closed task to Draft.
 
-The manager cannot create tasks, manage memberships or roles, or reassign tasks blocked by a frozen membership.
+The manager cannot create tasks or manage memberships or roles.
 
 ## Task creator
 
@@ -99,22 +98,6 @@ Testers do not edit task fields.
 ## Observer or client
 
 The observer role grants nothing beyond the baseline. It makes a client's or stakeholder's participation explicit in the member list.
-
-## Company roles (Phase 3)
-
-Company membership is optional and limited to one active company per user.
-
-The **company owner** can invite and remove employees, assign and revoke the company-administrator role, create company projects, select employees and assign their project roles during project creation, transfer ownership to another active employee, close and reopen the company, and view the complete company audit log. The owner must remain an active company administrator until ownership is transferred.
-
-A **company administrator** can invite and remove employees except the owner, create company projects, select employees and their project roles during project creation, and view the complete company audit log.
-
-A **company employee** appears in the employee directory and can be selected for company projects. An employee can view company audit events that affect them and can leave the company.
-
-Company roles never grant project access. Every project still requires an explicit project membership.
-
-Removing an employee from a company, or an employee leaving it, freezes their memberships in projects associated with that company. It is rejected while the employee owns such a project. Personal projects and projects of other companies are not affected.
-
-A frozen member keeps roles and assignments but has no project access. Tasks where the frozen member is the `assignee` cannot change status until a project administrator reactivates the membership or reassigns the task. The administrator can also remove the frozen membership, which follows [Member removal and leaving](#member-removal-and-leaving).
 
 ## Task fields
 
@@ -228,7 +211,7 @@ A released task is marked with the previous assignee and the reason on its page 
 ## Task visibility
 
 - Every active project member can view every task in the project.
-- Frozen and removed members cannot access the project.
+- Removed members cannot access the project.
 - The task list opens with the `My tasks` filter: active tasks where the user is the `assignee`, `developer`, or `tester`.
 - Other filters: all tasks, draft pool, development pool, testing pool, and completed tasks.
 - The draft pool contains unassigned `Draft` tasks. The development pool contains unassigned `To do` and `Rework` tasks. The testing pool contains unassigned `Ready for testing` tasks. Pools are queries, not separate storage.
@@ -236,6 +219,6 @@ A released task is marked with the previous assignee and the reason on its page 
 - Completed tasks are `Production` and `Closed`.
 - Filters change only the displayed list and never grant or restrict access.
 
-## Closed companies and projects
+## Closed projects
 
-A closed project, or any project of a closed company (Phase 3), remains readable to its active members. Every other write is rejected: invitations, memberships, roles, settings, tasks, comments, and attachments. Only the owner's reopening and the audit events for closing and reopening are allowed. Closing changes no memberships, roles, assignments, tasks, comments, or files.
+A closed project remains readable to its active members. Every other write is rejected: invitations, memberships, roles, settings, tasks, comments, and attachments. Only the owner's reopening and the audit events for closing and reopening are allowed. Closing changes no memberships, roles, assignments, tasks, comments, or files.

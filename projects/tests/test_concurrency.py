@@ -6,15 +6,18 @@ the test in one rolled-back transaction, so the threads can see each other's row
 
 import threading
 import time
+from types import SimpleNamespace
 
 import pytest
 from django.core.exceptions import ValidationError
 from django.db import connection
 
+from audit.models import AuditEvent
 from projects import services
 from projects.models import MembershipRole
 
 Role = MembershipRole.Role
+EventType = AuditEvent.EventType
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -43,6 +46,41 @@ def run_together(func, times):
     for thread in threads:
         thread.join()
     return results
+
+
+def write_during(monkeypatch, module, write, project_change):
+    """Run a write and, a moment later, a project change such as closing or a removal.
+
+    The write pauses in its closed-project check, after its permission checks: the widest
+    window for the project change to commit unnoticed. Only the first call pauses, so the
+    project change, which may run the same check, is not slowed.
+    """
+    real_check = module.ensure_project_writable
+    paused = threading.Event()
+
+    def slow_check(project):
+        if not paused.is_set():
+            paused.set()
+            time.sleep(0.3)
+        real_check(project)
+
+    monkeypatch.setattr(module, "ensure_project_writable", slow_check)
+
+    def delayed_change():
+        time.sleep(0.1)
+        return project_change()
+
+    calls = iter([write, delayed_change])
+    return run_together(lambda: next(calls)(), 2)
+
+
+def events_after(event_type):
+    """Event types recorded after event_type, or [] when it was not recorded.
+
+    Writes to one project run one at a time, so insert order is commit order.
+    """
+    events = list(AuditEvent.objects.order_by("pk").values_list("event_type", flat=True))
+    return events[events.index(event_type) + 1 :] if event_type in events else []
 
 
 def test_invitation_accepted_twice_at_once_creates_one_membership(
@@ -141,3 +179,89 @@ def test_transfer_during_admin_loss_keeps_an_owner_who_is_an_admin(
 
     project.refresh_from_db()
     assert real_has_role(project.owner, project, Role.PROJECT_ADMIN)
+
+
+@pytest.fixture
+def scene(make_project, make_user, add_member):
+    """A project with an administrator, a developer, and a pending invitation."""
+    project = make_project()
+    owner = project.owner
+    admin = add_member(project, make_user("admin"), Role.PROJECT_ADMIN)
+    dev = add_member(project, make_user("dev"), Role.DEVELOPER)
+    bob, carol = make_user("bob"), make_user("carol")
+    invitation = services.invite_member(actor=owner, project=project, account_code=bob.account_code)
+    return SimpleNamespace(
+        project=project,
+        owner=owner,
+        admin=admin,
+        dev=dev,
+        bob=bob,
+        carol=carol,
+        invitation=invitation,
+    )
+
+
+PROJECT_WRITES = {
+    "update_project": lambda s: services.update_project(
+        actor=s.owner, project=s.project, name="Renamed", description=""
+    ),
+    "invite_member": lambda s: services.invite_member(
+        actor=s.owner, project=s.project, account_code=s.carol.account_code
+    ),
+    "revoke_invitation": lambda s: services.revoke_invitation(
+        actor=s.owner, invitation=s.invitation
+    ),
+    "accept_invitation": lambda s: services.accept_invitation(actor=s.bob, invitation=s.invitation),
+    "assign_role": lambda s: services.assign_role(
+        actor=s.owner, membership=s.dev, role=Role.TESTER
+    ),
+    "revoke_role": lambda s: services.revoke_role(
+        actor=s.owner, membership=s.dev, role=Role.DEVELOPER
+    ),
+    "remove_member": lambda s: services.remove_member(actor=s.owner, membership=s.dev),
+    "leave_project": lambda s: services.leave_project(actor=s.dev.user, project=s.project),
+    "transfer_ownership": lambda s: services.transfer_ownership(
+        actor=s.owner, project=s.project, new_owner=s.admin.user
+    ),
+}
+
+
+@pytest.mark.parametrize("write", PROJECT_WRITES.values(), ids=PROJECT_WRITES.keys())
+def test_project_write_during_closing_lands_before_it(scene, monkeypatch, write):
+    write_during(
+        monkeypatch,
+        services,
+        lambda: write(scene),
+        lambda: services.close_project(actor=scene.owner, project=scene.project),
+    )
+
+    # The write committed first, or the closed project rejected it. Closing itself may fail:
+    # after a transfer the former owner cannot close.
+    assert events_after(EventType.PROJECT_CLOSED) == []
+
+
+# Writes by the administrator who is being removed at the same moment.
+ADMIN_WRITES = {
+    "invite_member": lambda s: services.invite_member(
+        actor=s.admin.user, project=s.project, account_code=s.carol.account_code
+    ),
+    "revoke_invitation": lambda s: services.revoke_invitation(
+        actor=s.admin.user, invitation=s.invitation
+    ),
+    "assign_role": lambda s: services.assign_role(
+        actor=s.admin.user, membership=s.dev, role=Role.TESTER
+    ),
+}
+
+
+@pytest.mark.parametrize("write", ADMIN_WRITES.values(), ids=ADMIN_WRITES.keys())
+def test_admin_write_during_their_removal_lands_before_it(scene, monkeypatch, write):
+    write_during(
+        monkeypatch,
+        services,
+        lambda: write(scene),
+        lambda: services.remove_member(actor=scene.owner, membership=scene.admin),
+    )
+
+    # The write committed first, or the removed admin was refused.
+    assert events_after(EventType.MEMBERSHIP_REMOVED) == []

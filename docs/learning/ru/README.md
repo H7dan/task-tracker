@@ -30,6 +30,7 @@
 | 2.3 | [Файлы в комментариях](steps/2.3-comment-attachments.md) |
 | 2.4 | [Файлы задачи и их удаление](steps/2.4-task-attachments.md) |
 | 2.5 | [Компактная страница задачи](steps/2.5-compact-task-page.md) |
+| 2.6 | [Приёмка Фазы 2](steps/2.6-phase-2-acceptance.md) |
 
 ## Технологии
 
@@ -54,7 +55,7 @@
 - [Аутентификация](technologies/django-auth.md) — хеширование паролей, сессии, встроенные представления, ссылки сброса
 - [Подписанные токены](technologies/django-signing.md) — `django.core.signing` для подтверждения email
 - [Отправка писем](technologies/django-email.md) — бэкенды, `transaction.on_commit`, письма в тестах
-- [Транзакции и блокировки строк](technologies/django-transactions.md) — `atomic`, savepoint, `IntegrityError`, `select_for_update` и `of`, намеренная блокировка присоединённой строки, порядок блокировок, строка, которую запрос пока не находит, одна блокировка на весь проект, тест гонки
+- [Транзакции и блокировки строк](technologies/django-transactions.md) — `atomic`, savepoint, `IntegrityError`, `select_for_update` и `of`, намеренная блокировка присоединённой строки, порядок блокировок, строка, которую запрос пока не находит, одна блокировка на весь проект и почему не сервис блокировок, тест гонки
 - [Модели и связи](technologies/django-models.md) — `ForeignKey`, `on_delete`, `TextChoices`, ограничения на несколько столбцов и с условием, NULL в check-ограничениях, `JSONField`
 - [QuerySet](technologies/django-querysets.md) — ленивые запросы, фильтрация через связи, N+1, сортировка через `Case` и `nulls_last`, `Subquery` и `OuterRef`, `Prefetch` со срезом, свои QuerySet
 - [Пагинация](technologies/django-pagination.md) — `Paginator`, `get_page`, устойчивый порядок

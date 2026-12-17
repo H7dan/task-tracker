@@ -16,8 +16,6 @@ Implemented in steps 1.1, 1.2, and 1.9: extends `AbstractUser` with `email` (not
 
 Implemented in steps 1.3 and 1.9: `Project` with the `is_closed` property, `ProjectMembership` with the `active` and `removed` statuses and the member `number` (migration `0003` numbered existing memberships in `id` order), the unique `(project, user)` and `(project, number)` pairs, the status and `removed_at` check constraint, and the `(project, status)` index, and `MembershipRole` with the six roles and the unique `(membership, role)` pair. Field types and constraints are in [projects/models.py](../../../projects/models.py).
 
-The `company` field (Phase 3) and the `frozen` status with `frozen_at` (Phase 3) are added later.
-
 ## projects.ProjectInvitation
 
 Implemented in step 1.4: the fields, the `one_open_project_invitation` partial unique constraint, the `project_invitation_not_accepted_and_revoked` check constraint, the `(user, expires_at)` index, and the `is_open` and `is_pending` properties. Field types and constraints are in [projects/models.py](../../../projects/models.py).
@@ -29,8 +27,6 @@ Implemented in step 1.5: the fields, the `Status` and `Priority` choices, the `A
 ## audit.AuditEvent
 
 Implemented in steps 1.3 and 1.5: the model with the `task` field and its `(task, created_at)` index, the full Phase 1 `EventType` catalog, the append-only `save()` and `delete()`, and the `AuditEventQuerySet` that blocks `update()`, `bulk_update()`, and `delete()`. Field types and indexes are in [audit/models.py](../../../audit/models.py).
-
-In Phase 3, `project` becomes nullable, `company` is added, and a check constraint requires exactly one of them.
 
 ### Phase 1 event types
 

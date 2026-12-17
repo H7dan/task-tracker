@@ -6,13 +6,14 @@ from django.core.exceptions import ValidationError
 from audit.models import AuditEvent
 from projects import services as project_services
 from projects.models import MembershipRole
-from projects.tests.test_concurrency import run_together
+from projects.tests.test_concurrency import events_after, run_together, write_during
 from tasks import services
 from tasks.models import Task
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
 Role = MembershipRole.Role
+EventType = AuditEvent.EventType
 
 
 def test_draft_claimed_twice_at_once_gets_one_assignee(
@@ -147,7 +148,9 @@ def test_finalize_during_removal_leaves_no_developer(dev_in, monkeypatch):
     )
 
     task.refresh_from_db()
-    assert (task.assignee, task.developer) == (None, None)
+    # Either order is valid: the removal released the task in To do, or it went first and
+    # the finalization was refused, leaving the draft with its creator.
+    assert membership.user not in (task.assignee, task.developer)
 
 
 def test_reopen_during_role_revocation_leaves_no_draft_on_the_member(
@@ -169,3 +172,56 @@ def test_reopen_during_role_revocation_leaves_no_draft_on_the_member(
 
     task.refresh_from_db()
     assert task.assignee is None
+
+
+@pytest.fixture
+def scene(team, task_in):
+    """The team with a draft of the creator and an unassigned To do created by the creator."""
+    team.draft = task_in("draft", assignee=team.creator)
+    team.todo = task_in("todo")
+    return team
+
+
+TASK_WRITES = {
+    "create_task": lambda s: services.create_task(actor=s.creator, project=s.project),
+    "update_task": lambda s: services.update_task(actor=s.creator, task=s.todo, title="New"),
+    "claim_task": lambda s: services.claim_task(actor=s.dev, task=s.todo),
+    "set_assignee": lambda s: services.set_assignee(actor=s.manager, task=s.todo, user=s.dev),
+    "set_tester": lambda s: services.set_tester(actor=s.manager, task=s.todo, tester=s.tester),
+    "transition_task_status": lambda s: services.transition_task_status(
+        actor=s.creator, task=s.draft, to_status="todo", comment="Ready"
+    ),
+}
+
+
+@pytest.mark.parametrize("write", TASK_WRITES.values(), ids=TASK_WRITES.keys())
+def test_task_write_during_project_closing_lands_before_it(scene, monkeypatch, write):
+    write_during(
+        monkeypatch,
+        services,
+        lambda: write(scene),
+        lambda: project_services.close_project(actor=scene.owner, project=scene.project),
+    )
+
+    assert events_after(EventType.PROJECT_CLOSED) == []
+
+
+# Writes by the task creator who is being removed at the same moment. update_task edits
+# a task the creator made but is not assigned to, so the release does not lock it.
+CREATOR_WRITES = {key: TASK_WRITES[key] for key in ("create_task", "update_task")}
+
+
+@pytest.mark.parametrize("write", CREATOR_WRITES.values(), ids=CREATOR_WRITES.keys())
+def test_creator_write_during_their_removal_lands_before_it(scene, monkeypatch, write):
+    write_during(
+        monkeypatch,
+        services,
+        lambda: write(scene),
+        lambda: project_services.remove_member(
+            actor=scene.owner, membership=scene.creator_membership
+        ),
+    )
+
+    # A draft created first was released by the removal; nothing came after it.
+    assert events_after(EventType.MEMBERSHIP_REMOVED) == []
+    assert not Task.objects.filter(assignee=scene.creator).exists()

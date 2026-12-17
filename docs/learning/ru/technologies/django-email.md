@@ -21,7 +21,7 @@ send_mail("Confirm your email", body, None, [user.email])
 |---|---|---|
 | `console.EmailBackend` | Печатаются в терминале `runserver` | Разработка |
 | `locmem.EmailBackend` | Список Python `django.core.mail.outbox` | Тесты (включается автоматически) |
-| SMTP | Настоящий почтовый провайдер | Продакшен (Phase 4) |
+| SMTP | Настоящий почтовый провайдер | Продакшен (Phase 3) |
 
 ## Отправка после commit
 

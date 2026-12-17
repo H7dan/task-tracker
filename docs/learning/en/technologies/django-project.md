@@ -49,7 +49,7 @@ Values that differ between machines come from environment variables ([Settings f
 
 Middleware is a chain of layers around every request. Going in, each layer can inspect or reject the request; going out, each can modify the response. Order matters: `AuthenticationMiddleware` needs the session, so it comes after `SessionMiddleware`.
 
-- `SecurityMiddleware` — security headers and HTTPS redirects (configured in Phase 4);
+- `SecurityMiddleware` — security headers and HTTPS redirects (configured in Phase 3);
 - `SessionMiddleware` — loads the session from the cookie;
 - `CsrfViewMiddleware` — rejects form submissions without a valid CSRF token, which protects against requests forged by other sites;
 - `AuthenticationMiddleware` — sets `request.user`;

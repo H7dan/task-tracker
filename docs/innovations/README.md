@@ -28,8 +28,9 @@ Needed soon after the core works.
 - **Reassignment reasons.** Should a manager's reassignment require a reason and notify the previous assignee? Depends on notifications.
 - **Per-project task numbers** such as `PRJ-12` instead of the global `Task #<id>`.
 - **Password recovery without a verified email.** Today a Django system administrator sets a new password ([Requirements](../requirements.md#users-and-accounts)); is a self-service or project-administrator process needed?
-- **Grace period for leaving** a project or company, such as 3 days, before access ends. Requires scheduled background jobs.
+- **Grace period for leaving** a project, such as 3 days, before access ends. Requires scheduled background jobs.
 - **Client notifications.** Do clients need email notifications about task progress?
+- **Company servers.** Companies were dropped from the MVP: a company is better served by its own server with a private task tracker than by shared hosting. If the idea returns, a company means a self-hosted installation for one organization. What does it need beyond today's projects: single sign-on, one administrator for all projects, an employee directory?
 - **Subtasks and dependencies.**
 - **Task boards and analytics.**
 - **Custom roles and statuses.**

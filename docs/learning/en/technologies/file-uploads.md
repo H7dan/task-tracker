@@ -48,7 +48,7 @@ Office files can carry VBA macros, programs that run when the document opens. In
 
 ## Size limits
 
-`MAX_FILE_SIZE` is checked with `file.size` after Django has received the file. Django itself does not limit the size of file parts, so a huge upload is fully read before it is rejected. Production adds a request size limit at the reverse proxy, which rejects the request before Django sees it (step 4.3).
+`MAX_FILE_SIZE` is checked with `file.size` after Django has received the file. Django itself does not limit the size of file parts, so a huge upload is fully read before it is rejected. Production adds a request size limit at the reverse proxy, which rejects the request before Django sees it (step 3.3).
 
 ## Choosing files in the browser
 

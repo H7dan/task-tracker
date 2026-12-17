@@ -185,16 +185,6 @@ def test_transition_rejected_in_closed_project(team, task_in):
         transition(task, team.dev, Status.IN_PROGRESS)
 
 
-def test_transition_rejected_when_assignee_is_not_active(team, task_in):
-    task = task_in(Status.IN_PROGRESS, team.dev, team.dev)
-    team.dev_membership.status = "removed"
-    team.dev_membership.removed_at = timezone.now()
-    team.dev_membership.save()
-
-    with pytest.raises(ValidationError):
-        transition(task, team.manager, Status.CLOSED)
-
-
 def test_transition_rolls_back_when_audit_fails(team, task_in, monkeypatch):
     task = task_in(Status.TODO, team.dev, team.dev)
 

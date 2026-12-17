@@ -21,7 +21,7 @@ A **backend** decides where a message actually goes. Django 6.1 configures it wi
 |---|---|---|
 | `console.EmailBackend` | Printed in the `runserver` terminal | Development |
 | `locmem.EmailBackend` | A Python list `django.core.mail.outbox` | Tests (switched on automatically) |
-| SMTP | A real mail provider | Production (Phase 4) |
+| SMTP | A real mail provider | Production (Phase 3) |
 
 ## Sending after commit
 

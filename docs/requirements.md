@@ -54,17 +54,9 @@ A project-based task manager for managers, developers, testers, administrators, 
 - Comments cannot be edited or deleted in the MVP. Project administrators can remove attachments, and the editors of a draft can remove its task attachments.
 - File links are temporary and are issued only to project members.
 
-## Companies (Phase 3)
-
-- A user can create a company or join one by invitation; a user belongs to at most one company at a time.
-- Company owners and administrators manage employees and create company projects, choosing which employees join each project.
-- Company membership never grants project access by itself.
-- Removing an employee, or an employee leaving, freezes their access to the company's projects until each project administrator decides what to do.
-- The owner can transfer ownership and can close or reopen the company. A closed company and its projects are read-only.
-
 ## Audit logs
 
-Important changes are recorded in company and project audit logs that cannot be edited. Administrators see the full log; other members see a limited part. The [event catalog](data-model.md#event-catalog) and [access rules](data-model.md#audit-log-access) are defined in Data model.
+Important changes are recorded in project audit logs that cannot be edited. Administrators see the full log; other members see a limited part. The [event catalog](data-model.md#event-catalog) and [access rules](data-model.md#audit-log-access) are defined in Data model.
 
 ## Deferred features
 

@@ -1,6 +1,6 @@
 # Implementation Phases
 
-The MVP is delivered in four phases. Each phase produces a working application and builds on the previous one without redesigning it.
+The MVP is delivered in three phases. Each phase produces a working application and builds on the previous one without redesigning it.
 
 ## Steps
 
@@ -23,7 +23,7 @@ Steps are started with the `/step` command in Claude Code (`.claude/commands/ste
 
 ## Phase 1: Core
 
-Accounts, personal projects, and the complete task workflow.
+Accounts, projects, and the complete task workflow.
 
 - Registration with login and password, sign-in, profile, optional email with verification, and password reset.
 - Account codes, project invitations, and the pending invitations page.
@@ -76,31 +76,7 @@ Low-level documentation: [Phase 2](low-level/phase-2/).
 | 2.5 | Compact task page: fields on the left and the description on the right, the status history in a collapsible panel closed by default, and a compact comment form with a paperclip button for files and the Add comment button inside the text area, so comments get more room. Chosen files are shown with a × to take them back before sending, and the comment text area grows with its text. Task files move to the edit page of a draft and are shown under the description; the draft's editors add and remove them, and a file removed from a draft leaves no row. The Attachments section and its upload URL are removed. File links open in a new tab |
 | 2.6 | Phase 2 acceptance; Phase 1 services adopt the project lock rule from [Transactions and locking](architecture.md#transactions-and-locking), including whether `_lock_memberships` in `tasks/services.py` is still needed, with concurrency tests for writes during project closing and member removal |
 
-## Phase 3: Companies
-
-- Companies, employee memberships, company invitations, and the employee directory.
-- Company projects with selected employees.
-- Employee removal and leaving with frozen project memberships, and their resolution by project administrators.
-- Company ownership transfer, closing, and reopening.
-- Company audit log.
-
-**Done when:** company rules from [Roles and task workflow](roles-and-workflow.md#company-roles-phase-3) are covered by tests and Phase 1 projects keep working unchanged.
-
-### Phase 3 steps (preliminary)
-
-Refined when the Phase 3 low-level documentation is written.
-
-| Step | Scope |
-|---|---|
-| 3.0 | Low-level documentation for Phase 3; decide the companies open questions |
-| 3.1 | Companies, employee memberships, administrator roles, permission helpers, and audit events |
-| 3.2 | Company invitations and the employee directory |
-| 3.3 | Company projects with selected employees |
-| 3.4 | Employee removal and leaving with frozen project memberships and their resolution |
-| 3.5 | Company ownership transfer, closing and reopening, the company audit log, and Phase 1 regression tests |
-| 3.6 | Phase 3 acceptance |
-
-## Phase 4: Release preparation
+## Phase 3: Release preparation
 
 - External security hardening listed in [Architecture](architecture.md#security-layers).
 - Production email provider and sender domain.
@@ -108,14 +84,14 @@ Refined when the Phase 3 low-level documentation is written.
 
 **Done when:** the application runs in production with real email and storage, and the hardening checklist is complete.
 
-### Phase 4 steps (preliminary)
+### Phase 3 steps (preliminary)
 
-Refined before Phase 4 starts. Deployment tools are chosen in step 4.0.
+Refined before Phase 3 starts. Deployment tools are chosen in step 3.0.
 
 | Step | Scope |
 |---|---|
-| 4.0 | Choose deployment tools and hosting; record the choices in [Architecture](architecture.md) |
-| 4.1 | Hardening: sign-in and registration rate limiting, account-code lookup throttling, security headers, cookie settings, and dependency audit |
-| 4.2 | Production email provider and sender domain with SPF and DKIM records |
-| 4.3 | Deployment: production settings, reverse proxy with a request body size limit for uploads (5 files of 10 MB), HTTPS, environment configuration, and backups |
-| 4.4 | Phase 4 acceptance: run the hardening checklist and fix the findings |
+| 3.0 | Choose deployment tools and hosting; record the choices in [Architecture](architecture.md) |
+| 3.1 | Hardening: sign-in and registration rate limiting, account-code lookup throttling, security headers, cookie settings, and dependency audit |
+| 3.2 | Production email provider and sender domain with SPF and DKIM records |
+| 3.3 | Deployment: production settings, reverse proxy with a request body size limit for uploads (5 files of 10 MB), HTTPS, environment configuration, and backups |
+| 3.4 | Phase 3 acceptance: run the hardening checklist and fix the findings |

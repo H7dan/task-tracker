@@ -1,9 +1,19 @@
-"""Permission checks shared by project, task, and later services."""
+"""Permission checks and the project lock shared by project, task, and comment services."""
 
 from django.core.exceptions import PermissionDenied, ValidationError
 
-from .models import MembershipRole, ProjectMembership
+from .models import MembershipRole, Project, ProjectMembership
 from .permissions import ROLE_PERMISSIONS
+
+
+def lock_project(project):
+    """Lock the project row and return it fresh; the first step of every write in a project.
+
+    Writes to one project then run one at a time, so no write slips past closing or
+    a member's removal (docs/architecture.md, Transactions and locking). Rows read after
+    it are current. Call it inside transaction.atomic, before any other lock.
+    """
+    return Project.objects.select_for_update().get(pk=project.pk)
 
 
 def get_active_membership(user, project):

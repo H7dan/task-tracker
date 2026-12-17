@@ -10,7 +10,6 @@ from django.utils import timezone
 from audit.models import AuditEvent
 from audit.services import record_event
 from projects.access import ensure_project_writable, get_active_membership, member_permissions
-from projects.models import Project
 from tasks.access import can_edit_task
 from tasks.models import Task
 from tasks.services import lock_task, update_task
@@ -98,7 +97,7 @@ def add_task_attachments(actor, task, files, **fields):
 
 @transaction.atomic
 def _create_task_attachments(actor, task, files, mime_types, keys, fields):
-    task = _lock_project_and_task(task)
+    task = lock_task(task)
     if not can_edit_task(actor, task, member_permissions(actor, task.project)):
         raise PermissionDenied
     ensure_project_writable(task.project)
@@ -145,7 +144,7 @@ def remove_attachment(actor, attachment):
     task = attachment.task if model is TaskAttachment else attachment.comment.task
     # Lock order: the project, the task (queues removal with a transition to Closed),
     # then the attachment (queues two removals of the same file).
-    task = _lock_project_and_task(task)
+    task = lock_task(task)
     project = task.project
     # None when another request has already removed the file from a draft.
     attachment = model.objects.select_for_update().filter(pk=attachment.pk).first()
@@ -183,21 +182,9 @@ def remove_attachment(actor, attachment):
     transaction.on_commit(lambda: delete_files([key]))
 
 
-def _lock_project_and_task(task):
-    """Lock the project, then the task; returns the locked task with its locked project.
-
-    The project lock queues the write with project closing and member removal; the task
-    lock, with a transition (to Closed, or out of Draft).
-    """
-    project = Project.objects.select_for_update().get(pk=task.project_id)
-    task = lock_task(task)
-    task.project = project
-    return task
-
-
 def _lock_for_member_write(actor, task):
     """Lock the project and the task, and check that the actor may comment on the task."""
-    task = _lock_project_and_task(task)
+    task = lock_task(task)
     project = task.project
     if get_active_membership(actor, project) is None:
         raise PermissionDenied

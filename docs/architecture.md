@@ -15,7 +15,6 @@ The MVP is a Django monolith with server-rendered pages and PostgreSQL. Authenti
 | `tasks` | Tasks, assignment, pools, status transitions, task lists and filters | 1 |
 | `audit` | `AuditEvent`, event recording, audit-log querysets | 1 |
 | `comments` | Comments, comment and task attachments, upload validation, file access | 2 |
-| `companies` | Companies, employee memberships, company invitations, employee directory, freezing, company permission checks | 3 |
 
 The custom user model must exist before the first migration.
 
@@ -76,7 +75,7 @@ This table is the complete list of what the application keeps in the browser. A 
 
 `localStorage` stays until the user clears it; `sessionStorage` ends with the browser tab.
 
-Django also sets cookies. They carry no preferences and are listed here so that everything kept in the browser is in one place; their security settings are part of [External hardening](#security-layers) (Phase 4).
+Django also sets cookies. They carry no preferences and are listed here so that everything kept in the browser is in one place; their security settings are part of [External hardening](#security-layers) (Phase 3).
 
 | Cookie | Value | Set by |
 |---|---|---|
@@ -128,21 +127,20 @@ Each service runs this sequence inside `transaction.atomic()`:
 
 1. Load and lock the coordination rows with `select_for_update()`.
 2. Load the actor's permissions.
-3. Run contextual checks, including the closed-scope check.
+3. Run contextual checks, including the closed-project check.
 4. Perform the change.
 5. Record the audit event.
 
 A failed check rolls back everything.
 
-Every write inside a project first locks the project row, then the coordination rows listed below. Writes to one project therefore run one at a time, and no write can slip past project closing or a member's removal, which lock the same row; writes to different projects do not wait for each other. Comments follow this rule from Phase 2; Phase 1 services adopt it in [step 2.6](phases.md#phase-2-steps).
+Every write inside a project starts with `lock_project()` in [projects/access.py](../projects/access.py), or with `lock_task()` in [tasks/services.py](../tasks/services.py), which locks the project and then the task. Writes to one project therefore run one at a time: none can slip past project closing or a member's removal, a user joining a task is never missed by the release of a member who is being removed, and members who join at the same moment get different [member numbers](data-model.md#projectmembership). Writes to different projects do not wait for each other. A new service that writes inside a project calls one of the two functions first and needs no other lock to stay safe from these races.
 
-Coordination rows:
+After the project, a service locks the rows it changes, always in this order, so locks cannot deadlock:
 
-- the memberships of the users who may join the task, then the task, for claiming, assignment, and status changes; a user joining a task is not yet among the member's tasks that a release locks, so only the shared membership lock keeps a removal or role revocation from missing that task;
-- the invitation, the invitee, and then the project for invitation acceptance; the project lock gives a new member the next free [member number](data-model.md#projectmembership);
-- the project or company for ownership transfer, closing, and reopening;
-- the task, after the project, for adding comments and attachments, so a concurrent transition to `Closed` cannot slip between the check and the write (Phase 2); the task and then the attachment, after the project, for its removal, which also queues it with a transition to `Closed` and with a second removal of the same file (Phase 2);
-- the membership together with its project, then the member's active tasks, for removal, leaving, and role revocation; the fixed order prevents deadlocks with concurrent status changes, and the project lock keeps ownership transfer from choosing a member who is losing `project_admin` at the same moment.
+- the task, for task changes and for adding comments and attachments (Phase 2);
+- the task and then the attachment, for removing an attachment, so a second removal of the same file waits and sees it removed (Phase 2);
+- the invitation, for its revocation and acceptance;
+- the membership, then the member's active tasks, for removal, leaving, and role revocation.
 
 ## Services
 
@@ -153,7 +151,6 @@ Services are grouped by application. Exact signatures for each phase are defined
 - **tasks**: create a draft; update task fields; set the assignee or the advance tester; claim from a pool; transition status through `transition_task_status()`; release a member's tasks.
 - **audit**: record an event; return the events visible to a user.
 - **comments** (Phase 2): add a comment with attachments; add a task attachment; validate an upload; remove an attachment; return a file URL.
-- **companies** (Phase 3): create a company; invite, accept, remove, and leave; change administrator roles; transfer ownership; close and reopen; create a company project with selected employees; resolve frozen memberships.
 
 All status changes go through `transition_task_status()`, and all assignment changes go through `set_assignee()` or the transition that performs them.
 
@@ -174,7 +171,7 @@ Runtime application logs are separate and never shown to users.
 - upload validation and presigned file URLs;
 - no secrets in audit events, templates, or the repository.
 
-**External hardening** is completed before release (Phase 4): sign-in and registration rate limiting, account-code lookup throttling, security headers, HTTPS and cookie settings, dependency audit, and backups.
+**External hardening** is completed before release (Phase 3): sign-in and registration rate limiting, account-code lookup throttling, security headers, HTTPS and cookie settings, dependency audit, and backups.
 
 Antivirus scanning is deferred; see [Innovations](innovations/README.md).
 
@@ -194,5 +191,4 @@ Automated tests focus on rules whose failure would leak data or corrupt state:
 - audit events created atomically with each change, and audit-log access;
 - concurrent claiming, invitation acceptance, and status transitions, and a user joining a task during their removal or role revocation;
 - email verification, re-verification after an email change, and password reset limited to verified emails;
-- upload limits and validation (Phase 2);
-- company membership, freezing, and closing rules (Phase 3).
+- upload limits and validation (Phase 2).

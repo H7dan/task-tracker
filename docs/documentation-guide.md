@@ -20,7 +20,7 @@ Each rule is written in exactly one document. Other documents link to it instead
 | Document | Owns |
 |---|---|
 | [Requirements](requirements.md) | Product purpose, user-facing behavior, scope |
-| [Roles and task workflow](roles-and-workflow.md) | Roles, permissions, task field editing, statuses, transitions, default comments, assignment, member removal, task release, visibility, list sorting, closed scopes |
+| [Roles and task workflow](roles-and-workflow.md) | Roles, permissions, task field editing, statuses, transitions, default comments, assignment, member removal, task release, visibility, list sorting, closed projects |
 | [Data model](data-model.md) | Entities, fields, constraints, limits and expiration periods, indexes, audit event catalog, audit-log access |
 | [Architecture](architecture.md) | Applications, layers, development environment and versions, infrastructure, browser storage, permission enforcement, transactions, services overview, security layers, testing priorities |
 | [Implementation phases](phases.md) | Delivery order, phase scope, phase completion criteria |

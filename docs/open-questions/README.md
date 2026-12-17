@@ -4,10 +4,6 @@ This is the only place for undecided questions about MVP features. Questions are
 
 Phase 1 questions were decided or moved to Innovations in its acceptance step; Phase 2 questions, in its documentation step.
 
-## Release (Phase 4, can wait)
+## Release (Phase 3, can wait)
 
 - Does keeping interface preferences in browser storage ([Browser storage](../architecture.md#browser-storage)) need a consent notice under the ePrivacy rules?
-
-## Companies (Phase 3)
-
-- Can a personal project be converted into a company project?

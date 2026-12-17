@@ -26,7 +26,7 @@ In a template:
 ## Who serves them
 
 - In development, `runserver` serves static files itself while `DEBUG=True`; the `django.contrib.staticfiles` app does this.
-- In production Django does not serve them. `manage.py collectstatic` copies every static file into one folder, and the web server or a package such as WhiteNoise sends them. This is set up in Phase 4.
+- In production Django does not serve them. `manage.py collectstatic` copies every static file into one folder, and the web server or a package such as WhiteNoise sends them. This is set up in Phase 3.
 
 If the browser shows an old style after a CSS change, reload the page without the cache: `Ctrl+F5`.
 

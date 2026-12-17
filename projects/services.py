@@ -15,13 +15,12 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts.models import User
 from accounts.services import find_user_by_account_code
 from audit.models import AuditEvent
 from audit.services import record_event
 from tasks.services import release_member_tasks
 
-from .access import ensure_project_writable, has_role, require_permission
+from .access import ensure_project_writable, has_role, lock_project, require_permission
 from .models import MembershipRole, Project, ProjectInvitation, ProjectMembership
 from .selectors import member_directory, role_holders
 
@@ -71,6 +70,7 @@ def update_project(actor, project, name, description):
     nothing when no field changed. Raises ValidationError for a closed project or
     an invalid name.
     """
+    project = lock_project(project)
     require_permission(actor, project, "project.edit_settings")
     ensure_project_writable(project)
 
@@ -92,20 +92,25 @@ def update_project(actor, project, name, description):
     return project
 
 
-def _locked_memberships():
-    """Memberships locked together with their project row, for role changes and membership end.
+def _lock_membership(membership):
+    """Lock the project, then the membership; returns the current membership.
 
-    Without of=, FOR UPDATE also locks the joined project row. That is deliberate: it makes
-    ownership transfer, which locks the project, wait for a member losing project_admin, and
+    The project lock makes ownership transfer wait for a member losing project_admin, and
     the other way round, so the owner is never a removed member or a non-administrator.
     """
-    return ProjectMembership.objects.select_for_update().select_related("project", "user")
+    project = lock_project(membership.project)
+    membership = (
+        ProjectMembership.objects.select_for_update(of=("self",))
+        .select_related("user")
+        .get(pk=membership.pk)
+    )
+    membership.project = project
+    return membership
 
 
 def _lock_membership_for_role_change(actor, membership, role):
     """Shared start of assign_role and revoke_role: lock, permission, and state checks."""
-    # Concurrent role changes, removal, and ownership transfer run one at a time.
-    membership = _locked_memberships().get(pk=membership.pk)
+    membership = _lock_membership(membership)
     project = membership.project
     require_permission(actor, project, "project.manage_roles")
     ensure_project_writable(project)
@@ -173,6 +178,7 @@ def invite_member(actor, project, account_code):
     active account has the code, the user is already an active member or has a
     pending invitation, or the project is closed.
     """
+    project = lock_project(project)
     require_permission(actor, project, "project.manage_members")
     ensure_project_writable(project)
     user = find_user_by_account_code(account_code)
@@ -207,7 +213,8 @@ def invite_member(actor, project, account_code):
                 project=project, user=user, invited_by=actor, expires_at=now + INVITATION_LIFETIME
             )
     except IntegrityError:
-        # Another request created an open invitation after the check above.
+        # Unreachable while every invitation is created under the project lock; the
+        # constraint stays the last line of defense.
         raise ValidationError(ALREADY_INVITED) from None
     record_event(
         EventType.INVITATION_CREATED,
@@ -226,12 +233,12 @@ def revoke_invitation(actor, invitation):
 
     Raises ValidationError when the invitation is not pending or the project is closed.
     """
+    project = lock_project(invitation.project)
     invitation = (
-        ProjectInvitation.objects.select_for_update()
-        .select_related("project", "user")
+        ProjectInvitation.objects.select_for_update(of=("self",))
+        .select_related("user")
         .get(pk=invitation.pk)
     )
-    project = invitation.project
     require_permission(actor, project, "project.manage_members")
     ensure_project_writable(project)
     if not invitation.is_pending:
@@ -257,16 +264,14 @@ def accept_invitation(actor, invitation):
     invitation belongs to another user, and ValidationError when it is not pending
     or the project is closed.
     """
-    # Lock order: invitation, then invitee. A second acceptance of the same
-    # invitation waits here and then sees accepted_at already set.
+    # The project lock makes concurrent joins take member numbers one at a time, and
+    # a second acceptance of the same invitation wait and then see accepted_at set.
+    project = lock_project(invitation.project)
     invitation = ProjectInvitation.objects.select_for_update().get(pk=invitation.pk)
-    actor = User.objects.select_for_update().get(pk=actor.pk)
     if invitation.user_id != actor.pk:
         raise PermissionDenied
     if not invitation.is_pending:
         raise ValidationError("This invitation is no longer valid.")
-    # The project lock makes concurrent joins take member numbers one at a time.
-    project = Project.objects.select_for_update().get(pk=invitation.project_id)
     ensure_project_writable(project)
 
     now = timezone.now()
@@ -315,7 +320,7 @@ def next_member_number(project):
 
 def _lock_project_as_owner(actor, project):
     """Shared start of the owner actions: lock the project and check ownership."""
-    project = Project.objects.select_for_update().get(pk=project.pk)
+    project = lock_project(project)
     if project.owner_id != actor.pk:
         raise PermissionDenied
     return project
@@ -401,7 +406,7 @@ def remove_member(actor, membership):
     Returns the released tasks. Raises ValidationError for the owner, an inactive
     membership, or a closed project.
     """
-    membership = _locked_memberships().get(pk=membership.pk)
+    membership = _lock_membership(membership)
     require_permission(actor, membership.project, "project.manage_members")
     ensure_project_writable(membership.project)
     return _end_membership(actor, membership, EventType.MEMBERSHIP_REMOVED, "removed")
@@ -414,14 +419,16 @@ def leave_project(actor, project):
     Returns the released tasks. Raises PermissionDenied for a non-member, and
     ValidationError for the owner or a closed project.
     """
+    project = lock_project(project)
     membership = (
-        _locked_memberships()
+        ProjectMembership.objects.select_for_update(of=("self",))
+        .select_related("user")
         .filter(project=project, user=actor, status=ProjectMembership.Status.ACTIVE)
         .first()
     )
     if membership is None:
         raise PermissionDenied
-    project = membership.project
+    membership.project = project
     ensure_project_writable(project)
     released = _end_membership(actor, membership, EventType.MEMBERSHIP_LEFT, "left")
 
