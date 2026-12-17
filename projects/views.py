@@ -13,22 +13,10 @@ from tasks.selectors import member_open_tasks, open_tasks_by_member
 from tasks.services import release_plan
 
 from . import services
-from .access import get_active_membership, get_permissions, require_permission
+from .access import member_permissions, require_permission
 from .forms import InviteForm, ProjectForm, RolesForm, TransferForm
 from .models import ProjectMembership
-from .selectors import member_directory, member_projects, pending_invitations
-
-POOL_NAMES = {
-    Task.Status.DRAFT: "draft pool",
-    Task.Status.TODO: "development pool",
-    Task.Status.REWORK: "development pool",
-    Task.Status.READY_FOR_TESTING: "testing pool",
-}
-
-
-def _get_project(request, project_id):
-    # 404, not 403, for non-members: the project's existence is not revealed.
-    return get_object_or_404(member_projects(request.user), pk=project_id)
+from .selectors import get_member_project, member_directory, member_projects, pending_invitations
 
 
 @login_required
@@ -63,14 +51,14 @@ def project_create(request):
 
 @login_required
 def project_detail(request, project_id):
-    project = _get_project(request, project_id)
+    project = get_member_project(request.user, project_id)
     return redirect("task_list", project.pk)
 
 
 @login_required
 @require_http_methods(["GET", "POST"])
 def project_settings(request, project_id):
-    project = _get_project(request, project_id)
+    project = get_member_project(request.user, project_id)
     if request.method == "GET":
         # The service checks POST; GET is checked here so the page is not shown at all.
         require_permission(request.user, project, "project.edit_settings")
@@ -93,7 +81,7 @@ def project_settings(request, project_id):
 
 def _owner_action(request, project_id, service, done):
     """POST handler of close, reopen, and transfer: call the service, report, go to settings."""
-    project = _get_project(request, project_id)
+    project = get_member_project(request.user, project_id)
     try:
         service(project)
     except ValidationError as e:
@@ -143,7 +131,7 @@ def _release_result(task, plan):
     """What the release does to the task, in words, for the confirmation pages."""
     if "assignee" in plan:
         status = plan.get("status", task.status)
-        pool = POOL_NAMES[status]
+        pool = Task.POOL_NAMES[Task.STATUS_POOLS[status]].lower()
         if "status" in plan:
             return f"Moves to {Task.Status(status).label} in the {pool}"
         return f"Goes to the {pool}"
@@ -167,7 +155,7 @@ def _release_dialog(dialog_id, button, title, action, tasks, user):
 @require_POST
 def project_member_remove(request, project_id, membership_id):
     # Confirmed in a dialog on the members page that lists the member's open tasks.
-    project = _get_project(request, project_id)
+    project = get_member_project(request.user, project_id)
     membership = get_object_or_404(
         project.memberships.select_related("user"),
         pk=membership_id,
@@ -187,7 +175,7 @@ def project_member_remove(request, project_id, membership_id):
 @require_POST
 def project_leave(request, project_id):
     # Confirmed in a dialog on the members page that lists the actor's open tasks.
-    project = _get_project(request, project_id)
+    project = get_member_project(request.user, project_id)
     try:
         services.leave_project(actor=request.user, project=project)
     except ValidationError as e:
@@ -199,8 +187,8 @@ def project_leave(request, project_id):
 
 @login_required
 def project_members(request, project_id):
-    project = _get_project(request, project_id)
-    permissions = get_permissions(get_active_membership(request.user, project))
+    project = get_member_project(request.user, project_id)
+    permissions = member_permissions(request.user, project)
     can_manage_roles = "project.manage_roles" in permissions and not project.is_closed
     memberships = (
         project.memberships.filter(status=ProjectMembership.Status.ACTIVE)
@@ -262,7 +250,7 @@ def project_members(request, project_id):
 @login_required
 def member_card(request, project_id, number):
     """Profile card of a member, active or former; member-card.js shows it in a dialog."""
-    project = _get_project(request, project_id)
+    project = get_member_project(request.user, project_id)
     members = member_directory(project)
     membership = next((m for m in members.values() if m.number == number), None)
     if membership is None:
@@ -277,7 +265,7 @@ def member_card(request, project_id, number):
 @login_required
 @require_POST
 def project_member_roles(request, project_id, membership_id):
-    project = _get_project(request, project_id)
+    project = get_member_project(request.user, project_id)
     membership = get_object_or_404(project.memberships, pk=membership_id)
     form = RolesForm(request.POST)
     if not form.is_valid():
@@ -304,7 +292,7 @@ def project_member_roles(request, project_id, membership_id):
 @login_required
 @require_POST
 def project_invite(request, project_id):
-    project = _get_project(request, project_id)
+    project = get_member_project(request.user, project_id)
     form = InviteForm(request.POST)
     if not form.is_valid():
         messages.error(request, "Enter an account code.")
@@ -324,7 +312,7 @@ def project_invite(request, project_id):
 @login_required
 @require_POST
 def project_invitation_revoke(request, project_id, invitation_id):
-    project = _get_project(request, project_id)
+    project = get_member_project(request.user, project_id)
     invitation = get_object_or_404(project.invitations, pk=invitation_id)
     try:
         services.revoke_invitation(actor=request.user, invitation=invitation)

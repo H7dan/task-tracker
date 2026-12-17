@@ -1,13 +1,13 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from config.errors import show_error
-from projects.selectors import member_projects
-from tasks.selectors import project_tasks
+from projects.selectors import get_member_project
+from tasks.selectors import get_member_task
 
 from . import services
 from .access import can_comment
@@ -21,9 +21,7 @@ from .storage import attachment_url
 @require_http_methods(["GET", "POST"])
 def comment_create(request, project_id, task_id):
     """The comment form as a page: the task page posts here, errors are shown here."""
-    # 404 for non-members and for a task of another project, as on the task pages.
-    project = get_object_or_404(member_projects(request.user), pk=project_id)
-    task = get_object_or_404(project_tasks(request.user, project), pk=task_id)
+    project, task = get_member_task(request.user, project_id, task_id)
     form = CommentForm(request.POST, request.FILES) if request.method == "POST" else CommentForm()
     if request.method == "POST" and form.is_valid():
         try:
@@ -52,7 +50,7 @@ def comment_create(request, project_id, task_id):
 def attachment_open(request, project_id, kind, attachment_id):
     """Redirect a member to a short-lived presigned URL; pages link here, never to storage."""
     # Reading a file is allowed in a closed project and on a Closed task.
-    project = get_object_or_404(member_projects(request.user), pk=project_id)
+    project = get_member_project(request.user, project_id)
     attachment = project_attachment(request.user, project, kind, attachment_id)
     return redirect(attachment_url(attachment))
 
@@ -61,7 +59,7 @@ def attachment_open(request, project_id, kind, attachment_id):
 @require_POST
 def attachment_remove(request, project_id, kind, attachment_id):
     """Remove a file from the task page and return to where the file was shown."""
-    project = get_object_or_404(member_projects(request.user), pk=project_id)
+    project = get_member_project(request.user, project_id)
     # A removed file is found too, so a second click gets a message instead of a 404.
     attachment = project_attachment(
         request.user, project, kind, attachment_id, include_removed=True

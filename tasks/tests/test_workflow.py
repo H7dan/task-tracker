@@ -609,3 +609,12 @@ def test_set_tester_requires_task_assign(team, task_in):
 
     with pytest.raises(PermissionDenied):
         services.set_tester(actor=team.dev, task=task, tester=team.tester)
+
+
+def test_missing_role_error_names_member_label_and_role_label(team, task_in):
+    task = task_in(Status.TODO, team.dev, team.dev)
+
+    # A member without a name is shown as "Member N", the role by its label (step 3.3).
+    label = f"Member {team.tester_membership.number}"
+    with pytest.raises(ValidationError, match=f"{label} does not have the Developer role"):
+        services.set_assignee(actor=team.manager, task=task, user=team.tester)

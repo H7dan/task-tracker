@@ -20,6 +20,7 @@ from projects.access import (
     require_permission,
 )
 from projects.models import MembershipRole
+from projects.selectors import member_label
 
 from .access import (
     ASSIGN_STATUSES,
@@ -68,7 +69,10 @@ def _for_json(value):
 
 def _require_role(user, project, role):
     if not has_role(user, project, role):
-        raise ValidationError(f"{user} is not an active {role} of this project.")
+        role_label = Role(role).label
+        raise ValidationError(
+            f"{member_label(project, user)} does not have the {role_label} role in this project."
+        )
 
 
 def _record_assignment(actor, task, reason, previous, new, **extra):

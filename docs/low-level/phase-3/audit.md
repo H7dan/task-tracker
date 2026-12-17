@@ -8,7 +8,7 @@ The rules the findings are fixed against live in [Error handling](../../architec
 
 ### URLs
 
-Methods are the ones the view accepts today; **any** means no method is declared. Access follows the legend of [Phase 1 pages](../phase-1/pages.md). Every POST form carries a CSRF token.
+Methods are the ones the view accepts today; **any** means no method is declared. Access follows the legend of [Phase 1 pages](../phase-1/pages.md). Every POST form carries a CSRF token. Views load the URL's project with `get_member_project()` and its task with `get_member_task()`, so a non-member gets 404.
 
 | URL | View | Methods | Access check | Input |
 |---|---|---|---|---|
@@ -95,15 +95,6 @@ One stylesheet, `static/css/site.css`, with the light and dark palettes as custo
 - `verify_email` changes nothing on GET.
 
 ## Findings
-
-### Step 3.3: repeated logic
-
-- **F11. Project and task loading** (`_get_project`, `_get_task`) is repeated in the views of `tasks`, `projects`, `comments`, and `audit`.
-- **F12. The pool of each status** is written in five places: `tasks/_assignee.html`, `POOL_NAMES` in `projects/views.py`, `filter_tasks` and `FILTERS` in `tasks/selectors.py`, and `claim_permission` in `tasks/access.py`.
-- **F13. Two ways to load permissions:** `member_permissions()` and `get_permissions(get_active_membership())` in `project_members` and `audit/selectors.py`.
-- **F14. The status history query** is in `tasks/views.py` instead of a selector.
-- **F15. Service error texts contradict [Requirements](../../requirements.md#users-and-accounts).** They show users through `User.__str__` ("Unnamed user") instead of the member label, and roles by code (`project_admin`) instead of their label: `tasks/services.py` (`_require_role`), `projects/services.py` (`assign_role`, `revoke_role`, `invite_member`).
-- **F16. Sign-in leads to the profile.** `LOGIN_REDIRECT_URL` was set before projects existed; by the user's decision sign-in leads to the project list, registration still to the profile.
 
 ### Step 3.4: request contract
 

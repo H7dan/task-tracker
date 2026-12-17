@@ -19,7 +19,7 @@ All state-changing actions use POST with CSRF protection. Lists are paginated by
 |---|---|---|
 | `/accounts/register/` | Public | Login and password form; on success signs the user in and redirects to the profile. While typing, the browser shows password length, digits-only, and match problems and blocks submission until they are fixed; the server repeats every check |
 | `/accounts/verify-email/<token>/` | Public | GET shows a Confirm button and changes nothing, because mail scanners open links automatically; POST confirms the email and redirects to the profile |
-| `/accounts/login/` | Public | Django `LoginView` |
+| `/accounts/login/` | Public | Django `LoginView`; on success redirects to the project list, or to `next` |
 | `/accounts/logout/` | User | POST only |
 | `/accounts/password-reset/…` | Public | Django built-in reset views with a form limited to verified emails; always answers with the same message |
 | `/accounts/password-change/…` | User | Django built-in change views |

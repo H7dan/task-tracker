@@ -1,9 +1,9 @@
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import render
 
 from projects.access import member_permissions
-from projects.selectors import member_directory, member_projects
+from projects.selectors import get_member_project, member_directory
 
 from .descriptions import EVENT_LABELS, describe
 from .selectors import project_events_visible_to
@@ -13,8 +13,7 @@ PAGE_SIZE = 50
 
 @login_required
 def audit_log(request, project_id):
-    # 404, not 403, for non-members: the project's existence is not revealed.
-    project = get_object_or_404(member_projects(request.user), pk=project_id)
+    project = get_member_project(request.user, project_id)
     events = project_events_visible_to(request.user, project).select_related(
         "actor", "affected_user", "task"
     )

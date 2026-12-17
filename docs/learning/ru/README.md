@@ -33,6 +33,7 @@
 | 2.6 | [Приёмка Фазы 2](steps/2.6-phase-2-acceptance.md) |
 | 3.1 | [Контракт ошибок](steps/3.1-error-contract.md) |
 | 3.2 | [Единообразие интерфейса](steps/3.2-interface-consistency.md) |
+| 3.3 | [Повторяющаяся логика](steps/3.3-repeated-logic.md) |
 
 ## Технологии
 

@@ -2,6 +2,7 @@
 
 from collections import Counter
 
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from accounts.models import User
@@ -14,6 +15,11 @@ def member_projects(user):
     return Project.objects.filter(
         memberships__user=user, memberships__status=ProjectMembership.Status.ACTIVE
     )
+
+
+def get_member_project(user, project_id):
+    """The project of a URL; 404, not 403, for non-members, so its existence is not revealed."""
+    return get_object_or_404(member_projects(user), pk=project_id)
 
 
 def pending_invitations(user=None, project=None):
@@ -55,3 +61,9 @@ def member_directory(project):
         else:
             membership.label = name
     return {m.user_id: m for m in memberships}
+
+
+def member_label(project, user):
+    """The user's label in the project, for messages about one member; "This user" outside it."""
+    membership = member_directory(project).get(user.pk)
+    return membership.label if membership else "This user"

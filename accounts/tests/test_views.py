@@ -26,6 +26,15 @@ def test_registration_signs_user_in_and_redirects_to_profile(client):
     assert client.get(reverse("profile")).context["user"].username == "alice"
 
 
+def test_sign_in_redirects_to_project_list(client):
+    make_user("alice")
+
+    response = client.post(reverse("login"), {"username": "alice", "password": PASSWORD})
+
+    assert response.status_code == 302
+    assert response.url == reverse("project_list")
+
+
 def test_registration_shows_service_errors_in_form(client):
     make_user("alice")
     response = client.post(

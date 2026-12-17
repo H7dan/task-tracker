@@ -85,7 +85,7 @@ AUTH_USER_MODEL = "accounts.User"
 
 # Projects do not exist yet (step 1.3), so users land on their profile.
 LOGIN_URL = "login"
-LOGIN_REDIRECT_URL = "profile"
+LOGIN_REDIRECT_URL = "project_list"
 LOGOUT_REDIRECT_URL = "login"
 
 AUTH_PASSWORD_VALIDATORS = [

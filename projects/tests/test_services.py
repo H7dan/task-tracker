@@ -182,6 +182,18 @@ def test_revoke_role_rejects_role_not_held(make_project, make_user, add_member):
         services.revoke_role(actor=project.owner, membership=membership, role=Role.DEVELOPER)
 
 
+def test_role_errors_name_member_label_and_role_label(make_project, make_user, add_member):
+    project = make_project()
+    unnamed = add_member(project, make_user("bob"), Role.DEVELOPER)
+    named = add_member(project, make_user("carol", first_name="Carol"))
+
+    label = f"Member {unnamed.number}"
+    with pytest.raises(ValidationError, match=f"{label} already has the Developer role"):
+        services.assign_role(actor=project.owner, membership=unnamed, role=Role.DEVELOPER)
+    with pytest.raises(ValidationError, match="Carol does not have the Project Admin role"):
+        services.revoke_role(actor=project.owner, membership=named, role=Role.PROJECT_ADMIN)
+
+
 def test_owner_cannot_lose_project_admin(make_project):
     project = make_project()
     membership = project.memberships.get()
@@ -252,6 +264,16 @@ def test_invite_member_rejects_active_member(make_project, make_user, add_member
 
     with pytest.raises(ValidationError, match="already a member"):
         services.invite_member(actor=project.owner, project=project, account_code=bob.account_code)
+
+
+def test_invite_member_names_active_member_by_member_label(make_project, make_user, add_member):
+    project = make_project()
+    membership = add_member(project, make_user("bob"))
+
+    with pytest.raises(ValidationError, match=f"Member {membership.number} is already a member"):
+        services.invite_member(
+            actor=project.owner, project=project, account_code=membership.user.account_code
+        )
 
 
 def test_invite_member_rejects_second_pending_invitation(make_project, make_user):

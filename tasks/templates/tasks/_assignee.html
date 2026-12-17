@@ -1,2 +1,2 @@
 {# Who acts next, or the pool an unassigned task waits in. #}{% load members %}
-{% if task.assignee %}{% member task.assignee %}{% elif task.status == "draft" %}<span class="muted">Draft pool</span>{% elif task.status == "todo" or task.status == "rework" %}<span class="muted">Development pool</span>{% elif task.status == "ready_for_testing" %}<span class="muted">Testing pool</span>{% else %}—{% endif %}
+{% if task.assignee %}{% member task.assignee %}{% elif task.pool_name %}<span class="muted">{{ task.pool_name }}</span>{% else %}—{% endif %}

@@ -48,16 +48,18 @@ def can_edit_task(user, task, permissions):
     return "task.edit_own" in permissions and is_own
 
 
+CLAIM_PERMISSIONS = {
+    "draft_pool": "task.claim_draft",
+    "development_pool": "task.claim_development",
+    "testing_pool": "task.claim_testing",
+}
+
+
 def claim_permission(task):
     """The code needed to claim the task, or None when it is not in a pool."""
     if task.assignee_id is not None:
         return None
-    return {
-        Status.DRAFT: "task.claim_draft",
-        Status.TODO: "task.claim_development",
-        Status.REWORK: "task.claim_development",
-        Status.READY_FOR_TESTING: "task.claim_testing",
-    }.get(task.status)
+    return CLAIM_PERMISSIONS.get(Task.STATUS_POOLS.get(task.status))
 
 
 def can_transition(user, task, to_status, permissions):

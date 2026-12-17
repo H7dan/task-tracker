@@ -22,7 +22,7 @@ from tasks.services import release_member_tasks
 
 from .access import ensure_project_writable, has_role, lock_project, require_permission
 from .models import MembershipRole, Project, ProjectInvitation, ProjectMembership
-from .selectors import member_directory, role_holders
+from .selectors import member_directory, member_label, role_holders
 
 Role = MembershipRole.Role
 EventType = AuditEvent.EventType
@@ -130,7 +130,8 @@ def assign_role(actor, membership, role):
     """
     membership = _lock_membership_for_role_change(actor, membership, role)
     if membership.roles.filter(role=role).exists():
-        raise ValidationError(f"{membership.user} already has the {role} role.")
+        label = member_label(membership.project, membership.user)
+        raise ValidationError(f"{label} already has the {Role(role).label} role.")
     membership.roles.create(role=role)
     record_event(
         EventType.ROLE_ASSIGNED,
@@ -156,7 +157,8 @@ def revoke_role(actor, membership, role):
         raise ValidationError("The owner keeps the project administrator role.")
     deleted, _ = membership.roles.filter(role=role).delete()
     if not deleted:
-        raise ValidationError(f"{membership.user} does not have the {role} role.")
+        label = member_label(membership.project, membership.user)
+        raise ValidationError(f"{label} does not have the {Role(role).label} role.")
     released = release_member_tasks(actor=actor, membership=membership, cause="role_revoked")
     record_event(
         EventType.ROLE_REVOKED,
@@ -185,7 +187,7 @@ def invite_member(actor, project, account_code):
     if user is None:
         raise ValidationError("No account has this code.")
     if project.memberships.filter(user=user, status=ProjectMembership.Status.ACTIVE).exists():
-        raise ValidationError(f"{user} is already a member of the project.")
+        raise ValidationError(f"{member_label(project, user)} is already a member of the project.")
 
     now = timezone.now()
     open_invitations = project.invitations.filter(

@@ -3,18 +3,17 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.http import Http404
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
 
-from audit.models import AuditEvent
 from comments.access import can_change_task_files, can_comment, can_remove_attachments
 from comments.forms import CommentForm, TaskAttachmentForm
 from comments.selectors import task_attachments, task_comments
 from comments.services import add_task_attachments
 from config.errors import show_error
 from projects.access import member_permissions, require_permission
-from projects.selectors import member_directory, member_projects
+from projects.selectors import get_member_project, member_directory
 
 from . import services
 from .access import (
@@ -34,9 +33,11 @@ from .selectors import (
     FILTERS,
     SORTS,
     filter_tasks,
+    get_member_task,
     project_tasks,
     release_marker,
     sort_tasks,
+    status_history,
     with_release_marker,
 )
 
@@ -53,18 +54,6 @@ COLUMNS = [
 ]
 
 
-def _get_project(request, project_id):
-    # 404, not 403, for non-members: the project's existence is not revealed.
-    return get_object_or_404(member_projects(request.user), pk=project_id)
-
-
-def _get_task(request, project_id, task_id):
-    project = _get_project(request, project_id)
-    # Scoped to the project in the URL, so a task ID from another project is a 404.
-    task = get_object_or_404(project_tasks(request.user, project), pk=task_id)
-    return project, task
-
-
 def _sort_headers(sort):
     """Column headers: a click sorts by the column, a second click reverses the order."""
     headers = []
@@ -76,7 +65,7 @@ def _sort_headers(sort):
 
 @login_required
 def task_list(request, project_id):
-    project = _get_project(request, project_id)
+    project = get_member_project(request.user, project_id)
     # Unknown values fall back to the defaults: the URL may come from an old bookmark.
     current_filter = request.GET.get("filter")
     if current_filter not in FILTERS:
@@ -118,31 +107,13 @@ def task_list(request, project_id):
 @login_required
 @require_POST
 def task_create(request, project_id):
-    project = _get_project(request, project_id)
+    project = get_member_project(request.user, project_id)
     try:
         task = services.create_task(actor=request.user, project=project)
     except ValidationError as e:
         show_error(request, e)
         return redirect("task_list", project.pk)
     return redirect("task_edit", project.pk, task.pk)
-
-
-def _status_history(task):
-    """Status changes of the task from audit events, oldest first."""
-    label = dict(Task.Status.choices)
-    events = AuditEvent.objects.filter(
-        task=task, event_type=AuditEvent.EventType.TASK_STATUS_CHANGED
-    ).select_related("actor")
-    return [
-        {
-            "event": event,
-            "from_status": event.changes["from_status"],
-            "to_status": event.changes["to_status"],
-            "from": label[event.changes["from_status"]],
-            "to": label[event.changes["to_status"]],
-        }
-        for event in events.order_by("created_at", "pk")
-    ]
 
 
 def _comment_key(task, to_status):
@@ -200,7 +171,7 @@ def _action_dialogs(request, project, task, permissions):
 
 @login_required
 def task_detail(request, project_id, task_id):
-    project, task = _get_task(request, project_id, task_id)
+    project, task = get_member_task(request.user, project_id, task_id)
     permissions = member_permissions(request.user, project)
     writable = not project.is_closed
     context = {
@@ -211,7 +182,7 @@ def task_detail(request, project_id, task_id):
         and can_edit_task(request.user, task, permissions),
         "can_claim": writable and claim_permission(task) in permissions,
         "dialogs": _action_dialogs(request, project, task, permissions),
-        "history": _status_history(task),
+        "history": status_history(task),
         "release": release_marker(task),
         "members": member_directory(project),
         "comments": task_comments(task),
@@ -229,7 +200,7 @@ def task_detail(request, project_id, task_id):
 @login_required
 @require_http_methods(["GET", "POST"])
 def task_edit(request, project_id, task_id):
-    project, task = _get_task(request, project_id, task_id)
+    project, task = get_member_task(request.user, project_id, task_id)
     permissions = member_permissions(request.user, project)
     # Files belong to the draft: only its editors get the file input; later files go
     # into comments. Files posted for another task are never read.
@@ -272,7 +243,7 @@ def task_edit(request, project_id, task_id):
 @login_required
 @require_POST
 def task_claim(request, project_id, task_id):
-    project, task = _get_task(request, project_id, task_id)
+    project, task = get_member_task(request.user, project_id, task_id)
     try:
         services.claim_task(actor=request.user, task=task)
     except ValidationError as e:
@@ -285,7 +256,7 @@ def task_claim(request, project_id, task_id):
 @login_required
 @require_http_methods(["GET", "POST"])
 def task_transition(request, project_id, task_id, to_status):
-    project, task = _get_task(request, project_id, task_id)
+    project, task = get_member_task(request.user, project_id, task_id)
     if (task.status, to_status) not in TRANSITIONS:
         raise Http404
     permissions = member_permissions(request.user, project)
@@ -324,7 +295,7 @@ def task_transition(request, project_id, task_id, to_status):
 
 def _participant_form(request, project_id, task_id, form_class, service, field, title):
     """GET shows the form, POST calls the service; shared by the assign and tester pages."""
-    project, task = _get_task(request, project_id, task_id)
+    project, task = get_member_task(request.user, project_id, task_id)
     require_permission(request.user, project, "task.assign")
     form = form_class(request.POST if request.method == "POST" else None, task=task)
     if request.method == "POST" and form.is_valid():

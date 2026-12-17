@@ -34,6 +34,19 @@ class Task(models.Model):
     DEVELOPMENT_STATUSES = {Status.TODO, Status.IN_PROGRESS, Status.REWORK}
     TESTING_STATUSES = {Status.READY_FOR_TESTING, Status.TESTING}
     COMPLETED_STATUSES = {Status.PRODUCTION, Status.CLOSED}
+    # The pool an unassigned task waits in, by status (docs/roles-and-workflow.md).
+    # Pool keys double as the task list filter keys.
+    STATUS_POOLS = {
+        Status.DRAFT: "draft_pool",
+        Status.TODO: "development_pool",
+        Status.REWORK: "development_pool",
+        Status.READY_FOR_TESTING: "testing_pool",
+    }
+    POOL_NAMES = {
+        "draft_pool": "Draft pool",
+        "development_pool": "Development pool",
+        "testing_pool": "Testing pool",
+    }
 
     project = models.ForeignKey(Project, models.PROTECT, related_name="tasks")
     # Titles are optional: a task without one is shown as display_name.
@@ -129,3 +142,9 @@ class Task(models.Model):
     @property
     def display_name(self):
         return self.title or f"Task #{self.pk}"
+
+    @property
+    def pool_name(self):
+        """The pool the task waits in; None when it has an assignee or its status has no pool."""
+        pool = self.STATUS_POOLS.get(self.status)
+        return self.POOL_NAMES[pool] if pool and self.assignee_id is None else None

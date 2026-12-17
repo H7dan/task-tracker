@@ -18,11 +18,11 @@ The registration view calls `login()` right after `register_user()`, so a new us
 
 ```python
 LOGIN_URL = "login"  # where @login_required sends anonymous users
-LOGIN_REDIRECT_URL = "profile"  # where LoginView goes after success without ?next=
+LOGIN_REDIRECT_URL = "project_list"  # where LoginView goes after success without ?next=
 LOGOUT_REDIRECT_URL = "login"
 ```
 
-Values are URL names, not paths. The profile is a temporary landing page until projects exist.
+Values are URL names, not paths. Until projects existed the profile was the landing page; since step 3.3 sign-in leads to the project list, while registration still redirects to the profile on its own, so the new user adds an email.
 
 ## Built-in views
 

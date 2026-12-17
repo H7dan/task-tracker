@@ -33,6 +33,7 @@ Russian translation: [learning/ru](../ru/README.md).
 | 2.6 | [Phase 2 acceptance](steps/2.6-phase-2-acceptance.md) |
 | 3.1 | [Error contract](steps/3.1-error-contract.md) |
 | 3.2 | [Interface consistency](steps/3.2-interface-consistency.md) |
+| 3.3 | [Repeated logic](steps/3.3-repeated-logic.md) |
 
 ## Technologies
 

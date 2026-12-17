@@ -2,9 +2,11 @@
 
 from django.db.models import Case, F, OuterRef, Prefetch, Q, Subquery, Value, When
 from django.db.models.functions import NullIf
+from django.shortcuts import get_object_or_404
 
 from audit.models import AuditEvent
 from projects.models import ProjectMembership
+from projects.selectors import get_member_project
 
 from .access import claim_permission
 from .models import Task
@@ -27,6 +29,12 @@ def project_tasks(user, project):
         project__memberships__user=user,
         project__memberships__status=ProjectMembership.Status.ACTIVE,
     )
+
+
+def get_member_task(user, project_id, task_id):
+    """The project and task of a URL; a task ID from another project is a 404."""
+    project = get_member_project(user, project_id)
+    return project, get_object_or_404(project_tasks(user, project), pk=task_id)
 
 
 def member_open_tasks(membership):
@@ -56,9 +64,7 @@ def open_tasks_by_member(project):
 FILTERS = {
     "my": "My tasks",
     "all": "All",
-    "draft_pool": "Draft pool",
-    "development_pool": "Development pool",
-    "testing_pool": "Testing pool",
+    **Task.POOL_NAMES,
     "completed": "Completed",
 }
 DEFAULT_FILTER = "my"
@@ -71,13 +77,9 @@ def filter_tasks(tasks, user, name):
             Q(assignee=user) | Q(developer=user) | Q(tester=user),
             status__in=Task.ACTIVE_STATUSES,
         )
-    pools = {
-        "draft_pool": [Task.Status.DRAFT],
-        "development_pool": [Task.Status.TODO, Task.Status.REWORK],
-        "testing_pool": [Task.Status.READY_FOR_TESTING],
-    }
-    if name in pools:
-        return tasks.filter(status__in=pools[name], assignee__isnull=True)
+    if name in Task.POOL_NAMES:
+        statuses = [status for status, pool in Task.STATUS_POOLS.items() if pool == name]
+        return tasks.filter(status__in=statuses, assignee__isnull=True)
     if name == "completed":
         return tasks.filter(status__in=Task.COMPLETED_STATUSES)
     return tasks
@@ -120,6 +122,24 @@ def sort_tasks(tasks, sort):
     if descending:
         return tasks.order_by(*(e.desc(nulls_last=True) for e in expressions))
     return tasks.order_by(*(e.asc(nulls_last=True) for e in expressions))
+
+
+def status_history(task):
+    """Status changes of the task from audit events, oldest first, with status labels."""
+    label = dict(Task.Status.choices)
+    events = AuditEvent.objects.filter(
+        task=task, event_type=AuditEvent.EventType.TASK_STATUS_CHANGED
+    ).select_related("actor")
+    return [
+        {
+            "event": event,
+            "from_status": event.changes["from_status"],
+            "to_status": event.changes["to_status"],
+            "from": label[event.changes["from_status"]],
+            "to": label[event.changes["to_status"]],
+        }
+        for event in events.order_by("created_at", "pk")
+    ]
 
 
 def _assignee_events():
