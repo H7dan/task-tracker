@@ -32,6 +32,7 @@ urlpatterns = [
                 form_class=VerifiedEmailPasswordResetForm,
                 template_name="form.html",
                 email_template_name="accounts/emails/password_reset.txt",
+                html_email_template_name="accounts/emails/password_reset.html",
                 subject_template_name="accounts/emails/password_reset_subject.txt",
             )
         ),

@@ -119,8 +119,8 @@ Low-level documentation: [Phase 4](low-level/phase-4/).
 |---|---|
 | 4.0 | Low-level documentation for Phase 4; decide the email open questions |
 | 4.1 | Mailpit in Docker Compose, SMTP settings and the sender address from environment variables, the `notifications` application with `OutgoingEmail`, `queue_email`, `deliver`, and `manage.py send_pending_emails`, the shared HTML and plain-text layout; the verification, password reset, and member left emails move to it |
-| 4.2 | Email preferences: the six switches on `User` and the Email notifications section of the profile; invitation, task assigned, rework, and testing emails |
-| 4.3 | Following a task's comments: `TaskSubscription`, the follow and unfollow buttons on the task page, the author follows on commenting, follows end with the membership; comment emails |
+| 4.2 | Email preferences: the six switches on `User` and the Email notifications section of the profile, `PREFERENCE_FIELDS` and the switch check in `queue_email`; invitation, task assigned, rework, and testing emails with their `OutgoingEmail` kinds |
+| 4.3 | Following a task's comments: `TaskSubscription`, the follow and unfollow buttons on the task page, the author follows on commenting, follows end with the membership; comment emails with the `comment` kind |
 | 4.4 | Phase 4 acceptance |
 
 ## Phase 5: Deployment readiness

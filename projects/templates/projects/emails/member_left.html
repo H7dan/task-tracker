@@ -1,0 +1,4 @@
+{% extends "emails/notification.html" %}
+{% block content %}<p style="margin:0 0 12px;">{{ member }} left the project <strong>{{ project.name }}</strong> in Task Manager.</p>
+<p style="margin:0;">Their open tasks were released to the pools.</p>
+{% include "emails/_button.html" with url=url label="Project members" %}{% endblock %}

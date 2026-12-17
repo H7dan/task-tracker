@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 
 from accounts import services
 from accounts.models import User
+from notifications.models import OutgoingEmail
 
 pytestmark = pytest.mark.django_db
 
@@ -87,12 +88,40 @@ def test_set_empty_email_removes_it_without_mail(django_capture_on_commit_callba
     assert mailoutbox == []
 
 
+def test_changed_email_drops_waiting_verification_emails():
+    # Not committed in the test, so every email stays waiting in the outbox.
+    user = make_user()
+    services.set_email(actor=user, email="a@example.com")
+    services.set_email(actor=user, email="b@example.com")
+
+    [email] = OutgoingEmail.objects.all()
+    token = re.search(r"/verify-email/([^/]+)/", email.text_body).group(1)
+    assert signing.loads(token, salt=services.EMAIL_VERIFICATION_SALT)["email"] == "b@example.com"
+
+    services.set_email(actor=user, email="")
+    assert not OutgoingEmail.objects.exists()
+
+
+def test_verification_email_has_html_version_without_notification_footer(
+    mailoutbox, django_capture_on_commit_callbacks
+):
+    user = make_user()
+    with django_capture_on_commit_callbacks(execute=True):
+        services.set_email(actor=user, email="a@example.com")
+
+    [message] = mailoutbox
+    html = message.alternatives[0].content
+    assert f'href="http://127.0.0.1:8000/accounts/verify-email/{link_token(message)}/"' in html
+    assert "Change which emails you receive" not in message.body + html
+
+
 # --- verify_email ---
 
 
-def test_verification_link_verifies_current_email(mailoutbox):
+def test_verification_link_verifies_current_email(mailoutbox, django_capture_on_commit_callbacks):
     user = make_user(email="a@example.com")
-    services.send_verification_email(user)
+    with django_capture_on_commit_callbacks(execute=True):
+        services.send_verification_email(user)
 
     services.verify_email(link_token(mailoutbox[0]))
 
@@ -100,9 +129,12 @@ def test_verification_link_verifies_current_email(mailoutbox):
     assert user.email_verified_at is not None
 
 
-def test_verification_link_stops_working_after_email_change(mailoutbox):
+def test_verification_link_stops_working_after_email_change(
+    mailoutbox, django_capture_on_commit_callbacks
+):
     user = make_user(email="a@example.com")
-    services.send_verification_email(user)
+    with django_capture_on_commit_callbacks(execute=True):
+        services.send_verification_email(user)
     services.set_email(actor=user, email="b@example.com")
 
     with pytest.raises(ValidationError, match="changed"):

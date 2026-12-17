@@ -1,0 +1,3 @@
+{% extends "emails/base.txt" %}
+{% block footer %}
+Change which emails you receive: {{ profile_url }}{% endblock %}

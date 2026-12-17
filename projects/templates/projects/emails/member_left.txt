@@ -1,6 +1,7 @@
-{% autoescape off %}{{ member }} left the project {{ project.name }} in Task Manager.
+{% extends "emails/notification.txt" %}
+{% block content %}{{ member }} left the project {{ project.name }} in Task Manager.
 
 Their open tasks were released to the pools. Project members:
 
 {{ url }}
-{% endautoescape %}
+{% endblock %}

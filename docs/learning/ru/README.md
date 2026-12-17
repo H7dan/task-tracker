@@ -37,13 +37,14 @@
 | 3.4 | [Контракт запросов](steps/3.4-request-contract.md) |
 | 3.5 | [Проверка данных](steps/3.5-data-review.md) |
 | 3.6 | [Приёмка Phase 3](steps/3.6-phase-3-acceptance.md) |
+| 4.1 | [Outbox для писем](steps/4.1-email-outbox.md) |
 
 ## Технологии
 
 Кратко (основы считаются известными):
 
 - [venv и pip](technologies/venv-and-pip.md) — изолированные пакеты Python
-- [Docker Compose](technologies/docker-compose.md) — локальные контейнеры PostgreSQL и RustFS, одноразовые контейнеры
+- [Docker Compose](technologies/docker-compose.md) — локальные контейнеры PostgreSQL, RustFS и Mailpit, одноразовые контейнеры
 - [PostgreSQL](technologies/postgresql.md) — почему эта база и как Django к ней подключается
 
 Подробно:
@@ -60,7 +61,7 @@
 - [Формы](technologies/django-forms.md) — проверка ввода, ошибки сервисов в формах, поля, зависящие от данных, подписи вариантов из модели, две формы на одной странице
 - [Аутентификация](technologies/django-auth.md) — хеширование паролей, сессии, встроенные представления, ссылки сброса
 - [Подписанные токены](technologies/django-signing.md) — `django.core.signing` для подтверждения email
-- [Отправка писем](technologies/django-email.md) — бэкенды, `transaction.on_commit`, письма в тестах
+- [Отправка писем](technologies/django-email.md) — HTML и текстовая версии, один шаблон с inline-стилями, `MAILERS` и SMTP, почтовая ловушка Mailpit, outbox с `transaction.on_commit` и повторами, `skip_locked`, команды manage.py, письма в тестах
 - [Транзакции и блокировки строк](technologies/django-transactions.md) — `atomic`, savepoint, `IntegrityError`, `select_for_update` и `of`, намеренная блокировка присоединённой строки, порядок блокировок, строка, которую запрос пока не находит, одна блокировка на весь проект и почему не сервис блокировок, тест гонки
 - [Модели и связи](technologies/django-models.md) — `ForeignKey`, `on_delete`, `TextChoices`, ограничения на несколько столбцов и с условием, NULL в check-ограничениях, `JSONField`
 - [QuerySet](technologies/django-querysets.md) — ленивые запросы, фильтрация через связи, N+1 и проверка целой страницы, сортировка через `Case` и `nulls_last`, `Subquery` и `OuterRef`, `Prefetch` со срезом, свои QuerySet

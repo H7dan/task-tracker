@@ -37,13 +37,14 @@ Russian translation: [learning/ru](../ru/README.md).
 | 3.4 | [Request contract](steps/3.4-request-contract.md) |
 | 3.5 | [Data review](steps/3.5-data-review.md) |
 | 3.6 | [Phase 3 acceptance](steps/3.6-phase-3-acceptance.md) |
+| 4.1 | [Email outbox](steps/4.1-email-outbox.md) |
 
 ## Technologies
 
 Brief notes (basics assumed):
 
 - [venv and pip](technologies/venv-and-pip.md) — isolated Python packages
-- [Docker Compose](technologies/docker-compose.md) — the local PostgreSQL and RustFS containers, one-off containers
+- [Docker Compose](technologies/docker-compose.md) — the local PostgreSQL, RustFS, and Mailpit containers, one-off containers
 - [PostgreSQL](technologies/postgresql.md) — why this database and how Django connects to it
 
 Detailed notes:
@@ -60,7 +61,7 @@ Detailed notes:
 - [Forms](technologies/django-forms.md) — validation, service errors in forms, fields that depend on data, labels of model choices, two forms on one page
 - [Authentication](technologies/django-auth.md) — password hashing, sessions, built-in auth views, reset links
 - [Signed tokens](technologies/django-signing.md) — `django.core.signing` for email verification
-- [Sending email](technologies/django-email.md) — backends, `transaction.on_commit`, email in tests
+- [Sending email](technologies/django-email.md) — HTML and plain-text versions, one layout with inline styles, `MAILERS` and SMTP, the Mailpit mail catcher, an outbox with `transaction.on_commit` and retries, `skip_locked`, management commands, email in tests
 - [Transactions and row locks](technologies/django-transactions.md) — `atomic`, savepoints, `IntegrityError`, `select_for_update` and `of`, a joined row locked on purpose, lock order, a row the query does not find yet, one lock for a whole project and why not a lock service, testing a race
 - [Models and relations](technologies/django-models.md) — `ForeignKey`, `on_delete`, `TextChoices`, multi-column and conditional constraints, NULL in check constraints, `JSONField`
 - [QuerySets](technologies/django-querysets.md) — lazy queries, filtering across relations, N+1 and checking a whole page, sorting with `Case` and `nulls_last`, `Subquery` and `OuterRef`, `Prefetch` with a slice, custom QuerySets

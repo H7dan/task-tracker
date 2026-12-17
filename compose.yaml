@@ -50,6 +50,13 @@ services:
         aws --endpoint-url http://storage:9000 s3api head-bucket --bucket "$$S3_BUCKET" 2>/dev/null
         || aws --endpoint-url http://storage:9000 s3api create-bucket --bucket "$$S3_BUCKET"
 
+  # Mail catcher: accepts every email over SMTP on 1025, delivers none, shows them on 8025.
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
 volumes:
   postgres-data:
   storage-data:

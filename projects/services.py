@@ -8,16 +8,16 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
 from django.db.models import Max
-from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
 from accounts.services import find_user_by_account_code
 from audit.models import AuditEvent
 from audit.services import record_event
+from notifications.models import OutgoingEmail
+from notifications.services import queue_email
 from tasks.services import release_member_tasks
 
 from .access import ensure_project_writable, has_role, lock_project, require_permission
@@ -434,16 +434,13 @@ def leave_project(actor, project):
     ensure_project_writable(project)
     released = _end_membership(actor, membership, EventType.MEMBERSHIP_LEFT, "left")
 
-    # Only verified emails receive notifications (docs/data-model.md, User).
-    admins = role_holders(project, Role.PROJECT_ADMIN).filter(email_verified_at__isnull=False)
+    # queue_email skips administrators without a verified email.
+    admins = role_holders(project, Role.PROJECT_ADMIN)
     url = settings.SITE_URL + reverse("project_members", args=[project.pk])
     member = member_directory(project)[actor.pk].label
-    body = render_to_string(
-        "projects/emails/member_left.txt", {"member": member, "project": project, "url": url}
-    )
+    subject = f"{member} left {project.name}"
+    template = "projects/emails/member_left"
+    context = {"member": member, "project": project, "url": url}
     for admin in admins:
-        # Bind the address now: the lambda runs after commit, when the loop has moved on.
-        transaction.on_commit(
-            lambda to=admin.email: send_mail(f"{member} left {project.name}", body, None, [to])
-        )
+        queue_email(admin, OutgoingEmail.Kind.MEMBER_LEFT, subject, template, context)
     return released

@@ -57,7 +57,7 @@ Versions are the latest stable ones at the start of Phase 1. Upgrade them delibe
 Email is optional for users. It is used for verification, password reset, and [notifications](requirements.md#email-notifications-phase-4). Recipient rules are defined in [Data model](data-model.md#user).
 
 - Development sends mail over SMTP to Mailpit, a local mail catcher in Docker Compose: it accepts every message, delivers none, and shows them in a browser. Tests use Django's in-memory backend.
-- Production uses a transactional email provider over SMTP, such as Brevo, Mailgun, Postmark, or Amazon SES, with a verified sender domain (SPF and DKIM records). The SMTP host, port, user, password, TLS switch, and sender address come from environment variables (Phase 5 deployment guide).
+- Production uses a transactional email provider over SMTP, such as Brevo, Mailgun, Postmark, or Amazon SES, with a verified sender domain (SPF and DKIM records). The SMTP host, port, user, password, TLS switch, timeout, and sender address come from environment variables (Phase 5 deployment guide). The timeout, 10 seconds by default, keeps a mail server that does not answer from holding up the request that sends an email after its commit; the outbox retries the email later.
 - Every email has an HTML and a plain-text version built on one shared layout; the plain text is what mail programs without HTML show.
 - Password reset uses Django's built-in views and token generator. The reset form is customized to match only verified emails; when several accounts share the address, each receives its own link that names the username. It is sent directly by Django's view; the user asks again when it does not arrive.
 - Email verification uses a signed, time-limited token from `django.core.signing` that contains both the user ID and the email, so a link stops working after the email changes. The link is valid for 3 days.
@@ -67,8 +67,8 @@ Every other email, notifications and verification, goes through an outbox ([Outg
 
 1. The service creates the outgoing email in the same transaction as the change, so a rolled-back change leaves no email.
 2. After the transaction commits (`transaction.on_commit`), the email is sent at once and its row is deleted.
-3. A failed send increases `attempts`, logs a warning, and does not fail the request: the change is already saved.
-4. `manage.py send_pending_emails` sends the remaining emails. Development runs it by hand; production runs it every 5 minutes on a schedule (Phase 5). An email that failed 5 times or is older than 3 days is deleted with an error log record.
+3. A failed send increases `attempts`, logs a warning, and does not fail the request: the change is already saved. The other emails of the same commit are not tried after it and wait for the command, so a mail server that does not answer delays the request by one timeout, not one per email.
+4. `manage.py send_pending_emails` sends the remaining emails and, for the same reason, stops at the first failed send. Development runs it by hand; production runs it every 5 minutes on a schedule (Phase 5). An email that failed 5 times or is older than 3 days is deleted with an error log record.
 5. The address is read when the email is sent: a notification goes only to a verified email, a verification email only to an unverified one. An email with nowhere to go is deleted without sending. Changing the email deletes the user's waiting verification emails.
 
 A sender locks the row and skips rows locked by another sender, so the request and the command never send one email twice.

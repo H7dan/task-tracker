@@ -1,6 +1,6 @@
 # Docker Compose
 
-Docker Compose starts containers described in a YAML file. Here it runs PostgreSQL and the RustFS file storage; Django runs from the venv.
+Docker Compose starts containers described in a YAML file. Here it runs PostgreSQL, the RustFS file storage, and the Mailpit mail catcher; Django runs from the venv.
 
 ## What [compose.yaml](../../../../compose.yaml) does
 
@@ -10,6 +10,7 @@ Docker Compose starts containers described in a YAML file. Here it runs PostgreS
 - `volumes: postgres-data:/var/lib/postgresql` — a named volume keeps data when the container is removed. PostgreSQL 18 images store data under a versioned subfolder of this path, so the volume is mounted one level higher than in older guides.
 - `healthcheck` with `pg_isready` — Docker repeatedly asks PostgreSQL whether it accepts connections. `$$` escapes `$`, so the variable is expanded inside the container and not by Compose.
 - `storage` — RustFS, the [object storage](object-storage.md) server. Its keys come from `S3_ACCESS_KEY` and `S3_SECRET_KEY` in `.env`, files live in the `storage-data` volume, and its healthcheck asks `/health/ready`.
+- `mailpit` — the [mail catcher](django-email.md#mailpit): SMTP on port 1025, the web page with the caught emails on 8025. It keeps emails in memory, so a restart empties it. The image has its own healthcheck, so `--wait` waits for it too.
 
 ## One-off containers
 

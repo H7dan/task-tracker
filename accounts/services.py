@@ -6,12 +6,13 @@ from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.core import signing
 from django.core.exceptions import ValidationError
-from django.core.mail import send_mail
 from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
-from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
+
+from notifications.models import OutgoingEmail
+from notifications.services import queue_email
 
 from .account_codes import generate_account_code, normalize_account_code
 from .models import User
@@ -67,9 +68,9 @@ def register_user(username, password):
 def set_email(actor, email):
     """Set the actor's email, stored lowercase; an empty value removes it.
 
-    A changed address clears email_verified_at and, after the commit, gets a
-    verification email. The same address changes nothing. Raises ValidationError
-    for an invalid address.
+    A changed address clears email_verified_at, drops the verification emails still
+    waiting for the old one, and gets a new verification email. The same address changes
+    nothing. Raises ValidationError for an invalid address.
     """
     email = email.strip().lower()
     if email:
@@ -79,20 +80,26 @@ def set_email(actor, email):
     actor.email = email
     actor.email_verified_at = None
     actor.save(update_fields=["email", "email_verified_at"])
+    actor.outgoing_emails.filter(kind=OutgoingEmail.Kind.VERIFY_EMAIL).delete()
     if email:
-        transaction.on_commit(lambda: send_verification_email(actor))
+        send_verification_email(actor)
     return actor
 
 
 def send_verification_email(user):
-    """Email a signed link that confirms the user's current email; also used to resend it."""
+    """Queue a signed link that confirms the user's current email; also used to resend it.
+
+    Sent after the caller's transaction commits (notifications.services.queue_email).
+    """
     token = signing.dumps({"user_id": user.pk, "email": user.email}, salt=EMAIL_VERIFICATION_SALT)
     url = settings.SITE_URL + reverse("verify_email", args=[token])
-    body = render_to_string(
-        "accounts/emails/verify_email.txt",
+    queue_email(
+        user,
+        OutgoingEmail.Kind.VERIFY_EMAIL,
+        "Confirm your email",
+        "accounts/emails/verify_email",
         {"user": user, "url": url, "days": EMAIL_VERIFICATION_MAX_AGE.days},
     )
-    send_mail("Confirm your email", body, None, [user.email])
 
 
 @transaction.atomic

@@ -4,43 +4,24 @@ Service functions for Phase 4. The [Phase 1 conventions](../phase-1/services.md#
 
 ## notifications
 
-`notifications/services.py`, step 4.1.
+Implemented in step 4.1: `queue_email`, `deliver`, and `send_pending_emails` in [notifications/services.py](../../../notifications/services.py), and the command `manage.py send_pending_emails`. Their checks and effects are in the docstrings.
 
-### queue_email(user, kind, subject, template, context) -> OutgoingEmail | None
-
-Called inside the transaction of the change.
-
-- Checks: returns `None` without a row when the preference field of `kind` is off, or the user has no address of the state `kind` needs (verified for notifications, unverified for `verify_email`). The callers decide who the recipients are and leave the actor out.
-- Effects: renders `<template>.txt` and `<template>.html` with `context` plus `profile_url`, the absolute profile URL for the footer link to the switches; creates the `OutgoingEmail`; registers `transaction.on_commit(lambda: deliver(email.pk))`.
-
-### deliver(email_id) -> bool
-
-Runs in its own transaction; returns whether the email was sent.
-
-- Locks the row with `select_for_update(skip_locked=True)`; a missing or locked row returns `False`, because another sender has it.
-- Reads the address from the user. When it no longer has the state `kind` needs, the row is deleted without sending.
-- Sends `EmailMultiAlternatives` with the text body and the HTML alternative to that one address, from `DEFAULT_FROM_EMAIL`.
-- Success deletes the row. Any exception from sending increases `attempts` and logs a warning with the kind, the row ID, the attempt number, and the exception class, never the address; at `MAX_ATTEMPTS` the row is deleted and an error is logged instead. The exception is not raised further.
-
-### send_pending_emails() -> (sent, failed, dropped)
-
-Deletes rows older than `MAX_AGE` with an error log record each, then calls `deliver` for every remaining row, oldest first. The management command `manage.py send_pending_emails` calls it and prints the three counts.
+Step 4.2 adds the preference check to `queue_email`: it returns `None` without a row when the preference field of `kind` is off.
 
 ## accounts
 
 | Function | Change | Step |
 |---|---|---|
-| `set_email(actor, email)` | Deletes the user's waiting `verify_email` rows, then queues the new verification email instead of sending it after the commit | 4.1 |
-| `send_verification_email(user)` | Queues a `verify_email` with `queue_email`; the resend view wraps it in `transaction.atomic()` | 4.1 |
 | `update_email_preferences(actor, **switches) -> User` | New. Saves the six switches of [Phase 4 models](models.md#accountsuser) for the actor only; unknown names raise `TypeError` | 4.2 |
 
-Password reset keeps Django's view and gets the HTML layout through its `html_email_template_name` (step 4.1).
+`set_email` and `send_verification_email` use the outbox since step 4.1; the password reset email has its HTML version through `html_email_template_name` and is still sent by Django's view.
 
 ## projects
 
+`leave_project` queues `member_left` for every active project administrator since step 4.1.
+
 | Function | Change | Step |
 |---|---|---|
-| `leave_project(actor, project)` | Queues `member_left` for every active project administrator instead of calling `send_mail` | 4.1 |
 | `invite_member(actor, project, account_code)` | Queues `invitation` for the invited user | 4.2 |
 | `_end_membership(...)` | Deletes the member's `TaskSubscription` rows for tasks of the project, in the same transaction | 4.3 |
 

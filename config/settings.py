@@ -22,7 +22,7 @@ ALLOWED_HOSTS = [h for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(","
 
 
 # The applications of this project; also the loggers whose warnings are kept (LOGGING).
-PROJECT_APPS = ["accounts", "projects", "audit", "tasks", "comments"]
+PROJECT_APPS = ["accounts", "projects", "audit", "tasks", "comments", "notifications"]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -135,12 +135,24 @@ STORAGES = {
 }
 
 
-# Development prints emails to the terminal; SMTP settings come in Phase 4.
+# Email goes over SMTP: to Mailpit in development (compose.yaml), to a mail provider in
+# production. The defaults are Mailpit's; tests switch to the in-memory backend themselves.
 MAILERS = {
     "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
+        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+        "OPTIONS": {
+            "host": os.environ.get("EMAIL_HOST", "localhost"),
+            "port": int(os.environ.get("EMAIL_PORT", "1025")),
+            "username": os.environ.get("EMAIL_HOST_USER", ""),
+            "password": os.environ.get("EMAIL_HOST_PASSWORD", ""),
+            "use_tls": env_bool("EMAIL_USE_TLS"),
+            # Emails are sent right after the commit within the request, so a hanging mail
+            # server must not hang the page; the outbox retries the email later.
+            "timeout": int(os.environ.get("EMAIL_TIMEOUT", "10")),
+        },
     },
 }
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Task Manager <noreply@localhost>")
 
 # Services have no request to build absolute links in emails from, so the base URL is configured.
 SITE_URL = os.environ.get("SITE_URL", "http://127.0.0.1:8000").rstrip("/")

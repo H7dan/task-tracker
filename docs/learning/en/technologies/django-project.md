@@ -41,7 +41,7 @@ A typical app contains:
 | `AUTH_PASSWORD_VALIDATORS` | Rules for new passwords: not similar to the username, minimum length, not a common password, not only digits |
 | `USE_TZ`, `TIME_ZONE` | Times are stored in UTC and converted for display |
 | `DEFAULT_AUTO_FIELD` | Primary key type for new models: 64-bit `BigAutoField` |
-| `MAILERS` | Email delivery. Django 6.1 replaced `EMAIL_BACKEND` and the other `EMAIL_*` settings with it; development uses the console backend that prints emails to the terminal |
+| `MAILERS` | Email delivery. Django 6.1 replaced `EMAIL_BACKEND` and the other `EMAIL_*` settings with it; the SMTP backend sends to Mailpit in development ([Sending email](django-email.md#backends-and-mailers)) |
 
 Values that differ between machines come from environment variables ([Settings from environment](env-settings.md)).
 

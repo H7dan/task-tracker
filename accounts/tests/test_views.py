@@ -72,9 +72,12 @@ def test_unverified_user_sees_email_banner(client):
     assert "confirm an email" in client.get(reverse("profile")).content.decode()
 
 
-def test_verify_email_get_changes_nothing_and_post_verifies(client, mailoutbox):
+def test_verify_email_get_changes_nothing_and_post_verifies(
+    client, mailoutbox, django_capture_on_commit_callbacks
+):
     user = make_user(email="a@example.com")
-    services.send_verification_email(user)
+    with django_capture_on_commit_callbacks(execute=True):
+        services.send_verification_email(user)
     url = re.search(r"https?://[^/]+(/\S+)", mailoutbox[0].body).group(1)
 
     assert client.get(url).status_code == 200
@@ -101,6 +104,27 @@ def test_password_reset_mails_only_verified_accounts(client, mailoutbox):
 
     assert len(mailoutbox) == 1
     assert '"verified"' in mailoutbox[0].body
+
+
+def test_resend_sends_the_verification_email_again(
+    client, mailoutbox, django_capture_on_commit_callbacks
+):
+    client.force_login(make_user(email="a@example.com"))
+
+    with django_capture_on_commit_callbacks(execute=True):
+        client.post(reverse("profile_email_resend"))
+
+    assert [m.to for m in mailoutbox] == [["a@example.com"]]
+
+
+def test_password_reset_email_has_html_version_with_the_link(client, mailoutbox):
+    make_user("verified", email="a@example.com", email_verified_at=timezone.now())
+
+    request_reset(client, "a@example.com")
+
+    [message] = mailoutbox
+    link = re.search(r"http://testserver/\S+", message.body).group(0)
+    assert f'href="{link}"' in message.alternatives[0].content
 
 
 def test_password_reset_sends_one_link_per_verified_account(client, mailoutbox):

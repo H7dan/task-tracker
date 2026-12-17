@@ -27,7 +27,7 @@ Requires Python 3.13 and Docker. Commands are for PowerShell.
 python -m venv .venv
 .\.venv\Scripts\pip install -r requirements.txt
 Copy-Item .env.example .env       # then set DJANGO_SECRET_KEY
-docker compose up -d --wait       # PostgreSQL and RustFS file storage
+docker compose up -d --wait       # PostgreSQL, RustFS file storage, and Mailpit
 .\.venv\Scripts\python manage.py migrate
 .\.venv\Scripts\python manage.py runserver
 ```
@@ -37,6 +37,11 @@ docker compose up -d --wait       # PostgreSQL and RustFS file storage
 few seconds later. The storage console is at http://localhost:9001/rustfs/console/index.html,
 signed in with `S3_ACCESS_KEY` and `S3_SECRET_KEY`. Tests use in-memory file storage,
 so they do not need RustFS.
+
+Every email the application sends arrives in Mailpit at http://localhost:8025; none leaves
+the computer. An email that could not be sent, for example while Mailpit was stopped, waits in
+the outbox; send it again with `.\.venv\Scripts\python manage.py send_pending_emails`. Tests
+keep emails in memory, so they do not need Mailpit.
 
 Generate a secret key without `$`, because Docker Compose treats `$` in `.env` as a variable:
 `.\.venv\Scripts\python -c "import secrets; print(secrets.token_urlsafe(50))"`.

@@ -17,33 +17,20 @@ Six `BooleanField(default=True)` email preference switches (step 4.2). The migra
 
 ## notifications.OutgoingEmail
 
-New application `notifications` (step 4.1), added to `PROJECT_APPS`, so its warnings are logged.
+Implemented in step 4.1: [notifications/models.py](../../../notifications/models.py), with `MAX_ATTEMPTS` and `MAX_AGE`.
 
-| Field | Type |
-|---|---|
-| `user` | `ForeignKey(User, on_delete=CASCADE, related_name="outgoing_emails")`; an outbox row is not a domain record and must not keep a user from being deleted |
-| `kind` | `CharField(max_length=20, choices=Kind)` |
-| `subject` | `CharField(max_length=255)` |
-| `text_body` | `TextField()` |
-| `html_body` | `TextField()` |
-| `attempts` | `PositiveSmallIntegerField(default=0)` |
-| `created_at` | `DateTimeField(auto_now_add=True)` |
+Its `Kind` has `verify_email` and `member_left`. The remaining kinds are added with their preference switch, kept together in `notifications/models.py` as `PREFERENCE_FIELDS`:
 
-Ordering: `created_at`, so the oldest emails are sent first. No extra index: the table holds only emails that are waiting.
-
-`Kind` (`TextChoices`) and its preference switch, kept together in `notifications/models.py` as `PREFERENCE_FIELDS`:
-
-| Value | Preference field | Recipient address |
+| Value | Preference field | Step |
 |---|---|---|
-| `verify_email` | — | Unverified email |
-| `invitation` | `notify_invitations` | Verified email |
-| `task_assigned` | `notify_assignments` | Verified email |
-| `rework` | `notify_rework` | Verified email |
-| `testing` | `notify_testing` | Verified email |
-| `comment` | `notify_comments` | Verified email |
-| `member_left` | `notify_member_left` | Verified email |
+| `member_left` | `notify_member_left` | 4.2 (the kind exists since 4.1) |
+| `invitation` | `notify_invitations` | 4.2 |
+| `task_assigned` | `notify_assignments` | 4.2 |
+| `rework` | `notify_rework` | 4.2 |
+| `testing` | `notify_testing` | 4.2 |
+| `comment` | `notify_comments` | 4.3 |
 
-The constants `MAX_ATTEMPTS = 5` and `MAX_AGE = timedelta(days=3)` live in the same module.
+`verify_email` has no switch.
 
 ## comments.TaskSubscription
 

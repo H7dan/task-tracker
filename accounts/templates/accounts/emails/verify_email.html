@@ -1,0 +1,5 @@
+{% extends "emails/base.html" %}
+{% block content %}<p style="margin:0 0 12px;">Hello {{ user.username }},</p>
+<p style="margin:0;">Open this link to confirm your email for Task Manager:</p>
+{% include "emails/_button.html" with url=url label="Confirm email" %}
+<p style="margin:0;">The link is valid for {{ days }} days. If you did not add this email, ignore this message.</p>{% endblock %}

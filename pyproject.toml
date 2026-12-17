@@ -3,7 +3,7 @@ DJANGO_SETTINGS_MODULE = "config.settings"
 python_files = ["tests.py", "test_*.py"]
 
 [tool.coverage.run]
-source = ["accounts", "audit", "comments", "config", "projects", "tasks"]
+source = ["accounts", "audit", "comments", "config", "notifications", "projects", "tasks"]
 # Tests and generated migrations would only inflate the numbers.
 omit = ["*/tests/*", "*/test_*.py", "*/migrations/*", "conftest.py"]
 branch = true

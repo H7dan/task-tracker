@@ -6,6 +6,7 @@ from django.contrib.auth.password_validation import (
     get_default_password_validators,
 )
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
@@ -91,7 +92,9 @@ def profile_email(request):
 def profile_email_resend(request):
     user = request.user
     if user.email and not user.email_verified_at:
-        services.send_verification_email(user)
+        # The email is queued in this transaction and sent after its commit.
+        with transaction.atomic():
+            services.send_verification_email(user)
         messages.success(request, f"A confirmation link was sent to {user.email}.")
     return redirect("profile")
 
