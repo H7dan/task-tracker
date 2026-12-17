@@ -19,6 +19,7 @@ Every active member, including a member without roles, can:
 
 - view every task in the project, its history, comments (Phase 2), and attachments (Phase 2);
 - add comments and attach permitted files to them (Phase 2);
+- follow a task's comments by email (Phase 4, [Email notifications](requirements.md#email-notifications-phase-4));
 - view the project member list;
 - view the project audit log within the limits defined in [Data model](data-model.md#auditevent);
 - leave the project.
@@ -184,9 +185,9 @@ Sending a task to a pool and claiming it require no comment. Every assignment ch
 
 ## Member removal and leaving
 
-A project administrator removes a member through a confirmation dialog that lists the member's open tasks. Any active member except the owner can leave a project; every active project administrator with a verified email receives a notification.
+A project administrator removes a member through a confirmation dialog that lists the member's open tasks. Any active member except the owner can leave a project; every active project administrator receives an [email](requirements.md#email-notifications-phase-4).
 
-Removal and leaving set the membership to `removed`, delete its role assignments, and [release](#task-release) the member's tasks in the same transaction.
+Removal and leaving set the membership to `removed`, delete its role assignments, end the member's comment follows (Phase 4), and [release](#task-release) the member's tasks in the same transaction.
 
 ## Task release
 

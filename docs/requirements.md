@@ -56,10 +56,22 @@ A project-based task manager for managers, developers, testers, administrators, 
 
 ## Email notifications (Phase 4)
 
-- Users with a confirmed email receive emails when they are invited to a project, when a task is assigned to them, when their task is returned to rework or sent to testing, and when a new comment is added to their task.
-- Nobody receives an email about their own action.
-- Users choose in the profile which of these emails they receive.
-- Notifications inside the application are deferred ([Innovations](innovations/README.md)).
+Only a confirmed email receives notifications, and nobody receives an email about their own action. Each email goes to one recipient and links to the page it is about.
+
+| Email | Recipient | When |
+|---|---|---|
+| Invitation | The invited user | A project administrator invites them |
+| Task assigned | The new developer or tester | A draft is finalized with a developer, or a manager assigns someone to a finalized task. Claiming from a pool, selecting a tester in advance, and task release send none |
+| Returned to rework | The task's developer | The task moves to `Rework` and returns to them; a task that enters the development pool sends none |
+| Ready for testing | The task's tester | The task moves to `Ready for testing` and goes to them; a task that enters the testing pool sends none |
+| New comment | The task's assignee and its followers | A member comments on the task |
+| Member left | Every active project administrator | A member leaves the project ([Member removal and leaving](roles-and-workflow.md#member-removal-and-leaving)) |
+
+- The rework and testing emails include the transition comment; the comment email includes the comment text and the number of its files.
+- **Following a task's comments.** Any active member can follow a task's comments on the task page and stop following them. Writing a comment makes the author a follower. The assignee always receives comment emails and cannot stop following while assigned. Leaving or being removed from the project ends every follow of the member.
+- **Preferences.** The profile has one switch for each email in the table; all are on for a new account. Every notification ends with a link to these switches. The confirmation and password reset emails have no switch.
+- **Delivery.** An email that could not be sent is retried every 5 minutes, at most 5 times in total and not after 3 days; then it is dropped and the failure is logged ([Email](architecture.md#email)).
+- Notifications inside the application, combining several emails into one, and one-click unsubscribe links are deferred ([Innovations](innovations/README.md)).
 
 ## Audit logs
 

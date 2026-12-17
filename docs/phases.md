@@ -105,21 +105,22 @@ Low-level documentation: [Phase 3 code inventory](low-level/phase-3/audit.md); t
 
 - A local mail catcher in development, so emails are sent over SMTP and read in a browser.
 - One shared email layout with HTML and plain-text versions; existing emails move to it.
+- An outbox that keeps every email until it is sent and retries failed ones.
 - Email preferences in the profile.
-- Emails about invitations, task assignment, tasks returned to rework or sent to testing, and new comments on a user's tasks ([Requirements](requirements.md#email-notifications-phase-4)).
+- Emails about invitations, task assignment, tasks returned to rework or sent to testing, and new comments; members follow a task's comments to receive them ([Requirements](requirements.md#email-notifications-phase-4)).
 
-**Done when:** every notification email is sent after its change commits, only to verified addresses of users who have not turned it off, and these rules are tested.
+**Done when:** every notification email is created in the transaction of its change and sent after it commits, only to verified addresses of users who have not turned it off and did not act themselves, a failed send is retried, and these rules are tested.
 
-### Phase 4 steps (preliminary)
+Low-level documentation: [Phase 4](low-level/phase-4/).
 
-Refined in step 4.0.
+### Phase 4 steps
 
 | Step | Scope |
 |---|---|
 | 4.0 | Low-level documentation for Phase 4; decide the email open questions |
-| 4.1 | Mail catcher in Docker Compose, SMTP settings from environment variables, the shared email layout with existing emails moved to it, and email preferences in the profile |
-| 4.2 | Invitation and task assignment emails |
-| 4.3 | Rework, testing, and new comment emails |
+| 4.1 | Mailpit in Docker Compose, SMTP settings and the sender address from environment variables, the `notifications` application with `OutgoingEmail`, `queue_email`, `deliver`, and `manage.py send_pending_emails`, the shared HTML and plain-text layout; the verification, password reset, and member left emails move to it |
+| 4.2 | Email preferences: the six switches on `User` and the Email notifications section of the profile; invitation, task assigned, rework, and testing emails |
+| 4.3 | Following a task's comments: `TaskSubscription`, the follow and unfollow buttons on the task page, the author follows on commenting, follows end with the membership; comment emails |
 | 4.4 | Phase 4 acceptance |
 
 ## Phase 5: Deployment readiness
@@ -142,5 +143,5 @@ Refined in step 5.0, which chooses the deployment tools.
 | 5.0 | Choose the application server, reverse proxy, static file serving, rate limiting, and scheduled job tools; record the choices in [Architecture](architecture.md) |
 | 5.1 | Docker image and production Docker Compose: application server, reverse proxy with HTTPS and a request body size limit for uploads (5 files of 10 MB), static files, migrations on start, health check, and logs, with access logs that do not keep URL tokens ([Error handling](architecture.md#error-handling)) |
 | 5.2 | Production settings from environment variables and hardening: sign-in and registration rate limiting, account-code lookup throttling, security headers, and cookie settings |
-| 5.3 | Scheduled backups of the database and files with a restore check; a scheduled `clearsessions`, which deletes expired sessions from the database; the deployment guide, including production SMTP settings |
+| 5.3 | Scheduled backups of the database and files with a restore check; a scheduled `clearsessions`, which deletes expired sessions from the database, and `send_pending_emails` every 5 minutes ([Email](architecture.md#email)); the deployment guide, including production SMTP settings |
 | 5.4 | Phase 5 acceptance: start the production setup from a clean clone and run the hardening checklist |

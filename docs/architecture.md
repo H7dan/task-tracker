@@ -14,7 +14,8 @@ The MVP is a Django monolith with server-rendered pages and PostgreSQL. Authenti
 | `projects` | Projects, ownership, memberships, roles, invitations, member removal and leaving, closing, project permission checks | 1 |
 | `tasks` | Tasks, assignment, pools, status transitions, task lists and filters | 1 |
 | `audit` | `AuditEvent`, event recording, audit-log querysets | 1 |
-| `comments` | Comments, comment and task attachments, upload validation, file access | 2 |
+| `comments` | Comments, comment and task attachments, upload validation, file access; comment followers (Phase 4) | 2 |
+| `notifications` | Outgoing emails, the shared email layout, sending and retries | 4 |
 
 The custom user model must exist before the first migration.
 
@@ -47,19 +48,30 @@ Every domain write goes through a service, including administrative ones. Domain
 | Lint and format | `ruff` |
 | File storage (Phase 2) | RustFS, run locally with Docker Compose; `django-storages` with `boto3` |
 | Upload content detection (Phase 2) | `filetype` for images and PDF |
+| Mail catcher (Phase 4) | Mailpit, run locally with Docker Compose |
 
 Versions are the latest stable ones at the start of Phase 1. Upgrade them deliberately, one at a time, never as a side effect of another change.
 
 ### Email
 
-Email is optional for users. It is used for verification, password reset, and notifications to project administrators when a member leaves. Recipient rules are defined in [Data model](data-model.md#user).
+Email is optional for users. It is used for verification, password reset, and [notifications](requirements.md#email-notifications-phase-4). Recipient rules are defined in [Data model](data-model.md#user).
 
-- Development uses Django's console email backend, which prints messages to the terminal.
-- Production uses a transactional email provider over SMTP, such as Brevo, Mailgun, Postmark, or Amazon SES, with a verified sender domain (SPF and DKIM records).
-- Password reset uses Django's built-in views and token generator. The reset form is customized to match only verified emails; when several accounts share the address, each receives its own link that names the username.
+- Development sends mail over SMTP to Mailpit, a local mail catcher in Docker Compose: it accepts every message, delivers none, and shows them in a browser. Tests use Django's in-memory backend.
+- Production uses a transactional email provider over SMTP, such as Brevo, Mailgun, Postmark, or Amazon SES, with a verified sender domain (SPF and DKIM records). The SMTP host, port, user, password, TLS switch, and sender address come from environment variables (Phase 5 deployment guide).
+- Every email has an HTML and a plain-text version built on one shared layout; the plain text is what mail programs without HTML show.
+- Password reset uses Django's built-in views and token generator. The reset form is customized to match only verified emails; when several accounts share the address, each receives its own link that names the username. It is sent directly by Django's view; the user asks again when it does not arrive.
 - Email verification uses a signed, time-limited token from `django.core.signing` that contains both the user ID and the email, so a link stops working after the email changes. The link is valid for 3 days.
 - Links in emails are built from the `SITE_URL` environment variable, because services that send mail have no HTTP request to take the domain from.
-- Emails are sent after the transaction commits (`transaction.on_commit`) so a rolled-back change never sends mail.
+
+Every other email, notifications and verification, goes through an outbox ([OutgoingEmail](data-model.md#outgoingemail-phase-4)), so a failed send is retried instead of lost:
+
+1. The service creates the outgoing email in the same transaction as the change, so a rolled-back change leaves no email.
+2. After the transaction commits (`transaction.on_commit`), the email is sent at once and its row is deleted.
+3. A failed send increases `attempts`, logs a warning, and does not fail the request: the change is already saved.
+4. `manage.py send_pending_emails` sends the remaining emails. Development runs it by hand; production runs it every 5 minutes on a schedule (Phase 5). An email that failed 5 times or is older than 3 days is deleted with an error log record.
+5. The address is read when the email is sent: a notification goes only to a verified email, a verification email only to an unverified one. An email with nowhere to go is deleted without sending. Changing the email deletes the user's waiting verification emails.
+
+A sender locks the row and skips rows locked by another sender, so the request and the command never send one email twice.
 
 ### Browser storage
 
@@ -136,7 +148,7 @@ Every write inside a project starts with `lock_project()` in [projects/access.py
 
 After the project, a service locks the rows it changes, always in this order, so locks cannot deadlock:
 
-- the task, for task changes and for adding comments and attachments (Phase 2);
+- the task, for task changes, for adding comments and attachments (Phase 2), and for following and unfollowing its comments (Phase 4);
 - the task and then the attachment, for removing an attachment, so a second removal of the same file waits and sees it removed (Phase 2);
 - the invitation, for its revocation and acceptance;
 - the membership, then the member's active tasks, for removal, leaving, and role revocation.
@@ -149,7 +161,8 @@ Services are grouped by application. Exact signatures for each phase are defined
 - **projects**: create, update, close, and reopen a project; transfer ownership; invite, revoke, and accept invitations; assign and revoke roles; remove a member; leave a project.
 - **tasks**: create a draft; update task fields; set the assignee or the advance tester; claim from a pool; transition status through `transition_task_status()`; release a member's tasks.
 - **audit**: record an event; return the events visible to a user.
-- **comments** (Phase 2): add a comment with attachments; add a task attachment; validate an upload; remove an attachment; return a file URL.
+- **comments** (Phase 2): add a comment with attachments; add a task attachment; validate an upload; remove an attachment; return a file URL; follow and unfollow a task's comments (Phase 4).
+- **notifications** (Phase 4): create an outgoing email; send one; send the pending ones.
 
 All status changes go through `transition_task_status()`, and all assignment changes go through `set_assignee()` or the transition that performs them.
 
@@ -168,7 +181,7 @@ Every kind of error has one way to reach the user. Views pass service errors to 
 - An error dialog opens over the page by itself and closes with OK; without JavaScript the message stays on the page as text. Success messages, such as "Task saved.", are a banner at the top of the page and need no click. Django's own sign-in and password views show their errors under the form.
 - The 403 and 404 texts do not reveal whether a record exists, so a foreign project and a missing one look the same.
 - Logs go to the console (standard error), where Docker collects them: errors of `django.request` (unexpected errors), warnings of `django.security` (CSRF failures, unknown hosts), warnings of the project's applications, and the request lines of the development server (`django.server`). Validation errors, 403, and 404 are expected and are not logged.
-- Log records carry no secrets, tokens, passwords, or personal data, such as emails or the original names of uploaded files: a logging filter masks the tokens in logged URLs, such as email verification links, and a failed upload is logged with its storage key. The access logs of the application server and the proxy do not keep these tokens either (Phase 5).
+- Log records carry no secrets, tokens, passwords, or personal data, such as emails or the original names of uploaded files: a logging filter masks the tokens in logged URLs, such as email verification links, a failed upload is logged with its storage key, and a failed email with its kind and outgoing email ID (Phase 4). The access logs of the application server and the proxy do not keep these tokens either (Phase 5).
 
 ## Request handling
 
@@ -220,4 +233,5 @@ Automated tests focus on rules whose failure would leak data or corrupt state:
 - concurrent claiming, invitation acceptance, and status transitions, and a user joining a task during their removal or role revocation;
 - email verification, re-verification after an email change, and password reset limited to verified emails;
 - upload limits and validation (Phase 2);
-- list pages whose number of database queries does not grow with their rows (Phase 3).
+- list pages whose number of database queries does not grow with their rows (Phase 3);
+- notification recipients, email preferences, no email about one's own action, no email before the commit, and retries of failed sends (Phase 4).

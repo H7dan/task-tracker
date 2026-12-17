@@ -18,6 +18,7 @@ Fields:
 - `first_name`, optional; empty for a new account;
 - `last_name`, optional;
 - `is_active`, `is_staff`, `is_superuser`;
+- six email preference switches, on by default, one for each notification in [Email notifications](requirements.md#email-notifications-phase-4): invitations, task assignments, rework, testing, comments, and members leaving (Phase 4);
 - `date_joined`, `last_login`;
 - password hash and standard Django authentication fields.
 
@@ -162,6 +163,29 @@ Files are stored outside PostgreSQL; the database stores metadata and the storag
 
 Files are kept as long as their task, so only removal deletes them. Removal keeps the attachment row, sets `removed_at` and `removed_by`, and deletes the file from storage; the comment or task then shows that a file was removed, without its name. A task attachment removed while its task is in `Draft` is a correction: its row is deleted too, so nothing is shown, and the audit event keeps the file details.
 
+## TaskSubscription (Phase 4)
+
+A member who follows a task's comments ([Email notifications](requirements.md#email-notifications-phase-4)).
+
+Fields: `id`, `task`, `user`, `created_at`.
+
+The pair of `task` and `user` is unique. Following and unfollowing are personal settings and are not audited. Rows are deleted when the member stops following or their membership ends.
+
+## OutgoingEmail (Phase 4)
+
+An email waiting to be sent, so a failed send is retried instead of lost ([Email](architecture.md#email)).
+
+Fields:
+
+- `id`;
+- `user`, the recipient; the address is read from the user when the email is sent;
+- `kind`, the notification or service email, such as `invitation` or `verify_email`;
+- `subject`, `text_body`, `html_body`, rendered when the email is created;
+- `attempts`, the number of failed sends;
+- `created_at`.
+
+A row is created in the same transaction as the change it describes and deleted when the email is sent, is dropped after 5 failed attempts or 3 days, or no longer has an address to go to. Rows are not audited.
+
 ## Database constraints
 
 - Unique `username` ignoring letter case; unique `account_code`.
@@ -170,6 +194,7 @@ Files are kept as long as their task, so only removal deletes them. Removal keep
 - At most one open invitation per `(project, user)`; an invitation is never both accepted and revoked.
 - Task participant invariants per status, as defined in [Assignment rules](roles-and-workflow.md#assignment-rules).
 - An attachment has both `removed_at` and `removed_by` or neither (Phase 2).
+- Unique `(task, user)` task subscription (Phase 4).
 
 Rules that span several tables, such as owner role invariants and role checks for assigned users, are enforced in application services.
 

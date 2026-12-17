@@ -9,7 +9,7 @@ Service functions for Phase 1. Each service follows the sequence in [Architectur
 - Views load projects and tasks through membership-scoped querysets first, so non-members get 404 before a service runs.
 - Every project write except `reopen_project` calls `ensure_project_writable(project)`.
 - Every service records its audit events through `audit.services.record_event()`.
-- Emails are sent with `transaction.on_commit()`.
+- Emails are sent with `transaction.on_commit()`; since Phase 4 they go through the outbox ([Phase 4 services](../phase-4/services.md)).
 - Every service that changes a task's `assignee`, including sending it to a pool, also sets `assigned_at` to the current time.
 
 ## accounts

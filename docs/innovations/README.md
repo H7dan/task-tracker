@@ -36,6 +36,8 @@ Needed soon after the core works.
 - **Password recovery without a verified email.** Today a Django system administrator sets a new password ([Requirements](../requirements.md#users-and-accounts)); is a self-service or project-administrator process needed?
 - **Grace period for leaving** a project, such as 3 days, before access ends. Requires scheduled background jobs.
 - **Client notifications.** Do clients need email notifications about task progress?
+- **Combined emails.** Several emails about one task within a short time, such as a status change and a comment, combined into one. Requires holding emails back on a schedule; how long is the wait?
+- **One-click unsubscribe.** A signed link in each notification that turns its switch off without signing in, and the `List-Unsubscribe` header that mail programs show as a button. Today the link opens the profile ([Email notifications](../requirements.md#email-notifications-phase-4)).
 - **Company servers.** Companies were dropped from the MVP: a company is better served by its own server with a private task tracker than by shared hosting. If the idea returns, a company means a self-hosted installation for one organization. What does it need beyond today's projects: single sign-on, one administrator for all projects, an employee directory?
 - **Subtasks and dependencies.**
 - **Task boards and analytics.**
