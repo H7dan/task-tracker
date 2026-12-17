@@ -126,7 +126,7 @@ STORAGES = {
 }
 
 
-# Development prints emails to the terminal; production SMTP comes in Phase 3.
+# Development prints emails to the terminal; SMTP settings come in Phase 4.
 MAILERS = {
     "default": {
         "BACKEND": "django.core.mail.backends.console.EmailBackend",

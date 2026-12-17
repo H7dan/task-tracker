@@ -75,7 +75,7 @@ This table is the complete list of what the application keeps in the browser. A 
 
 `localStorage` stays until the user clears it; `sessionStorage` ends with the browser tab.
 
-Django also sets cookies. They carry no preferences and are listed here so that everything kept in the browser is in one place; their security settings are part of [External hardening](#security-layers) (Phase 3).
+Django also sets cookies. They carry no preferences and are listed here so that everything kept in the browser is in one place; their security settings are part of [External hardening](#security-layers) (Phase 5).
 
 | Cookie | Value | Set by |
 |---|---|---|
@@ -171,9 +171,9 @@ Runtime application logs are separate and never shown to users.
 - upload validation and presigned file URLs;
 - no secrets in audit events, templates, or the repository.
 
-**External hardening** is completed before release (Phase 3): sign-in and registration rate limiting, account-code lookup throttling, security headers, HTTPS and cookie settings, dependency audit, and backups.
+**External hardening** is completed when the application is prepared for deployment (Phase 5): sign-in and registration rate limiting, account-code lookup throttling, security headers, HTTPS and cookie settings, and backups.
 
-Antivirus scanning is deferred; see [Innovations](innovations/README.md).
+Dependency audit and antivirus scanning are deferred; see [Innovations](innovations/README.md).
 
 ## Testing priorities
 

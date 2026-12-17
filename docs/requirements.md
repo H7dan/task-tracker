@@ -28,7 +28,7 @@ A project-based task manager for managers, developers, testers, administrators, 
 - Any signed-in user can create a project and becomes its owner and first administrator.
 - Users see only projects where they have an active membership.
 - A project administrator invites registered users by account code. An invitation expires after [a fixed period](data-model.md#projectinvitation), only the invited account can accept it, and a user cannot receive a second open invitation to the same project.
-- Users see their pending invitations on a dedicated page. Email notifications about invitations are deferred.
+- Users see their pending invitations on a dedicated page and also receive an email about a new invitation ([Phase 4](#email-notifications-phase-4)).
 - After a user joins, the administrator assigns project roles. A user can hold several roles in one project.
 - Administrators can remove members, and members can leave a project. Their open tasks return to shared pools so work is never stuck on someone who has left. The same happens when a member loses a role a task needs.
 - The owner can transfer ownership and can close or reopen the project. A closed project is read-only.
@@ -53,6 +53,13 @@ A project-based task manager for managers, developers, testers, administrators, 
 - Files can also be attached directly to a task while it is a draft, by whoever edits the draft; later files go into comments.
 - Comments cannot be edited or deleted in the MVP. Project administrators can remove attachments, and the editors of a draft can remove its task attachments.
 - File links are temporary and are issued only to project members.
+
+## Email notifications (Phase 4)
+
+- Users with a confirmed email receive emails when they are invited to a project, when a task is assigned to them, when their task is returned to rework or sent to testing, and when a new comment is added to their task.
+- Nobody receives an email about their own action.
+- Users choose in the profile which of these emails they receive.
+- Notifications inside the application are deferred ([Innovations](innovations/README.md)).
 
 ## Audit logs
 

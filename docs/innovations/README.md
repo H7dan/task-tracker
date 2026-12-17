@@ -9,15 +9,15 @@ When work on an item starts, decide its questions, write its rules into the owni
 Needed soon after the core works.
 
 - **Account deactivation.** Is deactivation performed only by a Django system administrator? What happens to the user's memberships, owned projects, and assigned tasks?
-- **Invitation emails and in-app notifications.**
-  - Should invitations also be sent by email?
+- **In-app notifications and invitation follow-ups.** Email notifications come in [Phase 4](../phases.md#phase-4-email-notifications).
   - Is an in-app notification center with read and unread states needed?
-  - Should users receive a reminder before an invitation expires?
+  - Should users receive a reminder before an invitation expires? It requires scheduled jobs.
   - Should project administrators see invitation delivery and viewing status?
   - Should a user be able to decline an invitation explicitly instead of letting it expire?
 
 ## Medium
 
+- **Public launch.** Phase 5 makes the application ready to deploy; running it publicly also needs hosting, a domain, and a transactional email provider with a verified sender domain (SPF and DKIM records).
 - **Contacts and friend requests.** Project invitations use account codes until this exists.
   - How is a contact request accepted, rejected, blocked, or removed?
   - Can invitations be restricted to accepted contacts?
@@ -35,6 +35,7 @@ Needed soon after the core works.
 - **Task boards and analytics.**
 - **Custom roles and statuses.**
 - **Antivirus scanning of uploads.** It would also cover macros in legacy DOC, XLS, and PPT files, which upload validation does not check ([File storage](../architecture.md#file-storage-phase-2)).
+- **Dependency audit.** Regular checks of Python packages for known vulnerabilities, for example with `pip-audit`.
 - **Project storage quota.** Is a limit on the total size of a project's files needed, and what happens when it is reached?
 
 ## Low
