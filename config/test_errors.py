@@ -207,3 +207,33 @@ def test_form_page_without_a_task_returns_to_its_project(admin_client, post_erro
         reverse("project_detail", args=[project.pk]),
         [PERMISSION_DENIED],
     )
+
+
+def test_page_that_fails_after_the_return_goes_to_its_task(
+    client, make_project, make_user, add_member
+):
+    # The user lost the right to edit the draft while its edit page was open and pressed a
+    # button that posts elsewhere: the edit page would be a 403 now too.
+    from tasks.services import create_task
+
+    project = make_project()
+    task = create_task(actor=project.owner, project=project)
+    member = make_user("bob")
+    add_member(project, member)
+    client.force_login(member)
+    edit_url = reverse("task_edit", args=[project.pk, task.pk])
+
+    response = client.post(
+        reverse("task_create", args=[project.pk]),
+        headers={"referer": f"http://testserver{edit_url}"},
+        follow=True,
+    )
+
+    assert [url for url, _ in response.redirect_chain] == [
+        edit_url,
+        reverse("task_detail", args=[project.pk, task.pk]),
+    ]
+    assert response.status_code == 200
+    assert PERMISSION_DENIED in dialog_and_banner(response.text)[0]
+    # Only the page opened right after the failed POST is replaced.
+    assert client.get(edit_url).status_code == 403

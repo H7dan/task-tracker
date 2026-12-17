@@ -160,7 +160,7 @@ Every kind of error has one way to reach the user. Views pass service errors to 
 | Error | Raised by | Opening a page (GET) | Sending a form or pressing an action button (POST) |
 |---|---|---|---|
 | Rule or state error (`ValidationError`) | Services and forms | — | A page with a form shows it again with the typed values and the error in a dialog, while an error of one form field stays under that field; an action button returns to its page with the error in a dialog |
-| Missing permission (`PermissionDenied`) | Services and views | The 403 page | Back to the page of the form or button with the error in a dialog; a form page that posts to itself returns to its task or project page, because opening it again would fail the same way |
+| Missing permission (`PermissionDenied`) | Services and views | The 403 page | Back to the page of the form or button with the error in a dialog; a form page that posts to itself returns to its task or project page, because opening it again would fail the same way; when the page returned to fails too, for example a task edit page after the user lost the right to edit, the user goes on to its task or project page |
 | Missing or foreign object (`Http404`) | Membership-scoped querysets | The 404 page | As for a missing permission; to the project list when the user is no longer a member of the page's project |
 | Unexpected error | Anywhere | The 500 page and an error log record | The same |
 | Failed CSRF check | `CsrfViewMiddleware` | — | The expired form page and a warning log record |
@@ -219,4 +219,5 @@ Automated tests focus on rules whose failure would leak data or corrupt state:
 - audit events created atomically with each change, and audit-log access;
 - concurrent claiming, invitation acceptance, and status transitions, and a user joining a task during their removal or role revocation;
 - email verification, re-verification after an email change, and password reset limited to verified emails;
-- upload limits and validation (Phase 2).
+- upload limits and validation (Phase 2);
+- list pages whose number of database queries does not grow with their rows (Phase 3).

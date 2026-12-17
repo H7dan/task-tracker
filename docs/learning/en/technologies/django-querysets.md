@@ -46,6 +46,12 @@ project.memberships.select_related("user").prefetch_related("roles")
 
 After that, `membership.roles.all()` uses the loaded data. A new `.filter()` on it would query again.
 
+### Checking a whole page
+
+N+1 often comes back through a template: a new column reads `task.assignee.first_name`, and the list query does not load the assignee. [config/test_queries.py](../../../../config/test_queries.py) checks every page that lists rows. It counts the page's queries with Django's `CaptureQueriesContext`, adds three more rows of every kind the page shows, and counts again: the two numbers must be equal. Comparing two counts, instead of fixing one number, keeps the test valid when a page gains a query that does not depend on the rows, such as a new check of the user's permissions.
+
+A test that never failed proves little, so the step removed `select_related("assignee")` from the task list and `prefetch_related("roles")` from the members page for a moment: the test failed for both pages, and passed again once they were back.
+
 ## Sorting by meaning: `Case` and `When`
 
 `order_by("priority")` sorts the stored codes alphabetically: `critical`, `high`, `low`, `medium`. To sort by importance, the query gives each value a number and sorts by the number ([tasks/selectors.py](../../../../tasks/selectors.py)):

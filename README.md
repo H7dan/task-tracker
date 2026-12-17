@@ -15,6 +15,7 @@ A project-based task manager built with Django and PostgreSQL.
 - Learning notes: [English](docs/learning/en/README.md), [Russian](docs/learning/ru/README.md) — what was built and how it works
 - Phase 1 low-level design: [models](docs/low-level/phase-1/models.md), [permissions](docs/low-level/phase-1/permissions.md), [services](docs/low-level/phase-1/services.md), [pages](docs/low-level/phase-1/pages.md)
 - Phase 2 low-level design: [models](docs/low-level/phase-2/models.md), [permissions](docs/low-level/phase-2/permissions.md), [services](docs/low-level/phase-2/services.md), [pages](docs/low-level/phase-2/pages.md)
+- Phase 3 code inventory: [URLs, errors, templates, scripts, styles, stored data](docs/low-level/phase-3/audit.md)
 
 Implementation follows the phases.
 
@@ -47,4 +48,11 @@ Checks before each commit:
 .\.venv\Scripts\ruff format --check .
 .\.venv\Scripts\pytest
 .\.venv\Scripts\python manage.py makemigrations --check --dry-run
+```
+
+Test coverage report, which lists the lines no test runs (settings in `pyproject.toml`;
+`--cov-report=html` writes a browsable report to `htmlcov/`):
+
+```powershell
+.\.venv\Scripts\pytest --cov
 ```

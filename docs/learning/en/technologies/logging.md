@@ -52,6 +52,8 @@ The filter `HideUrlSecrets` in [config/log_filters.py](../../../../config/log_fi
 2. asks `resolve()` which URL pattern matches; when none does, it tries the path with a `/` added, because Django redirects `/verify-email/<token>` to the URL with the slash and `runserver` logs both requests;
 3. replaces every path segment equal to the `token` or `uidb64` value with `***`.
 
+A filter must never raise. `logging` catches errors of a handler's `emit()`, which writes the record, but not of its filters, so an exception in a filter escapes from the `logger.error(...)` call itself. With a broken import in the URL configuration, `resolve()` fails with that very error while Django logs it, and the real error would be lost. The filter therefore catches any exception of `resolve()` and keeps only the first segment of the path, `/accounts/***`: without the URL pattern it cannot tell which segment is a secret.
+
 It lives in its own module because Django configures logging before the applications are loaded, and a module that imports models could not be loaded that early.
 
 The filter only helps when the logged text has no personal data in its own words. A failed upload is therefore logged with its storage key, `projects/<id>/tasks/<id>/<uuid>`, not with the file's original name: users choose names such as `Alice Smith passport.pdf`. The key is also what the storage server writes in its own log, so the two logs can be matched.

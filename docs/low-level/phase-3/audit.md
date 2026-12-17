@@ -1,8 +1,8 @@
-# Phase 3: Audit Inventory
+# Phase 3: Code Inventory
 
-What the code of Phases 1 and 2 has, and what Phase 3 changes in it. Phase 3 adds no models and no pages, so this file replaces the usual `models.md`, `services.md`, `pages.md`, and `permissions.md` ([Documentation guide](../../documentation-guide.md#low-level-phase-contents)).
+A map of the code of Phases 1 to 3: URLs with their methods and checks, error handling, templates, scripts, styles, and stored data. Phase 3 added no models and no pages, so this file replaces the usual `models.md`, `services.md`, `pages.md`, and `permissions.md` ([Documentation guide](../../documentation-guide.md#low-level-phase-contents)). Like `pages.md`, it stays as a map after the phase: a step that changes one of these parts updates it.
 
-The rules the findings are fixed against live in [Error handling](../../architecture.md#error-handling) and [Request handling](../../architecture.md#request-handling). Each step deletes the findings it fixed and trims the inventory parts its code replaces; the acceptance step removes what is left or moves it to [Innovations](../../innovations/README.md).
+The rules the code follows live in [Error handling](../../architecture.md#error-handling) and [Request handling](../../architecture.md#request-handling). The audit findings F1 to F21 were fixed in steps 3.1 to 3.5 and closed in step 3.6.
 
 ## Inventory
 
@@ -90,7 +90,4 @@ Reviewed in step 3.5. The browser keeps only the keys and cookies in [Browser st
 - Only Django's `LoginView` reads `next`, and it accepts only URLs of this site.
 - Every object in a URL is loaded through a membership-scoped queryset of the URL's project, or of the user for invitations.
 - `verify_email` changes nothing on GET.
-
-## Findings
-
-All findings are fixed. Step 3.6 removes this file or moves what is left to [Innovations](../../innovations/README.md).
+- List pages make as many database queries with many rows as with one (`config/test_queries.py`, step 3.6).

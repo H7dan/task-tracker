@@ -89,7 +89,7 @@ The code of Phases 1 and 2 is reviewed before new features are added, so later c
 
 ### Phase 3 steps
 
-Low-level documentation: [Phase 3 audit](low-level/phase-3/audit.md), whose findings F1 to F21 are named below.
+Low-level documentation: [Phase 3 code inventory](low-level/phase-3/audit.md); the audit findings F1 to F21 named below are fixed.
 
 | Step | Scope |
 |---|---|

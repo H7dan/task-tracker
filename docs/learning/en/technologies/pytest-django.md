@@ -104,6 +104,22 @@ The project's testing priorities are in [Architecture](../../../architecture.md#
 
 For a bug: first write a test that reproduces it and fails, then fix the code until the test passes. The test then guards against the bug returning.
 
+## Test coverage
+
+**Coverage** is the share of code lines that ran at least once while the tests ran. The `coverage` package records them; the `pytest-cov` plugin starts it from pytest with `--cov`. The settings are in `pyproject.toml`:
+
+```toml
+[tool.coverage.run]
+source = ["accounts", "audit", "comments", "config", "projects", "tasks"]
+omit = ["*/tests/*", "*/test_*.py", "*/migrations/*", "conftest.py"]
+branch = true
+```
+
+- `source` lists the code to measure; tests and migrations are left out, because they would only raise the number.
+- `branch = true` also checks that both ways of every `if` ran. In the report, `51->exit` means the jump from line 51 to the end of the function never happened.
+
+The report lists every file with the numbers of the lines no test ran (`Missing`). Read it as a list of places to look at, not as a score: a line can run in a test that checks nothing about it, and some lines are hard to reach on purpose, such as a branch for a race that a lock already prevents. The project keeps no minimum percentage, so nobody writes a useless test to raise it.
+
 ## Commands
 
 ```powershell
@@ -113,6 +129,7 @@ For a bug: first write a test that reproduces it and fails, then fix the code un
 .\.venv\Scripts\pytest -k normalize             # tests whose name contains "normalize"
 .\.venv\Scripts\pytest -x                       # stop at the first failure
 .\.venv\Scripts\pytest --reuse-db               # keep the test database between runs (faster)
+.\.venv\Scripts\pytest --cov                    # with the coverage report
 ```
 
 ## Further reading

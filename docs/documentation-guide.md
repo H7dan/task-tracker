@@ -62,7 +62,7 @@ Each `low-level/phase-N/` directory contains:
 - `services.md` — service functions with inputs, checks, effects, audit events, and errors;
 - `pages.md` — URLs, access rules, and available actions for each page, and what the user sees: the content shown, the empty state, and the primary action.
 
-A phase that adds no models or pages, such as the code audit of Phase 3, has one `audit.md` instead: an inventory of the existing code and numbered findings, each with the step that fixes it. A step deletes the findings it fixed.
+A phase that adds no models or pages, such as the code audit of Phase 3, has one `audit.md` instead: an inventory of the existing code and numbered findings, each with the step that fixes it. A step deletes the findings it fixed; after the phase the inventory stays as a map.
 
 ## Lifecycle of low-level documents
 
@@ -72,7 +72,7 @@ A low-level document is a plan written in words before coding. After the code ex
 2. **When a step is implemented**: the parts it implemented are trimmed in the same commit. Details move to docstrings and code comments first, so nothing is lost; the document keeps a short list of what exists and links to the code.
 3. **Not yet implemented parts** keep full detail until their step.
 
-This applies to `models.md` and `services.md`. `pages.md` and `permissions.md` stay complete: they are maps of pages and role permissions that remain useful after implementation.
+This applies to `models.md` and `services.md`. `pages.md`, `permissions.md`, and the inventory of `audit.md` stay complete: they are maps of pages and role permissions that remain useful after implementation.
 
 ## Definition of done
 

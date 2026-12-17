@@ -36,6 +36,7 @@ Russian translation: [learning/ru](../ru/README.md).
 | 3.3 | [Repeated logic](steps/3.3-repeated-logic.md) |
 | 3.4 | [Request contract](steps/3.4-request-contract.md) |
 | 3.5 | [Data review](steps/3.5-data-review.md) |
+| 3.6 | [Phase 3 acceptance](steps/3.6-phase-3-acceptance.md) |
 
 ## Technologies
 
@@ -51,9 +52,9 @@ Detailed notes:
 - [Settings from environment variables](technologies/env-settings.md) — `.env` and `python-dotenv`
 - [Custom user model](technologies/custom-user-model.md) — `AbstractUser`, constraints, Django Admin
 - [Migrations](technologies/migrations.md) — how model changes reach the database, data migrations with `RunPython`
-- [pytest and pytest-django](technologies/pytest-django.md) — tests, the test database, fixtures, a fast password hasher
+- [pytest and pytest-django](technologies/pytest-django.md) — tests, the test database, fixtures, a fast password hasher, test coverage
 - [Ruff](technologies/ruff.md) — linting and formatting
-- [Views](technologies/django-views.md) — URLs, views, decorators, Post/Redirect/Get, messages and a context processor, 404 and 403, custom error pages, own middleware with `process_exception` and the `Referer` header, declared HTTP methods on built-in views, checking every URL in a test
+- [Views](technologies/django-views.md) — URLs, views, decorators, Post/Redirect/Get, messages and a context processor, 404 and 403, custom error pages, own middleware with `process_exception` and the `Referer` header, a page that fails after the return, declared HTTP methods on built-in views, checking every URL in a test
 - [Templates](technologies/django-templates.md) — inheritance, template lookup, includes, autoescaping, CSRF, values for JavaScript, custom template tags, `format_html`, extending a block with `block.super`, dates in one format
 - [Static files and the theme](technologies/static-files-and-css.md) — `STATICFILES_DIRS`, CSS variables, light and dark theme with a toggle, 60/30/10, contrast, modal dialogs, a dialog that works without a script, loading a page into a dialog with `fetch`, status badges and `text-box`, media queries for narrow screens, a countdown before confirming, two columns with grid, `<details>`, visually hidden elements and specificity, a growing text area, loading scripts with `defer`, no inline scripts for a Content-Security-Policy
 - [Forms](technologies/django-forms.md) — validation, service errors in forms, fields that depend on data, labels of model choices, two forms on one page
@@ -62,9 +63,9 @@ Detailed notes:
 - [Sending email](technologies/django-email.md) — backends, `transaction.on_commit`, email in tests
 - [Transactions and row locks](technologies/django-transactions.md) — `atomic`, savepoints, `IntegrityError`, `select_for_update` and `of`, a joined row locked on purpose, lock order, a row the query does not find yet, one lock for a whole project and why not a lock service, testing a race
 - [Models and relations](technologies/django-models.md) — `ForeignKey`, `on_delete`, `TextChoices`, multi-column and conditional constraints, NULL in check constraints, `JSONField`
-- [QuerySets](technologies/django-querysets.md) — lazy queries, filtering across relations, N+1, sorting with `Case` and `nulls_last`, `Subquery` and `OuterRef`, `Prefetch` with a slice, custom QuerySets
+- [QuerySets](technologies/django-querysets.md) — lazy queries, filtering across relations, N+1 and checking a whole page, sorting with `Case` and `nulls_last`, `Subquery` and `OuterRef`, `Prefetch` with a slice, custom QuerySets
 - [Pagination](technologies/django-pagination.md) — `Paginator`, `get_page`, stable order, page links with `querystring`
 - [Browser storage](technologies/browser-storage.md) — `localStorage`, `sessionStorage`, and cookies, why the server never trusts them, `location.replace`, an unsent comment draft and forgetting it on sign-in, one-time messages in the session, keys shared with Django Admin
 - [Object storage](technologies/object-storage.md) — S3, buckets and keys, presigned URLs, `django-storages` and `boto3`, `InMemoryStorage` in tests
-- [Logging](technologies/logging.md) — loggers, levels, handlers, and filters, Django's loggers, console logs for Docker, no secrets in logs, including `runserver` request lines, testing logs
+- [Logging](technologies/logging.md) — loggers, levels, handlers, and filters, Django's loggers, console logs for Docker, no secrets in logs, including `runserver` request lines, a filter that never raises, testing logs
 - [File uploads](technologies/file-uploads.md) — `multipart/form-data`, `request.FILES`, several files in one field, magic bytes and containers, macros in Office files, a hidden file input with a file list built by `DataTransfer`

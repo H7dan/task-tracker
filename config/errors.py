@@ -14,6 +14,9 @@ from projects.selectors import member_projects
 # The same text for a missing and a foreign record, so neither reveals that a record exists.
 PERMISSION_DENIED = "You do not have permission to perform this action."
 NOT_FOUND = "This item does not exist, or you do not have access to it."
+# Session key: the page a failed POST returned to. The page may need a permission the user has
+# just lost, so if opening it fails as well, the user goes one level up.
+RETURN_KEY = "post_error_return"
 
 
 class PostErrorMiddleware:
@@ -25,18 +28,40 @@ class PostErrorMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        if request.method == "GET":
+            # Only the first page opened after the failed POST is replaced.
+            request.post_error_return = request.session.pop(RETURN_KEY, None)
         return self.get_response(request)
 
     def process_exception(self, request, exception):
-        if request.method != "POST":
-            return None
-        if isinstance(exception, PermissionDenied):
-            messages.error(request, PERMISSION_DENIED)
-        elif isinstance(exception, Http404):
-            messages.error(request, NOT_FOUND)
-        else:
+        if not isinstance(exception, PermissionDenied | Http404):
             return None  # Django renders the 500 page and logs the error
-        return redirect(_return_url(request))
+        if request.method == "POST":
+            messages.error(
+                request, PERMISSION_DENIED if isinstance(exception, PermissionDenied) else NOT_FOUND
+            )
+            return _return_to(request, _return_url(request))
+        if getattr(request, "post_error_return", None) == request.get_full_path():
+            # The error of the POST is already waiting for the dialog.
+            return _return_to(request, _parent_url(resolve(request.path)))
+        return None
+
+
+def _return_to(request, url):
+    request.session[RETURN_KEY] = url
+    return redirect(url)
+
+
+def _parent_url(match):
+    """The page one level up, which every member can open: the task, the project, or the
+    project list."""
+    parameters = match.kwargs
+    project_id = parameters.get("project_id")
+    if "task_id" in parameters and match.url_name != "task_detail":
+        return reverse("task_detail", args=[project_id, parameters["task_id"]])
+    if project_id is not None and match.url_name not in ("project_detail", "task_list"):
+        return reverse("project_detail", args=[project_id])
+    return reverse("project_list")
 
 
 def _return_url(request):
@@ -53,10 +78,10 @@ def _return_url(request):
         return project_list
     url = urlsplit(referer)
     try:
-        parameters = resolve(url.path).kwargs
+        match = resolve(url.path)
     except Resolver404:
         return project_list
-    project_id = parameters.get("project_id")
+    project_id = match.kwargs.get("project_id")
     if project_id is not None and not (
         request.user.is_authenticated
         and member_projects(request.user).filter(pk=project_id).exists()
@@ -64,13 +89,8 @@ def _return_url(request):
         return project_list
     if url.path != request.path:
         return f"{url.path}?{url.query}" if url.query else url.path
-    # A form page posted to itself, so opening it would fail the same way: go to its task
-    # or project, which a member can still open.
-    if "task_id" in parameters:
-        return reverse("task_detail", args=[project_id, parameters["task_id"]])
-    if project_id is not None:
-        return reverse("project_detail", args=[project_id])
-    return project_list
+    # A form page posted to itself, so opening it would fail the same way.
+    return _parent_url(match)
 
 
 def show_error(request, error, form=None):

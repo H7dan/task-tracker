@@ -158,3 +158,20 @@ def test_messages_stay_on_the_server(client, make_user):
     assert "messages" not in response.cookies
     page = client.get("/accounts/profile/")
     assert b"A confirmation link was sent to alice@example.com." in page.content
+
+
+def test_log_filter_survives_a_broken_url_configuration(console_log, monkeypatch):
+    # With a broken import in the URL configuration, resolve() fails with that error; the
+    # filter must not raise it again from the logging call that reports it.
+    def broken(path):
+        raise ImportError("broken urls")
+
+    monkeypatch.setattr("config.log_filters.resolve", broken)
+
+    logging.getLogger("django.request").error(
+        "Internal Server Error: %s", "/accounts/verify-email/SECRET-TOKEN/"
+    )
+
+    log = console_log.getvalue()
+    assert "Internal Server Error: /accounts/***" in log
+    assert "SECRET-TOKEN" not in log

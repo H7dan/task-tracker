@@ -33,7 +33,12 @@ def _hide_path_secrets(word):
         return word
     # A request line keeps the query string; resolve() needs the path alone.
     path, question_mark, query = word.partition("?")
-    parameters = _url_parameters(path)
+    try:
+        parameters = _url_parameters(path)
+    except Exception:  # noqa: BLE001
+        # A broken URL configuration fails here with the very error being logged; a filter
+        # must not raise it again. Without the URL pattern, any segment may be a secret.
+        return "/".join(path.split("/")[:2]) + "/***"
     secrets = {parameters[name] for name in SECRET_URL_PARAMETERS if name in parameters}
     if not secrets:
         return word

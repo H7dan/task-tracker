@@ -96,6 +96,7 @@ class PostErrorMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        # Code here runs before the view, for example reading the session.
         return self.get_response(request)
 
     def process_exception(self, request, exception): ...
@@ -104,6 +105,8 @@ class PostErrorMiddleware:
 `process_exception()` is an optional hook: Django calls it when the view raises an exception. When it returns a response, Django sends that response; when it returns `None`, Django goes on as before and renders the 403, 404, or 500 page. [config/errors.py](../../../../config/errors.py) handles only `PermissionDenied` and `Http404` of POST requests: it adds an error message and redirects back. Unexpected errors keep the 500 page.
 
 Back means the page the request came from. Browsers send its address in the **`Referer`** header (spelled with one "r" since the HTTP standard of 1996). Any client can write any header, so `_return_url()` trusts it only after three checks: `url_has_allowed_host_and_scheme()` says it is this site, `resolve()` finds a view of this site for its path, and the user is still a member of the project in that path. When a form page posted to itself, such as the transition page, opening it again would fail the same way, so the user goes to its task or project page. Without a usable `Referer` the user goes to the project list.
+
+The page behind `Referer` can need more than membership. A draft's editor who lost the right to edit while the task edit page was open, and then pressed a button that posts elsewhere, would be sent back to the edit page and get its 403 page. So the middleware remembers the address it returned to in the session (`RETURN_KEY`). `__call__()` takes it out of the session at the start of the next GET, so it covers only that one page; when that page raises `PermissionDenied` or `Http404`, `process_exception()` sends the user one level up: from a task page to the task, from a project page to the project. The error message is still waiting in the session, so the dialog opens there.
 
 ## Custom error pages
 
