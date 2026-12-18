@@ -76,7 +76,7 @@ transaction.on_commit(lambda: deliver(email.pk))
 1. `queue_email` creates the row inside the transaction of the change. A rolled-back change takes its email with it.
 2. `transaction.on_commit()` delays a function until the current transaction is committed. Outside a transaction it runs at once. `lambda: …` creates a small function without a name, because `on_commit` needs a function to call later, not the result of calling it now.
 3. `deliver` sends the email and deletes the row. A failed send keeps the row, counts the attempt, and logs a warning; the page still works, because the change is already saved.
-4. `manage.py send_pending_emails` tries the rows that are left. Phase 5 runs it every 5 minutes.
+4. `manage.py send_pending_emails` tries the rows that are left. The Docker image of Phase 5 runs it every 5 minutes in a background loop.
 
 ### One failure stops the batch
 

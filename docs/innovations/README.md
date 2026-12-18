@@ -17,7 +17,16 @@ Needed soon after the core works.
 
 ## Medium
 
-- **Public launch.** Phase 5 makes the application ready to deploy; running it publicly also needs hosting, a domain, and a transactional email provider with a verified sender domain (SPF and DKIM records).
+- **Public launch.** Phase 5 packages the application as a Docker image that runs locally; running it on a public server was cut from Phase 5 and needs:
+  - a rented Linux server with Docker, and a domain;
+  - access from the internet: a Cloudflare Tunnel is the preferred option, so the server opens no ports and needs no certificates of its own; Django then reads the client address from `CF-Connecting-IP`, and storage gets a host of its own, such as `files.<domain>`, set in `S3_PUBLIC_URL`;
+  - production settings: the domain in `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`, HTTPS cookies, HSTS and other security headers, a content security policy, and no warnings from `manage.py check --deploy`;
+  - rate limiting of sign-in and registration, throttling of account-code lookup and of the confirmation and password reset emails a user can request (today a user can send any number of confirmation emails to an address they entered); the counters must be shared by all application processes;
+  - the outbox loop moved from the application container to a service of its own, and a scheduled `clearsessions`, which deletes expired sessions;
+  - scheduled backups of the database and files with a tested restore;
+  - a transactional email provider with a verified sender domain (SPF and DKIM records);
+  - a deployment guide.
+  - Does keeping interface preferences in browser storage ([Browser storage](../architecture.md#browser-storage)) need a consent notice under the ePrivacy rules?
 - **Contacts and friend requests.** Project invitations use account codes until this exists.
   - How is a contact request accepted, rejected, blocked, or removed?
   - Can invitations be restricted to accepted contacts?

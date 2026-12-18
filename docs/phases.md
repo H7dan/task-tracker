@@ -123,25 +123,23 @@ Low-level documentation: [Phase 4](low-level/phase-4/).
 | 4.3 | Following a task's comments: `TaskSubscription`, the follow and unfollow buttons on the task page, the author follows on commenting, follows end with the membership; comment emails (the `comment` kind exists since 4.2) |
 | 4.4 | Phase 4 acceptance |
 
-## Phase 5: Deployment readiness
+## Phase 5: Docker image
 
-The application is packaged and documented so that it can be started on a public server. Buying hosting and a domain is not part of the phase ([Innovations](innovations/README.md)).
+The finished local project is packaged as a Docker image, so the whole application starts from a clean clone with one command. Everything a public server needs, such as hosting, a domain, HTTPS, rate limiting, security headers, and backups, is deferred to the public launch ([Innovations](innovations/README.md)).
 
-- Docker image of the application and a production Docker Compose file.
-- External security hardening listed in [Architecture](architecture.md#security-layers).
-- Backups with a tested restore.
-- A deployment guide.
+- Docker image of the application with Gunicorn and WhiteNoise ([Docker image](architecture.md#docker-image-phase-5)).
+- The `app` service in `compose.yaml`: migrations on start and the outbox loop.
+- Presigned file URLs that work from the container.
+- A "Run in Docker" section in the README.
 
-**Done when:** the production Docker Compose file starts the application from a clean clone by following the deployment guide, `manage.py check --deploy` reports no warnings, rate limits are tested, and a backup has been restored.
+**Done when:** from a clean clone with a copied `.env`, `docker compose --profile app up --build` starts the application next to the development services; pages show with their styles, files open, emails arrive in Mailpit, an email left in the outbox is sent by the loop, and the checks of the README pass.
 
-### Phase 5 steps (preliminary)
+Low-level documentation: [Phase 5](low-level/phase-5/containers.md).
 
-Refined in step 5.0, which chooses the deployment tools.
+### Phase 5 steps
 
 | Step | Scope |
 |---|---|
-| 5.0 | Choose the application server, reverse proxy, static file serving, rate limiting, and scheduled job tools; record the choices in [Architecture](architecture.md) |
-| 5.1 | Docker image and production Docker Compose: application server, reverse proxy with HTTPS and a request body size limit for uploads (5 files of 10 MB), static files, migrations on start, health check, and logs, with access logs that do not keep URL tokens ([Error handling](architecture.md#error-handling)) |
-| 5.2 | Production settings from environment variables and hardening: sign-in and registration rate limiting, account-code lookup throttling, throttling of the confirmation email resend and password reset requests (today a user can send any number of confirmation emails to an address they entered), security headers, and cookie settings |
-| 5.3 | Scheduled backups of the database and files with a restore check; a scheduled `clearsessions`, which deletes expired sessions from the database, and `send_pending_emails` every 5 minutes ([Email](architecture.md#email)); the deployment guide, including production SMTP settings |
-| 5.4 | Phase 5 acceptance: start the production setup from a clean clone and run the hardening checklist |
+| 5.0 | Low-level documentation for Phase 5; the deployment scope is cut to the Docker image, the rest goes to [Innovations](innovations/README.md) |
+| 5.1 | `Dockerfile` and `.dockerignore`, Gunicorn and WhiteNoise, the `app` service with migrations on start and the outbox loop, `S3_PUBLIC_URL` for presigned URLs, and the "Run in Docker" section of the README |
+| 5.2 | Phase 5 acceptance: start the application in Docker from a clean clone |

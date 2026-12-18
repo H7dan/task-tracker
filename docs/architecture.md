@@ -32,7 +32,7 @@ Every domain write goes through a service, including administrative ones. Domain
 - PostgreSQL stores application data.
 - Django sessions handle browser authentication.
 - Environment variables hold database, storage, email, and secret settings.
-- Production uses HTTPS behind a reverse proxy.
+- The application runs from the virtual environment during development, or from its Docker image (Phase 5). Running it on a public server, with HTTPS behind a reverse proxy or a tunnel, is deferred to the public launch ([Innovations](innovations/README.md)).
 
 ### Development environment
 
@@ -52,12 +52,27 @@ Every domain write goes through a service, including administrative ones. Domain
 
 Versions are the latest stable ones at the start of Phase 1. Upgrade them deliberately, one at a time, never as a side effect of another change.
 
+### Docker image (Phase 5)
+
+The whole application can run in Docker next to the development services, so it starts from a clean clone with one command. The image is the base of a later public launch, which adds its own settings ([Innovations](innovations/README.md)).
+
+| Tool | Choice |
+|---|---|
+| Base image | `python:3.13-slim` |
+| Application server | Gunicorn, which runs several Django worker processes instead of `runserver` |
+| Static files | WhiteNoise, so Django serves CSS and JavaScript itself when `DEBUG` is off |
+
+- The `app` service in `compose.yaml` belongs to the `app` profile: `docker compose up` still starts only the development services, `docker compose --profile app up --build` starts the application too. It reads the same `.env`; the addresses of the other services and `DEBUG=false` are set in `compose.yaml`.
+- On start the container applies migrations, then starts a background loop that runs `send_pending_emails` every 5 minutes ([Email](#email)), then starts Gunicorn as its main process. The loop shares the container to keep one service; a public server with several application containers moves it to a service of its own.
+- Inside Docker the application reaches file storage at `http://storage:9000`, a name browsers do not know. Presigned URLs are therefore signed for the address in `S3_PUBLIC_URL`, such as `http://localhost:9000`, while uploads and deletions use `S3_ENDPOINT_URL`. When `S3_PUBLIC_URL` is empty, both use `S3_ENDPOINT_URL`, as in development.
+- The image contains no `.env`, virtual environment, or caches (`.dockerignore`), so secrets stay outside it.
+
 ### Email
 
 Email is optional for users. It is used for verification, password reset, and [notifications](requirements.md#email-notifications-phase-4). Recipient rules are defined in [Data model](data-model.md#user).
 
 - Development sends mail over SMTP to Mailpit, a local mail catcher in Docker Compose: it accepts every message, delivers none, and shows them in a browser. Tests use Django's in-memory backend.
-- Production uses a transactional email provider over SMTP, such as Brevo, Mailgun, Postmark, or Amazon SES, with a verified sender domain (SPF and DKIM records). The SMTP host, port, user, password, TLS switch, timeout, and sender address come from environment variables (Phase 5 deployment guide). The timeout, 10 seconds by default, keeps a mail server that does not answer from holding up the request that sends an email after its commit; the outbox retries the email later.
+- Production uses a transactional email provider over SMTP, such as Brevo, Mailgun, Postmark, or Amazon SES, with a verified sender domain (SPF and DKIM records). The SMTP host, port, user, password, TLS switch, timeout, and sender address come from environment variables (public launch, [Innovations](innovations/README.md)). The timeout, 10 seconds by default, keeps a mail server that does not answer from holding up the request that sends an email after its commit; the outbox retries the email later.
 - Every email has an HTML and a plain-text version built on one shared layout; the plain text is what mail programs without HTML show.
 - Password reset uses Django's built-in views and token generator. The reset form is customized to match only verified emails; when several accounts share the address, each receives its own link that names the username. It is sent directly by Django's view; the user asks again when it does not arrive.
 - Email verification uses a signed, time-limited token from `django.core.signing` that contains both the user ID and the email, so a link stops working after the email changes. The link is valid for 3 days.
@@ -68,7 +83,7 @@ Every other email, notifications and verification, goes through an outbox ([Outg
 1. The service creates the outgoing email in the same transaction as the change, so a rolled-back change leaves no email.
 2. After the transaction commits (`transaction.on_commit`), the email is sent at once and its row is deleted.
 3. A failed send increases `attempts`, logs a warning, and does not fail the request: the change is already saved. The other emails of the same commit are not tried after it and wait for the command, so a mail server that does not answer delays the request by one timeout, not one per email.
-4. `manage.py send_pending_emails` sends the remaining emails and, for the same reason, stops at the first failed send. Development runs it by hand; production runs it every 5 minutes on a schedule (Phase 5). An email that failed 5 times or is older than 3 days is deleted with an error log record.
+4. `manage.py send_pending_emails` sends the remaining emails and, for the same reason, stops at the first failed send. Development runs it by hand; the [Docker image](#docker-image-phase-5) runs it every 5 minutes. An email that failed 5 times or is older than 3 days is deleted with an error log record.
 5. The recipient is checked when the email is queued and again when it is sent, because a retry may come days later: a notification goes only to a verified email of an active user whose switch for it is on, a verification email only to an unverified one. An email that must not be sent any more is deleted without sending. Changing the email deletes the user's waiting verification emails.
 
 A sender locks the row and skips rows locked by another sender, so the request and the command never send one email twice.
@@ -87,7 +102,7 @@ This table is the complete list of what the application keeps in the browser. A 
 
 `localStorage` stays until the user clears it; `sessionStorage` ends with the browser tab.
 
-Django also sets cookies. They carry no preferences and are listed here so that everything kept in the browser is in one place; their security settings are part of [External hardening](#security-layers) (Phase 5). One-time messages, such as "Task saved." or "Bob has been removed.", name members and emails, so they wait in the session on the server until the next page shows them, not in a cookie.
+Django also sets cookies. They carry no preferences and are listed here so that everything kept in the browser is in one place; their security settings are part of [External hardening](#security-layers). One-time messages, such as "Task saved." or "Bob has been removed.", name members and emails, so they wait in the session on the server until the next page shows them, not in a cookie.
 
 | Cookie | Value | Set by |
 |---|---|---|
@@ -181,7 +196,7 @@ Every kind of error has one way to reach the user. Views pass service errors to 
 - An error dialog opens over the page by itself and closes with OK; without JavaScript the message stays on the page as text. Success messages, such as "Task saved.", are a banner at the top of the page and need no click. Django's own sign-in and password views show their errors under the form.
 - The 403 and 404 texts do not reveal whether a record exists, so a foreign project and a missing one look the same.
 - Logs go to the console (standard error), where Docker collects them: errors of `django.request` (unexpected errors), warnings of `django.security` (CSRF failures, unknown hosts), warnings of the project's applications, and the request lines of the development server (`django.server`). Validation errors, 403, and 404 are expected and are not logged.
-- Log records carry no secrets, tokens, passwords, or personal data, such as emails or the original names of uploaded files: a logging filter masks the tokens in logged URLs, such as email verification links, a failed upload is logged with its storage key, and a failed email with its kind and outgoing email ID (Phase 4). The access logs of the application server and the proxy do not keep these tokens either (Phase 5).
+- Log records carry no secrets, tokens, passwords, or personal data, such as emails or the original names of uploaded files: a logging filter masks the tokens in logged URLs, such as email verification links, a failed upload is logged with its storage key, and a failed email with its kind and outgoing email ID (Phase 4). Gunicorn keeps its access log off, Gunicorn's default, so the Docker image logs no request URLs at all (Phase 5); a public launch that turns access logs on masks the tokens in them too.
 
 ## Request handling
 
@@ -212,7 +227,7 @@ Runtime application logs are separate and never shown to users.
 - upload validation and presigned file URLs;
 - no secrets in audit events, templates, or the repository.
 
-**External hardening** is completed when the application is prepared for deployment (Phase 5): sign-in and registration rate limiting, account-code lookup throttling, throttling of the confirmation and password reset emails a user can request, security headers, HTTPS and cookie settings, and backups.
+**External hardening** is deferred to the public launch ([Innovations](innovations/README.md)): sign-in and registration rate limiting, account-code lookup throttling, throttling of the confirmation and password reset emails a user can request, security headers, HTTPS and cookie settings, and backups.
 
 Dependency audit and antivirus scanning are deferred; see [Innovations](innovations/README.md).
 

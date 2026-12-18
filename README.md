@@ -16,6 +16,8 @@ A project-based task manager built with Django and PostgreSQL.
 - Phase 1 low-level design: [models](docs/low-level/phase-1/models.md), [permissions](docs/low-level/phase-1/permissions.md), [services](docs/low-level/phase-1/services.md), [pages](docs/low-level/phase-1/pages.md)
 - Phase 2 low-level design: [models](docs/low-level/phase-2/models.md), [permissions](docs/low-level/phase-2/permissions.md), [services](docs/low-level/phase-2/services.md), [pages](docs/low-level/phase-2/pages.md)
 - Phase 3 code inventory: [URLs, errors, templates, scripts, styles, stored data](docs/low-level/phase-3/audit.md)
+- Phase 4 low-level design: [models](docs/low-level/phase-4/models.md), [permissions](docs/low-level/phase-4/permissions.md), [services](docs/low-level/phase-4/services.md), [pages](docs/low-level/phase-4/pages.md)
+- Phase 5 Docker image: [image, app service, settings](docs/low-level/phase-5/containers.md)
 
 Implementation follows the phases.
 

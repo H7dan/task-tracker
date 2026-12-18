@@ -62,7 +62,7 @@ Each `low-level/phase-N/` directory contains:
 - `services.md` — service functions with inputs, checks, effects, audit events, and errors;
 - `pages.md` — URLs, access rules, and available actions for each page, and what the user sees: the content shown, the empty state, and the primary action.
 
-A phase that adds no models or pages, such as the code audit of Phase 3, has one `audit.md` instead: an inventory of the existing code and numbered findings, each with the step that fixes it. A step deletes the findings it fixed; after the phase the inventory stays as a map.
+A phase that adds no models or pages, such as the code audit of Phase 3, has one `audit.md` instead: an inventory of the existing code and numbered findings, each with the step that fixes it. A step deletes the findings it fixed; after the phase the inventory stays as a map. Phase 5, which packages the application in Docker, likewise has one `containers.md`: the image, its services, and the settings they need; once implemented it is trimmed like `models.md` and `services.md`.
 
 ## Lifecycle of low-level documents
 
