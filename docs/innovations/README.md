@@ -22,7 +22,7 @@ Needed soon after the core works.
   - access from the internet: a Cloudflare Tunnel is the preferred option, so the server opens no ports and needs no certificates of its own; Django then reads the client address from `CF-Connecting-IP`, and storage gets a host of its own, such as `files.<domain>`, set in `S3_PUBLIC_URL`;
   - production settings: the domain in `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`, HTTPS cookies, HSTS and other security headers, a content security policy, and no warnings from `manage.py check --deploy`;
   - rate limiting of sign-in and registration, throttling of account-code lookup and of the confirmation and password reset emails a user can request (today a user can send any number of confirmation emails to an address they entered); the counters must be shared by all application processes;
-  - the outbox loop moved from the application container to a service of its own, and a scheduled `clearsessions`, which deletes expired sessions;
+  - the outbox loop moved from the application container to a service of its own that stops gracefully, finishing the email it is sending, so a stop does not send it twice ([Email](../architecture.md#email)), and a scheduled `clearsessions`, which deletes expired sessions;
   - scheduled backups of the database and files with a tested restore;
   - a transactional email provider with a verified sender domain (SPF and DKIM records);
   - a deployment guide.

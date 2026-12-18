@@ -42,6 +42,7 @@
 | 4.3 | [Подписка на комментарии задачи](steps/4.3-comment-following.md) |
 | 4.4 | [Приёмка Phase 4](steps/4.4-phase-4-acceptance.md) |
 | 5.1 | [Docker-образ и сервис app](steps/5.1-docker-image.md) |
+| 5.2 | [Приёмка Phase 5](steps/5.2-phase-5-acceptance.md) |
 
 ## Технологии
 

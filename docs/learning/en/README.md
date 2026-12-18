@@ -42,6 +42,7 @@ Russian translation: [learning/ru](../ru/README.md).
 | 4.3 | [Following a task's comments](steps/4.3-comment-following.md) |
 | 4.4 | [Phase 4 acceptance](steps/4.4-phase-4-acceptance.md) |
 | 5.1 | [Docker image and the app service](steps/5.1-docker-image.md) |
+| 5.2 | [Phase 5 acceptance](steps/5.2-phase-5-acceptance.md) |
 
 ## Technologies
 

@@ -86,7 +86,7 @@ Every other email, notifications and verification, goes through an outbox ([Outg
 4. `manage.py send_pending_emails` sends the remaining emails and, for the same reason, stops at the first failed send. Development runs it by hand; the [Docker image](#docker-image-phase-5) runs it every 5 minutes. An email that failed 5 times or is older than 3 days is deleted with an error log record.
 5. The recipient is checked when the email is queued and again when it is sent, because a retry may come days later: a notification goes only to a verified email of an active user whose switch for it is on, a verification email only to an unverified one. An email that must not be sent any more is deleted without sending. Changing the email deletes the user's waiting verification emails.
 
-A sender locks the row and skips rows locked by another sender, so the request and the command never send one email twice.
+A sender locks the row and skips rows locked by another sender, so the request and the command never send one email twice. A sender killed after the mail server accepted an email but before its row was deleted sends it again on the next run; in the [Docker image](#docker-image-phase-5) this can happen when the container stops during the outbox loop, because the loop is killed without a graceful stop.
 
 ### Browser storage
 

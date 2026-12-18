@@ -29,6 +29,7 @@ exec gunicorn config.wsgi --bind 0.0.0.0:8000 --workers 3
 - `|| exit 1` stops the container when migrations fail, instead of serving pages from a wrong schema.
 - `( ... ) &` runs the loop in the background; the shell goes on at once.
 - `exec` replaces the shell with Gunicorn, which becomes process 1. `docker compose stop` sends its stop signal (SIGTERM) to process 1; without `exec` the shell would get it and Gunicorn would be killed after a timeout instead of finishing its requests.
+- Only process 1 gets the signal. When Gunicorn exits, Docker kills every other process of the container at once (SIGKILL, which cannot be caught), including the outbox loop. A loop killed in the middle of a send can send that email again on the next start ([Email](../../../architecture.md#email)).
 
 ## Gunicorn
 
@@ -43,3 +44,5 @@ With `DEBUG` off Django does not serve static files: `runserver` serves them onl
 A service with `profiles: [app]` in [compose.yaml](../../../../compose.yaml) starts only when its profile is named: `docker compose up` starts the development services, `docker compose --profile app up --build` adds the application. `--build` rebuilds the image when the code changed. `depends_on` with `condition: service_healthy` waits for the health checks of PostgreSQL and storage before starting the application. `"127.0.0.1:8000:8000"` publishes the port only on this computer, not to the local network.
 
 Inside the Compose network services find each other by name: the application connects to `db:5432`, `storage:9000`, and `mailpit:1025`. These addresses are set in `environment`, which wins over `env_file`.
+
+Compose names a project after its folder, and the names of containers and volumes start with it: `task-tracker-db-1`, `task-tracker_postgres-data`. A clone in another folder therefore gets its own empty volumes, which is how step 5.2 checked migrations on an empty database. `docker compose down` removes the containers and keeps the volumes; `down -v` deletes the volumes too, with their data.
