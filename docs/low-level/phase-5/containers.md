@@ -12,7 +12,7 @@ Phase 5 adds no models, permissions, services, or pages, so its low-level docume
 - runs as a user without root rights;
 - exposes port 8000 and starts with the start command below.
 
-`.dockerignore` keeps out `.env`, `.venv`, `.git`, `.worklog`, caches (`__pycache__`, `.pytest_cache`, `.ruff_cache`, `.coverage`, `htmlcov`), and `docs`.
+`.dockerignore` keeps out `.env` and its variants, `.venv`, `.git`, `.worklog`, local Claude Code files (`.claude`, `CLAUDE.md`, `CLAUDE.local.md`), caches (`__pycache__`, `.pytest_cache`, `.ruff_cache`, `.coverage`, `htmlcov`), local `staticfiles` and `media`, and `docs`.
 
 ## Start command
 
@@ -39,7 +39,7 @@ In `compose.yaml`, under the profile `app`:
 | `build` | `.` |
 | `env_file` | `.env` |
 | `environment` | `DJANGO_DEBUG=false`, `POSTGRES_HOST=db`, `POSTGRES_PORT=5432`, `S3_ENDPOINT_URL=http://storage:9000`, `S3_PUBLIC_URL=http://localhost:9000`, `EMAIL_HOST=mailpit`, `EMAIL_PORT=1025` |
-| `ports` | `8000:8000`, so `SITE_URL` and the links in emails stay `http://127.0.0.1:8000`; `runserver` must be stopped first |
+| `ports` | `127.0.0.1:8000:8000`, reachable from this computer only, so `SITE_URL` and the links in emails stay `http://127.0.0.1:8000`; `runserver` must be stopped first |
 | `depends_on` | `db` and `storage` healthy, `storage-init` completed successfully, `mailpit` started |
 | `restart` | `unless-stopped` |
 

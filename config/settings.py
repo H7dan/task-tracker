@@ -36,6 +36,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Serves collected static files when DEBUG is off (Docker); runserver serves them otherwise.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -112,13 +114,17 @@ FORMAT_MODULE_PATH = "config.formats"
 STATIC_URL = "static/"
 # Project-wide assets such as css/site.css; app assets would live in <app>/static/.
 STATICFILES_DIRS = [BASE_DIR / "static"]
+# Filled by collectstatic while the Docker image is built.
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Uploaded files go to S3-compatible storage (RustFS locally) and are served by presigned URLs.
 STORAGES = {
     "default": {
-        "BACKEND": "storages.backends.s3.S3Storage",
+        "BACKEND": "comments.storage.PublicUrlS3Storage",
         "OPTIONS": {
             "endpoint_url": os.environ.get("S3_ENDPOINT_URL"),
+            # Address browsers reach storage at, when it differs from endpoint_url (Docker).
+            "public_url": os.environ.get("S3_PUBLIC_URL", ""),
             "access_key": os.environ.get("S3_ACCESS_KEY"),
             "secret_key": os.environ.get("S3_SECRET_KEY"),
             "bucket_name": os.environ.get("S3_BUCKET"),

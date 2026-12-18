@@ -1,0 +1,16 @@
+# Secrets, local tools, and caches stay out of the image.
+.env*
+.venv
+.git
+.worklog
+.claude
+CLAUDE.md
+CLAUDE.local.md
+__pycache__
+.pytest_cache
+.ruff_cache
+.coverage
+htmlcov
+staticfiles
+media
+docs

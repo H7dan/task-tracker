@@ -41,6 +41,7 @@ Russian translation: [learning/ru](../ru/README.md).
 | 4.2 | [Email preferences and task emails](steps/4.2-email-preferences.md) |
 | 4.3 | [Following a task's comments](steps/4.3-comment-following.md) |
 | 4.4 | [Phase 4 acceptance](steps/4.4-phase-4-acceptance.md) |
+| 5.1 | [Docker image and the app service](steps/5.1-docker-image.md) |
 
 ## Technologies
 
@@ -48,6 +49,7 @@ Brief notes (basics assumed):
 
 - [venv and pip](technologies/venv-and-pip.md) — isolated Python packages
 - [Docker Compose](technologies/docker-compose.md) — the local PostgreSQL, RustFS, and Mailpit containers, one-off containers
+- [Docker image](technologies/docker-image.md) — Dockerfile and layers, `.dockerignore`, the start command, `exec` and stop signals, Gunicorn, WhiteNoise, Compose profiles
 - [PostgreSQL](technologies/postgresql.md) — why this database and how Django connects to it
 
 Detailed notes:
@@ -70,6 +72,6 @@ Detailed notes:
 - [QuerySets](technologies/django-querysets.md) — lazy queries, filtering across relations, N+1 and checking a whole page, sorting with `Case` and `nulls_last`, `Subquery` and `OuterRef`, `Prefetch` with a slice, custom QuerySets, `get_or_create`
 - [Pagination](technologies/django-pagination.md) — `Paginator`, `get_page`, stable order, page links with `querystring`
 - [Browser storage](technologies/browser-storage.md) — `localStorage`, `sessionStorage`, and cookies, why the server never trusts them, `location.replace`, an unsent comment draft and forgetting it on sign-in, one-time messages in the session, keys shared with Django Admin
-- [Object storage](technologies/object-storage.md) — S3, buckets and keys, presigned URLs, `django-storages` and `boto3`, `InMemoryStorage` in tests
+- [Object storage](technologies/object-storage.md) — S3, buckets and keys, presigned URLs and the signed address, `django-storages` and `boto3`, `InMemoryStorage` in tests
 - [Logging](technologies/logging.md) — loggers, levels, handlers, and filters, Django's loggers, console logs for Docker, no secrets in logs, including `runserver` request lines, a filter that never raises, testing logs
 - [File uploads](technologies/file-uploads.md) — `multipart/form-data`, `request.FILES`, several files in one field, magic bytes and containers, macros in Office files, a hidden file input with a file list built by `DataTransfer`

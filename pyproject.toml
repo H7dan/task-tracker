@@ -1,6 +1,8 @@
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings"
 python_files = ["tests.py", "test_*.py"]
+# STATIC_ROOT is filled only in the Docker image; runserver and tests serve static files without it.
+filterwarnings = ["ignore:No directory at:UserWarning"]
 
 [tool.coverage.run]
 source = ["accounts", "audit", "comments", "config", "notifications", "projects", "tasks"]

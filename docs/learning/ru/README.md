@@ -41,6 +41,7 @@
 | 4.2 | [Настройки писем и письма о задачах](steps/4.2-email-preferences.md) |
 | 4.3 | [Подписка на комментарии задачи](steps/4.3-comment-following.md) |
 | 4.4 | [Приёмка Phase 4](steps/4.4-phase-4-acceptance.md) |
+| 5.1 | [Docker-образ и сервис app](steps/5.1-docker-image.md) |
 
 ## Технологии
 
@@ -48,6 +49,7 @@
 
 - [venv и pip](technologies/venv-and-pip.md) — изолированные пакеты Python
 - [Docker Compose](technologies/docker-compose.md) — локальные контейнеры PostgreSQL, RustFS и Mailpit, одноразовые контейнеры
+- [Docker-образ](technologies/docker-image.md) — Dockerfile и слои, `.dockerignore`, команда запуска, `exec` и сигналы остановки, Gunicorn, WhiteNoise, профили Compose
 - [PostgreSQL](technologies/postgresql.md) — почему эта база и как Django к ней подключается
 
 Подробно:
@@ -70,6 +72,6 @@
 - [QuerySet](technologies/django-querysets.md) — ленивые запросы, фильтрация через связи, N+1 и проверка целой страницы, сортировка через `Case` и `nulls_last`, `Subquery` и `OuterRef`, `Prefetch` со срезом, свои QuerySet, `get_or_create`
 - [Пагинация](technologies/django-pagination.md) — `Paginator`, `get_page`, устойчивый порядок, ссылки на страницы через `querystring`
 - [Хранилище браузера](technologies/browser-storage.md) — `localStorage`, `sessionStorage` и cookies, почему сервер им не доверяет, `location.replace`, черновик комментария и его удаление при входе, одноразовые сообщения в сессии, ключи, общие с Django Admin
-- [Объектное хранилище](technologies/object-storage.md) — S3, бакеты и ключи, presigned URL, `django-storages` и `boto3`, `InMemoryStorage` в тестах
+- [Объектное хранилище](technologies/object-storage.md) — S3, бакеты и ключи, presigned URL и подписанный адрес, `django-storages` и `boto3`, `InMemoryStorage` в тестах
 - [Логирование](technologies/logging.md) — логгеры, уровни, обработчики и фильтры, логгеры Django, логи в консоль для Docker, никаких секретов в логах, включая строки запросов `runserver`, фильтр, который не выбрасывает исключений, тесты логов
 - [Загрузка файлов](technologies/file-uploads.md) — `multipart/form-data`, `request.FILES`, несколько файлов в одном поле, магические байты и контейнеры, макросы в офисных файлах, скрытое поле выбора файлов со списком, собранным через `DataTransfer`

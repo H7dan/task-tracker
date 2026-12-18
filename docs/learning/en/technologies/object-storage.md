@@ -24,6 +24,10 @@ The signature is computed from the secret key, the file key, the expiry time, an
 
 Parameters such as `ResponseContentDisposition` are part of the signature too. They tell the server which headers to send, for example `attachment; filename=report.pdf` to make the browser download the file under its original name.
 
+### The address is signed too
+
+The host and port the URL points at are part of the signature. Inside Docker the application reaches storage at `http://storage:9000`, a name the browser does not know, and a URL signed for that host cannot simply be rewritten to `localhost:9000`: the server would reject the changed signature. So the URL is signed for the address the browser uses, `S3_PUBLIC_URL`, while uploads use the internal one ([step 5.1](../steps/5.1-docker-image.md)).
+
 ## django-storages and boto3
 
 Django has a storage API: `default_storage.save(name, content)`, `.open()`, `.url()`, `.delete()`, `.exists()`. The class behind it is chosen in the `STORAGES` setting. Code that uses the API does not know where files actually live.

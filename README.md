@@ -63,3 +63,23 @@ Test coverage report, which lists the lines no test runs (settings in `pyproject
 ```powershell
 .\.venv\Scripts\pytest --cov
 ```
+
+## Run in Docker
+
+The whole application can run in Docker next to the development services, from the same `.env`:
+
+```powershell
+docker compose --profile app up --build
+```
+
+Open http://127.0.0.1:8000. Stop `runserver` first, because both use port 8000. The container
+applies migrations on start, then runs Gunicorn; a background loop in it sends waiting emails
+from the outbox every 5 minutes. `docker compose logs app` shows its logs, including unexpected
+errors. Plain `docker compose up` still starts only the development services.
+
+Inside Docker the application reaches file storage at `http://storage:9000`, while presigned
+file URLs are signed for `S3_PUBLIC_URL`, which must be the address browsers reach storage at
+(`http://localhost:9000`, set in `compose.yaml`).
+
+This setup is for a local computer. A public server needs the items of the public launch in
+[Innovations](docs/innovations/README.md), including moving the outbox loop to its own service.
